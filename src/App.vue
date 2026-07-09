@@ -5,6 +5,7 @@ import { usePwaInstallPrompt } from '@/composables/usePwaInstallPrompt'
 import { useAuthStore } from '@/stores/auth'
 import { usePwaStore } from '@/stores/pwa'
 import { useNotificationStore } from '@/stores/notifications'
+import { isSupabaseConfigured } from '@/lib/supabase/client'
 import OfflineBar from '@/components/OfflineBar.vue'
 import PwaPrompt from '@/components/PwaPrompt.vue'
 
@@ -30,17 +31,31 @@ watch(
 
 <template>
   <div class="min-h-dvh overflow-x-hidden bg-background text-on-surface">
-    <RouterView v-slot="{ Component, route }">
-      <Transition
-        v-if="!route.matched.some((r) => r.meta.tabShell)"
-        name="route-fade"
-        mode="out-in"
-      >
-        <component :is="Component" :key="route.path" />
-      </Transition>
-      <component v-else :is="Component" />
-    </RouterView>
-    <OfflineBar />
-    <PwaPrompt />
+    <div
+      v-if="!isSupabaseConfigured"
+      class="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-6 text-center"
+      role="alert"
+    >
+      <p class="text-headline-md text-error">Konfigurasi server belum lengkap</p>
+      <p class="text-body-sm text-on-surface-variant">
+        Variabel <code class="text-label-sm">VITE_SUPABASE_URL</code> dan
+        <code class="text-label-sm">VITE_SUPABASE_ANON_KEY</code> belum tersedia saat build.
+        Tambahkan di Vercel → Settings → Environment Variables, lalu <strong>Redeploy</strong>.
+      </p>
+    </div>
+    <template v-else>
+      <RouterView v-slot="{ Component, route }">
+        <Transition
+          v-if="!route.matched.some((r) => r.meta.tabShell)"
+          name="route-fade"
+          mode="out-in"
+        >
+          <component :is="Component" :key="route.path" />
+        </Transition>
+        <component v-else :is="Component" />
+      </RouterView>
+      <OfflineBar />
+      <PwaPrompt />
+    </template>
   </div>
 </template>

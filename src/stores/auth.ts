@@ -9,7 +9,7 @@ import {
   completeGoogleStudentProfile,
 } from '@/lib/supabase/googleAuth'
 import { normalizeNim, normalizePhone, resolveAuthEmail, isSyntheticStudentEmail } from '@/lib/nimAuth'
-import { supabase } from '@/lib/supabase/client'
+import { isSupabaseConfigured, supabase } from '@/lib/supabase/client'
 import { getProfile } from '@/lib/supabase/profiles'
 import { checkNimAvailable } from '@/lib/supabase/verification'
 import type { Profile, UserRole } from '@/lib/supabase/types'
@@ -70,6 +70,11 @@ export const useAuthStore = defineStore('auth', () => {
     initPromise = (async () => {
       loading.value = true
       try {
+        if (!isSupabaseConfigured) {
+          session.value = null
+          profile.value = null
+          return
+        }
         const { data } = await supabase.auth.getSession()
         session.value = data.session
         await loadProfile()

@@ -89,5 +89,6 @@ Subdomain Vercel `pengajuskripsiuncp.vercel.app` tidak perlu DNS tambahan.
 |--------|--------|
 | 404 saat refresh route | Pastikan `vercel.json` `rewrites` ke `/index.html` ada di repo |
 | Blank / env error | Cek `VITE_*` di Vercel; redeploy setelah menambah env |
+| Stuck di splash animasi | Build tanpa `VITE_SUPABASE_ANON_KEY` → JS crash `supabaseKey is required`. Pastikan nama env **persis** `VITE_SUPABASE_URL` & `VITE_SUPABASE_ANON_KEY`, centang **Production**, lalu **Redeploy** (bukan hanya Retry tanpa rebuild) |
 | Google login gagal | Tambahkan URL produksi di Supabase Redirect URLs |
 | Build gagal di Vercel | Pastikan Bun terdeteksi; atau ganti install ke `npm install` + build `npm run build` |

@@ -1,4 +1,4 @@
-export { supabase } from './client'
+export { supabase, isSupabaseConfigured } from './client'
 export * from './types'
 export * as profilesApi from './profiles'
 export * as proposalsApi from './proposals'
