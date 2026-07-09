@@ -1,0 +1,93 @@
+# Deploy ke Vercel — `pengajuskripsiuncp`
+
+Frontend PWA ini di-host di **Vercel**; backend tetap di **Supabase**.
+
+| Item | Nilai |
+|------|--------|
+| **Project name (Vercel)** | `pengajuskripsiuncp` |
+| **URL produksi** | https://pengajuskripsiuncp.vercel.app |
+| **Repo GitHub** | https://github.com/Shylv24/My-Web-Skripsi-PWA |
+| **Build output** | `dist/` |
+
+## 1. Import project di Vercel
+
+1. Buka [vercel.com/new](https://vercel.com/new) → **Import Git Repository**.
+2. Pilih `Shylv24/My-Web-Skripsi-PWA`.
+3. **Project Name:** `pengajuskripsiuncp` (menentukan subdomain `.vercel.app`).
+4. Framework Preset: **Vite** (otomatis dari `vercel.json`).
+5. Jangan ubah Build / Output — sudah di `vercel.json`:
+   - Install: `bun install`
+   - Build: `bun run build`
+   - Output: `dist`
+
+## 2. Environment variables
+
+Di **Project → Settings → Environment Variables**, tambahkan untuk **Production** (dan Preview jika perlu):
+
+| Name | Value |
+|------|--------|
+| `VITE_SUPABASE_URL` | URL project Supabase (`https://xxxx.supabase.co`) |
+| `VITE_SUPABASE_ANON_KEY` | Anon/public key Supabase |
+| `VITE_STAFF_LOGIN_PATH` | `portal-staf` (opsional) |
+
+> Variabel harus diawali `VITE_` agar ter-bundle saat build. Setelah mengubah env, **Redeploy** project.
+
+## 3. Supabase Auth (wajib)
+
+Di [Supabase Dashboard](https://supabase.com/dashboard) → project Anda → **Authentication → URL Configuration**:
+
+| Field | Nilai |
+|-------|--------|
+| **Site URL** | `https://pengajuskripsiuncp.vercel.app` |
+| **Redirect URLs** | `https://pengajuskripsiuncp.vercel.app/**` |
+
+Redirect OAuth Google memakai origin dinamis (`/auth/callback`), jadi domain produksi harus terdaftar.
+
+**Preview deployments** (opsional): tambahkan juga `https://*.vercel.app/**` jika ingin uji OAuth di branch preview.
+
+## 4. Deploy
+
+- **Otomatis:** setiap push ke `main` di GitHub → Vercel build & deploy.
+- **Manual (CLI):** setelah `vercel login`:
+
+```bash
+bunx vercel link          # pilih team, project name: pengajuskripsiuncp
+bunx vercel --prod
+```
+
+## 5. Domain kustom (opsional)
+
+Jika Anda punya domain sendiri (mis. `pengajuskripsiuncp.ac.id`):
+
+1. Vercel → Project `pengajuskripsiuncp` → **Settings → Domains**.
+2. Tambahkan domain → ikuti instruksi DNS (CNAME ke `cname.vercel-dns.com`).
+3. Update **Site URL** dan **Redirect URLs** di Supabase ke domain baru.
+
+Subdomain Vercel `pengajuskripsiuncp.vercel.app` tidak perlu DNS tambahan.
+
+## 6. Verifikasi setelah deploy
+
+- [ ] `https://pengajuskripsiuncp.vercel.app/login` — halaman masuk mahasiswa
+- [ ] `https://pengajuskripsiuncp.vercel.app/portal-staf` — login staf
+- [ ] Refresh deep link: `/mahasiswa/pengajuan` (tidak 404)
+- [ ] Login NIM + Google OAuth (callback ke `/auth/callback`)
+- [ ] PWA: banner install / Add to Home Screen (HTTPS sudah dari Vercel)
+- [ ] Service Worker: DevTools → Application → Service Workers aktif
+
+## 7. Yang tidak di-deploy Vercel
+
+| Tetap di Supabase / lokal | Alasan |
+|---------------------------|--------|
+| `supabase/migrations/` | Jalankan via `supabase db push` atau SQL Editor |
+| `supabase/functions/` | Edge Functions di Supabase |
+| `scripts/*.ts` | Dev / smoke test saja |
+| `.env.local` | Rahasia — hanya di Vercel Environment Variables |
+
+## Troubleshooting
+
+| Gejala | Solusi |
+|--------|--------|
+| 404 saat refresh route | Pastikan `vercel.json` `rewrites` ke `/index.html` ada di repo |
+| Blank / env error | Cek `VITE_*` di Vercel; redeploy setelah menambah env |
+| Google login gagal | Tambahkan URL produksi di Supabase Redirect URLs |
+| Build gagal di Vercel | Pastikan Bun terdeteksi; atau ganti install ke `npm install` + build `npm run build` |

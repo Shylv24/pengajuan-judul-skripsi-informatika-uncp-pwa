@@ -15,6 +15,9 @@ dist-ssr
 # Bun
 bun.lockb
 
+# Vercel local link (CLI)
+.vercel
+
 # Supabase
 supabase/.temp
 supabase/.branches

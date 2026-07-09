@@ -168,6 +168,25 @@ bun run scripts/e2e-post-migration.ts
 bun run scripts/e2e-nim-verification-flow.ts
 ```
 
+## Deploy (Vercel)
+
+Frontend di-host di Vercel; Supabase tetap backend.
+
+| | |
+|---|---|
+| **URL produksi** | https://pengajuskripsiuncp.vercel.app |
+| **Project name** | `pengajuskripsiuncp` |
+| **Panduan lengkap** | [`DEPLOY.md`](DEPLOY.md) |
+
+Ringkas:
+
+1. Import repo GitHub di [vercel.com/new](https://vercel.com/new) → nama project **`pengajuskripsiuncp`**.
+2. Set env: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (+ opsional `VITE_STAFF_LOGIN_PATH`).
+3. Di Supabase Auth → URL Configuration: Site URL & Redirect URLs ke `https://pengajuskripsiuncp.vercel.app/**`.
+4. Push ke `main` → deploy otomatis.
+
+Konfigurasi build & SPA rewrite ada di [`vercel.json`](vercel.json).
+
 ## Lisensi
 
 Proyek skripsi — penggunaan akademik.

@@ -13,7 +13,8 @@
     "lint": "eslint . --ext .ts,.vue",
     "typecheck": "vue-tsc --noEmit",
     "test:db": "bun run scripts/test-db-connection.ts",
-    "test:smoke": "bun run scripts/smoke-test.ts"
+    "test:smoke": "bun run scripts/smoke-test.ts",
+    "deploy:vercel": "vercel --prod"
   },
   "dependencies": {
     "@headlessui/vue": "^1.7.23",

@@ -2,6 +2,7 @@
 
 > Bun + Vite + Vue 3 + TypeScript + Tailwind + Supabase PWA for thesis title proposals.
 > Human docs: README.md — setup and deployment for humans.
+> Deploy: DEPLOY.md — Vercel (`pengajuskripsiuncp.vercel.app`).
 > Always read PLANNING.md at the start of a new conversation.
 > For all UI work, follow DESIGN.md.
 > Before merging, run lint + typecheck + test; resolve Critical/High findings from REVIEW.md when present.
