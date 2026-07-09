@@ -1,0 +1,338 @@
+---
+status: active
+version: 0.1.0
+last_updated: 2026-07-08T01
+owners: [Agung Prasetyo — Prodi Informatika UNCP Palopo]
+related: [README.md, AGENTS.md, DESIGN.md, TASK.md]
+---
+
+# PLANNING.md — Skripsi Proposal PWA (UNCP Palopo)
+
+> Digital thesis title proposal system for Informatics students at Universitas Cokroaminoto Palopo, replacing manual PDF print-and-submit workflow with a mobile-first PWA. Status: Phase 0 (contract). Read this first.
+> Human docs: README.md • Agent rules: AGENTS.md • UI: DESIGN.md • Tasks: TASK.md
+
+## Vision & Problem
+
+Informatics students at UNCP Palopo currently submit thesis title proposals using a printed PDF template (Lampiran 1 & 2), filled by hand and delivered in person to the Head of Program (Kaprodi). This creates unpredictable queues, wasted travel and printing costs, opaque status tracking, and fragile physical archiving. Academic staff face inefficient recap and human-error-prone filing.
+
+This PWA replaces the paper workflow with a structured digital form aligned to the official template — focusing on **Temuan Masalah** (≥300 words) and **Usulan Solusi** (≥200 words), journal reference uploads, and Kaprodi approval — while prioritizing high performance, low data usage, and offline-first draft saving on mobile devices.
+
+**Research boundary:** This system is a **thesis title proposal submission platform only** — not a full skripsi lifecycle tool. It does not manage supervision quotas, bimbingan progress, or chapter submissions.
+
+**Target users:** Informatics students (semester 7+), Kaprodi, prodi admin.
+
+**Value proposition:** Students submit and track proposals from their phone anytime eligibility and schedule allow; Kaprodi reviews asynchronously with push notifications; all decisions are logged and searchable.
+
+## Scope & Success Metrics
+
+### In scope (v1)
+
+- Role-based auth: student, kaprodi, admin (3 roles only — no lecturer login)
+- Student signup/login via **NIM** (synthetic `{nim}@student.uncp.ac.id` for Supabase Auth; no campus email required)
+- Manual eligibility verification queue: student requests → admin cross-checks → fills SKS/semester/PDK/registrasi/konsentrasi/angkatan
+- Digital form mirroring official Lampiran 1 fields (excluding §3 Rencana Software — deferred)
+- Eligibility gate before submit (SKS, semester, PDK, registration)
+- Admin-configurable submission days (day-of-week)
+- Proposal workflow: draft → submit → Kaprodi review → approve / revise / reject
+- Kaprodi records Pembimbing I & II after approval (dropdown from admin-managed dosen list — for Lampiran 2 export only; **no quota tracking**)
+- Journal reference list (≥5) + file upload per reference
+- Offline draft persistence (IndexedDB) with online sync (Background Sync where supported; manual fallback on iOS)
+- Web Push notifications via Supabase Edge Functions
+- Export / generate Lampiran 2 (Form Judul) after approval
+- Audit log of all Kaprodi actions
+
+### Non-goals (explicit)
+
+- §3 "Rencana Software/Aplikasi" field — discuss after core features are fixed
+- SIAKAD / campus ERP integration (v1 uses admin-managed profile flags)
+- Native mobile apps (App Store / Play Store)
+- Real-time chat between student and supervisor
+- Legal digital signatures (status + audit log sufficient for v1)
+- Multi-faculty / multi-program support
+- Plagiarism detection or AI review
+- Complex PDF generation beyond Lampiran 2 summary
+- Supervision quota / bimbingan load management per lecturer
+- Full skripsi monitoring (bab, progress bimbingan, sidang)
+- Lecturer/dosen login or dashboard
+- Algorithmic supervisor auto-assignment
+
+### Success metrics
+
+| Metric | Target | Validation |
+|---|---|---|
+| Lighthouse PWA score (mobile) | ≥ 90 | Lighthouse CI |
+| First Contentful Paint (4G) | < 1.8s | Lighthouse |
+| Initial JS bundle (gzip) | < 200 KB | `vite build` analyzer |
+| Offline draft save latency | < 500 ms | Manual / E2E test |
+| End-to-end submit → approve flow | Works on Chrome Android + Safari iOS | UAT checklist |
+| Form word-count validation | Enforced server-side | API / RLS test |
+
+## Architecture
+
+### System overview
+
+```
+[PWA Client — Vue 3]
+  ├── Views (role dashboards, proposal form)
+  ├── Pinia (auth, draft, sync queue)
+  ├── IndexedDB via Dexie (offline drafts + pending mutations)
+  └── Service Worker (Workbox via vite-plugin-pwa)
+         │
+         ▼ HTTPS
+[Supabase]
+  ├── Auth (NIM/password for students; email login retained for staff/test)
+  ├── PostgreSQL + RLS (all business rules enforced here)
+  ├── Storage (journal reference PDFs)
+  ├── Realtime (optional — not required v1)
+  └── Edge Functions (Deno — Web Push on status change)
+```
+
+### Primary data flow — student submit
+
+```
+Student fills form → save draft to IndexedDB (always)
+  → if online: upsert to Supabase proposals (status=draft)
+  → on submit: eligibility check (client + RLS) + submission day check
+  → status=submitted → Edge Function → push to Kaprodi
+  → Kaprodi: approve | revise | reject
+  → on approve: assign advisors → generate Lampiran 2 data → push to student
+```
+
+### Architectural patterns
+
+| Pattern | Why |
+|---|---|
+| **Thin client, fat RLS** | Eligibility and status transitions enforced in PostgreSQL; client is untrusted |
+| **Offline-first drafts** | Students may lose signal while writing long text fields; drafts must never be lost |
+| **Progressive enhancement for sync** | Background Sync on Android/Chrome; `online` + `visibilitychange` replay on iOS |
+| **Idempotent offline writes** | Each draft carries a client-generated UUID to prevent duplicate rows on replay |
+| **BaaS monolith** | Supabase covers auth, DB, storage, serverless — no separate Node backend for skripsi scope |
+
+### ASCII diagram
+
+```
+┌──────────────┐     ┌─────────────────────────────────┐
+│   Student    │────▶│  PWA (Vue 3 + SW + IndexedDB)   │
+│   Kaprodi    │────▶│  Pinia · Vue Router · Tailwind  │
+│   Admin      │────▶└──────────────┬──────────────────┘
+└──────────────┘                    │ REST / Realtime
+                                    ▼
+                    ┌───────────────────────────────┐
+                    │ Supabase                      │
+                    │  Auth │ PostgreSQL+RLS │ Storage│
+                    │  Edge Functions (Push)        │
+                    └───────────────────────────────┘
+```
+
+## Technology Stack
+
+| Layer | Choice | Version | Why / Alternative rejected |
+|---|---|---|---|
+| Runtime | Bun | 1.x | Fast install/scripts; Node.js rejected (slower DX for this solo project) |
+| Build | Vite | 6.x | Fast HMR, optimized bundles; webpack rejected (slower) |
+| Language | TypeScript | 5.x | Type safety for auth/RLS contracts; plain JS rejected |
+| Framework | Vue 3 (`<script setup>`) | 3.5.x | Lightweight, Composition API; React rejected (heavier ecosystem for solo dev) |
+| Router | Vue Router | 4.x | Role guards; required for multi-role app |
+| State | Pinia | 2.x | Auth session + offline queue; no global store rejected |
+| CSS | Tailwind CSS | 4.x | Mobile-first utilities; Bootstrap rejected (heavier) |
+| Tailwind plugins | `@tailwindcss/forms`, `@tailwindcss/typography` | latest | Form consistency; `prose` for long text fields |
+| UI primitives | `@headlessui/vue` | latest | Accessible modals/menus without CSS bloat |
+| Icons | `lucide-vue-next` | latest | Tree-shakeable SVG icons |
+| Backend | Supabase (PostgreSQL) | latest | Auth + RLS + Storage in one; Firebase rejected (weaker relational/RLS) |
+| Supabase client | `@supabase/supabase-js` | 2.x | Official client |
+| Serverless | Supabase Edge Functions | Deno | Push triggers; separate Express server rejected (overkill) |
+| PWA | `vite-plugin-pwa` + Workbox | latest | Industry-standard SW generation; hand-written SW rejected (error-prone) |
+| Offline storage | Dexie.js | 3.x | IndexedDB wrapper; raw IndexedDB rejected (verbose) |
+| Form validation | VeeValidate + Zod | latest | Word counts, required fields; ad-hoc validation rejected |
+| Testing | Vitest + `@vue/test-utils` | latest | Unit/component tests aligned with Vite |
+| Deploy (frontend) | Cloudflare Pages or Vercel | — | Static hosting; TBD — confirm before Phase 1 |
+
+## Constraints & Assumptions
+
+### Constraints
+
+- **Stack is fixed** — Bun, Vite, Vue 3, Tailwind, Supabase, PWA offline-first (non-negotiable for skripsi alignment)
+- **UI language:** Bahasa Indonesia for all user-facing labels
+- **Code/comments:** English
+- **No secrets in repo** — `.env.local` only; Supabase keys via env vars
+- **Background Sync is not universal** — iOS Safari does not support it; manual sync fallback is mandatory, not optional
+- **Kaprodi has full approval authority** — no supervisor pre-approval required for title
+- **Supervisor assignment is prodi-controlled** — manual in v1
+
+### Assumptions
+
+- v1 student profile data (SKS, semester, PDK flag, registration) is **admin-maintained** (no SIAKAD API) — *risky; validate with prodi before UAT*
+- Students use modern mobile browsers (Chrome Android, Safari iOS 16.4+ for push if installed to Home Screen)
+- Single academic year active at a time
+- Journal reference files are PDF, ≤ 5 MB each
+- UI colors follow Color Hunt palette `#FFBF00 #FFF78D #467235 #283F24` (see DESIGN.md)
+
+## Conventions & Patterns
+
+- Feature-folder layout under `src/features/{auth,proposals,admin,kaprodi}/`
+- Supabase queries only through `src/lib/supabase/` service modules — no raw client in components
+- RLS policies co-located in `supabase/migrations/` — never bypass with service role on client
+- All proposal status changes go through PostgreSQL functions or constrained updates checked by RLS
+- Enforcement details (lint, exact commands) live in AGENTS.md
+
+## Roadmap / Milestones
+
+- [ ] **Phase 0 — Contract** (current): PLANNING + AGENTS + DESIGN finalized. Done when: scope boundary (title submission only) and palette locked.
+- [ ] **Phase 1 — Foundation**: Vite+Vue+TS+Tailwind+Supabase scaffold, auth, roles, route guards. Done when: 3 roles login and see role-appropriate empty dashboard.
+- [ ] **Phase 2 — Core workflow**: Proposal CRUD, eligibility gate, submission day check, Kaprodi review actions. Done when: student submit → Kaprodi approve/revise/reject E2E on staging.
+- [ ] **Phase 3 — References & admin**: Journal uploads (Storage), admin schedule + eligibility UI, student profile flags. Done when: admin sets Mon/Thu submit days; ineligible student blocked with specific reason.
+- [ ] **Phase 4 — Offline & PWA**: Dexie drafts, Workbox caching, sync queue, Background Sync + iOS fallback. Done when: draft survives airplane mode; syncs on reconnect (tested Android + iOS).
+- [ ] **Phase 5 — Push & polish**: Edge Function push, Lampiran 2 export, Lighthouse ≥ 90, UAT. Done when: push received on status change; UAT script passed.
+
+## Non-Functional Requirements
+
+| NFR | Target | Consequence if breached |
+|---|---|---|
+| Mobile performance | Lighthouse Performance ≥ 80 mobile | Optimize before sidang demo |
+| PWA installability | Manifest + SW valid; Lighthouse PWA ≥ 90 | Fix before claiming "PWA" in thesis |
+| Accessibility | WCAG 2.1 AA for forms and modals | Fix before UAT |
+| Security | All tables RLS-enabled; no anon write to proposals | Release blocker |
+| Offline draft durability | Zero data loss on connection drop during edit | Release blocker for offline feature |
+| Availability | Supabase free/pro tier acceptable for skripsi demo | Document downtime in runbook |
+
+## Architecture Decision Records
+
+#### ADR-001: Supabase over custom Node backend (Status: accepted, 2026-07-08)
+- **Context:** Solo skripsi project; need auth, relational data, file storage, RLS.
+- **Decision:** Supabase BaaS.
+- **Consequences:** Faster delivery; vendor lock-in acceptable for scope; Edge Functions for push only.
+
+#### ADR-002: Background Sync as progressive enhancement (Status: accepted, 2026-07-08)
+- **Context:** iOS Safari does not support Background Sync API.
+- **Decision:** Primary sync via `online`/`visibilitychange` replay; register Background Sync when `SyncManager` available.
+- **Consequences:** Thesis can honestly compare Android vs iOS behavior; slightly more client code.
+
+#### ADR-003: Admin-managed eligibility flags over SIAKAD integration (Status: accepted, 2026-07-08)
+- **Context:** No SIAKAD API available for v1.
+- **Decision:** `profiles` table holds `total_sks`, `current_semester`, `pdk_completed`, `is_registered_current_semester`; admin updates each semester.
+- **Consequences:** Fast to build; manual data entry burden on admin; CSV import as future improvement.
+
+#### ADR-004: Defer §3 Rencana Software field (Status: accepted, 2026-07-08)
+- **Context:** Product owner will define after core features stabilize.
+- **Decision:** Exclude from v1 schema and UI.
+- **Consequences:** Digital form is subset of paper Lampiran 1; document gap in thesis.
+
+#### ADR-005: Title submission only — no supervision quota (Status: accepted, 2026-07-08)
+- **Context:** Research scope limits the system to thesis **title proposal** submission, not full bimbingan management.
+- **Decision:** No lecturer quota, load tracking, or dosen login. Kaprodi selects Pembimbing I & II from an admin-managed dosen lookup list solely to populate Lampiran 2 export.
+- **Consequences:** Simpler schema and roles; quota logic explicitly out of scope for sidang.
+
+## Data Model
+
+### Core entities
+
+```
+profiles (extends auth.users)
+  id, role [student|kaprodi|admin]
+  nim, full_name, phone, email
+  student_status [reguler|konversi]
+  concentration [rpl|jaringan|sig|multimedia|desain_web]
+  total_sks, current_semester
+  pdk_completed (bool)        -- Praktek Dunia Kerja passed (sem 6)
+  is_registered_current_semester (bool)
+
+academic_years
+  id, label, is_current
+
+eligibility_rules (admin-configurable)
+  rule_key, rule_value, is_active
+  -- seed: min_sks=130, min_semester=7, require_pdk=true, require_registration=true
+
+submission_schedules
+  academic_year_id, day_of_week (0=Sun..6=Sat), is_active
+
+supervisors (lookup only — no auth, no quota)
+  id, full_name, nidn, is_active
+
+proposals
+  id, client_id (UUID, unique, offline idempotency)
+  student_id, academic_year_id
+  concentration, research_theme, research_location, proposed_title
+  problem_statement       -- min 300 words
+  proposed_solution       -- min 200 words
+  status [draft|submitted|under_review|revision_required|approved|rejected|completed]
+  submission_stage        -- filled by Kaprodi on approval
+  revision_notes, approved_at, approved_by
+  supervisor_1_id, supervisor_2_id (nullable FK → supervisors; Kaprodi fills after approval)
+  sync_status [synced|pending|conflict]
+  created_at, updated_at, submitted_at
+
+proposal_references
+  proposal_id, citation_text, sort_order, file_path (Storage)
+
+approval_logs
+  proposal_id, actor_id, action, notes, created_at
+
+push_subscriptions
+  user_id, endpoint, p256dh, auth_key
+```
+
+### Key invariants
+
+- Only **one active proposal pipeline** per student per academic year — statuses `draft`, `submitted`, `under_review`, or `revision_required` count as active; at most one such record at a time
+- On `rejected`: archive that proposal (read-only history); student may start a **new** proposal if still eligible
+- On `revision_required`: student edits the **same** proposal record (no duplicate)
+- On `approved` → `completed`: no second submission in the same academic year unless Kaprodi/admin resets *(edge case — admin only)*
+- `submitted` only if eligibility rules pass AND current day is in `submission_schedules`
+- `pdk_completed` must be `true` (student has **passed** Praktek Dunia Kerja, semester 6)
+- Status transitions only: `draft→submitted→under_review→{approved|revision_required|rejected}`; `revision_required→draft`; `approved→completed` after advisor assignment
+
+### Eligibility rules (v1 seed)
+
+| Rule | Value |
+|---|---|
+| `min_sks` | 130 |
+| `min_semester` | 7 |
+| `require_pdk` | true (passed Praktek Dunia Kerja) |
+| `require_registration` | true (current semester registration) |
+| `min_ipk` | none |
+
+#### ADR-006: One proposal pipeline per student per year (Status: accepted, 2026-07-08)
+- **Context:** Need a clear rule for concurrent submissions within one academic year.
+- **Decision:** Option A — one active pipeline; revision reuses the same record; rejection archives and allows a new submission.
+- **Consequences:** Simple student dashboard and Kaprodi queue; rejected proposals kept as audit history.
+
+| Integration | Purpose | Auth | Failure handling |
+|---|---|---|---|
+| Supabase Auth | Login, JWT | Email/password | Show IDR error; retry |
+| Supabase PostgreSQL | All CRUD | JWT + RLS | Queue offline; replay on reconnect |
+| Supabase Storage | Journal PDF uploads | JWT + bucket policy | Block submit if required file missing online |
+| Supabase Edge Functions | Web Push dispatch | Service role (server) | Log failure; student sees in-app notification as fallback |
+| Web Push (VAPID) | Status change alerts | Subscription per device | Graceful degrade — in-app badge if push denied |
+
+## Risks, Mitigations & Technical Debt
+
+| Risk | L / I | Mitigation |
+|---|---|---|
+| iOS no Background Sync | H / M | Manual replay queue; document in thesis |
+| Admin-managed SKS data stale | M / H | CSV import Phase 2; validation UI for admin |
+| Push not granted on iOS | M / M | In-app notification center as fallback |
+| Scope creep (SIAKAD, bimbingan module) | H / H | Non-goals enforced; ADR log |
+
+| Debt | Why | Payoff plan |
+|---|---|---|
+| No SIAKAD integration | No API v1 | CSV bulk import |
+| No §3 Rencana Software | Deferred by owner | Add field + migration when spec ready |
+
+## Open Questions & Decision Changelog
+
+### Open questions
+
+| Question | Blocking? | Owner |
+|---|---|---|
+| Frontend hosting provider | No | Dev |
+| Lampiran 2 PDF template exact layout | No | Kaprodi |
+
+### Changelog
+
+| Date | Change | Why |
+|---|---|---|
+| 2026-07-08 | Initial plan | Project kickoff |
+| 2026-07-08 | min_sks 130, PDK = passed Praktek Dunia Kerja | Domain confirmation from prodi |
+| 2026-07-08 | No supervision quota; title-only scope; Color Hunt palette | Research boundary + design lock |
+| 2026-07-08 | One proposal pipeline per student per year (ADR-006) | Domain confirmation — Option A |

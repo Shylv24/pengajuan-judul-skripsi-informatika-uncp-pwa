@@ -1,0 +1,140 @@
+// Domain types shared across the app. Mirrors the Supabase schema
+// (supabase/migrations). Keep in sync when the schema changes.
+
+export type UserRole = 'student' | 'kaprodi' | 'admin'
+export type StudentStatus = 'reguler' | 'konversi'
+export type Concentration = 'rpl' | 'jaringan' | 'sig' | 'multimedia' | 'desain_web'
+export type ProposalStatus =
+  | 'draft'
+  | 'submitted'
+  | 'under_review'
+  | 'revision_required'
+  | 'approved'
+  | 'rejected'
+  | 'completed'
+
+export type VerificationRequestStatus = 'pending' | 'approved' | 'rejected'
+
+export interface Profile {
+  id: string
+  role: UserRole
+  nim: string | null
+  full_name: string
+  phone: string | null
+  email: string | null
+  student_status: StudentStatus | null
+  concentration: Concentration | null
+  total_sks: number
+  current_semester: number
+  pdk_completed: boolean
+  is_registered_current_semester: boolean
+  cohort_year: number | null
+  eligibility_verified_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface EligibilityVerificationRequest {
+  id: string
+  student_id: string
+  status: VerificationRequestStatus
+  student_note: string | null
+  admin_note: string | null
+  reviewed_by: string | null
+  reviewed_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface AcademicYear {
+  id: string
+  label: string
+  is_current: boolean
+  created_at: string
+}
+
+export interface EligibilityRule {
+  rule_key: string
+  rule_value: string
+  is_active: boolean
+  updated_at: string
+}
+
+export interface SubmissionSchedule {
+  id: string
+  academic_year_id: string
+  day_of_week: number
+  is_active: boolean
+}
+
+export interface Supervisor {
+  id: string
+  full_name: string
+  nidn: string | null
+  is_active: boolean
+  created_at: string
+}
+
+export interface Proposal {
+  id: string
+  client_id: string
+  student_id: string
+  academic_year_id: string
+  concentration: Concentration
+  research_theme: string
+  research_location: string
+  proposed_title: string
+  problem_statement: string
+  proposed_solution: string
+  status: ProposalStatus
+  submission_stage: string | null
+  revision_notes: string | null
+  supervisor_1_id: string | null
+  supervisor_2_id: string | null
+  approved_by: string | null
+  approved_at: string | null
+  submitted_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface ProposalReference {
+  id: string
+  proposal_id: string
+  citation_text: string
+  sort_order: number
+  file_path: string | null
+  created_at: string
+}
+
+export interface ApprovalLog {
+  id: string
+  proposal_id: string
+  actor_id: string | null
+  action: string
+  notes: string | null
+  created_at: string
+}
+
+export interface EligibilityResult {
+  ok: boolean
+  reason: string
+}
+
+export const CONCENTRATION_LABELS: Record<Concentration, string> = {
+  rpl: 'Rekayasa Perangkat Lunak',
+  jaringan: 'Jaringan Komputer',
+  sig: 'Sistem Informasi Geografis',
+  multimedia: 'Multimedia',
+  desain_web: 'Desain Web',
+}
+
+export const STATUS_LABELS: Record<ProposalStatus, string> = {
+  draft: 'Draf',
+  submitted: 'Terkirim',
+  under_review: 'Sedang Ditinjau',
+  revision_required: 'Perlu Revisi',
+  approved: 'Disetujui',
+  rejected: 'Ditolak',
+  completed: 'Selesai',
+}

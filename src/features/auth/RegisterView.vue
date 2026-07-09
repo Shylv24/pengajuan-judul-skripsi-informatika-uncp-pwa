@@ -1,0 +1,264 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import {
+  GraduationCap,
+  User,
+  Hash,
+  Phone,
+  Lock,
+  KeyRound,
+  Eye,
+  EyeOff,
+  CheckCircle2,
+} from 'lucide-vue-next'
+import { isValidNim, isValidPhone } from '@/lib/nimAuth'
+import { useAuthStore } from '@/stores/auth'
+import AppButton from '@/components/AppButton.vue'
+
+const auth = useAuthStore()
+const router = useRouter()
+
+const fullName = ref('')
+const nim = ref('')
+const phone = ref('')
+const password = ref('')
+const confirm = ref('')
+const agree = ref(false)
+const error = ref('')
+const done = ref(false)
+const loading = ref(false)
+const showPassword = ref(false)
+
+const passwordMismatch = computed(
+  () => confirm.value.length > 0 && confirm.value !== password.value,
+)
+
+async function onSubmit() {
+  error.value = ''
+  if (!isValidNim(nim.value)) {
+    error.value = 'NIM harus berupa 6–14 digit angka.'
+    return
+  }
+  if (!isValidPhone(phone.value)) {
+    error.value = 'Nomor telepon tidak valid (10–13 digit).'
+    return
+  }
+  if (password.value.length < 8) {
+    error.value = 'Kata sandi minimal 8 karakter.'
+    return
+  }
+  if (password.value !== confirm.value) {
+    error.value = 'Konfirmasi kata sandi tidak cocok.'
+    return
+  }
+  if (!agree.value) {
+    error.value = 'Anda harus menyetujui syarat & ketentuan.'
+    return
+  }
+  loading.value = true
+  try {
+    await auth.signUp({
+      fullName: fullName.value.trim(),
+      nim: nim.value.trim(),
+      phone: phone.value.trim(),
+      password: password.value,
+    })
+    done.value = true
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'Gagal mendaftar.'
+  } finally {
+    loading.value = false
+  }
+}
+</script>
+
+<template>
+  <div class="relative flex min-h-dvh w-full flex-col justify-center overflow-hidden px-4 py-10">
+    <div
+      class="pointer-events-none absolute -right-16 -top-10 h-64 w-64 animate-float rounded-full bg-secondary-container/50 blur-3xl"
+      aria-hidden="true"
+    />
+    <div
+      class="pointer-events-none absolute -bottom-16 -left-10 h-72 w-72 animate-float rounded-full bg-tertiary-fixed-dim/40 blur-3xl"
+      style="animation-delay: 1.2s"
+      aria-hidden="true"
+    />
+
+    <div class="relative mx-auto w-full max-w-md animate-fade-in-up">
+      <div class="mb-6 flex flex-col items-center text-center">
+        <div
+          class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-container text-on-primary shadow-lg"
+        >
+          <GraduationCap class="h-7 w-7" :stroke-width="1.75" />
+        </div>
+        <h1 class="text-headline-lg text-primary">Daftar Akun Mahasiswa</h1>
+        <p class="mt-1 text-body-sm text-on-surface-variant">Portal Pengajuan Skripsi Terpadu</p>
+      </div>
+
+      <div
+        v-if="done"
+        class="rounded-2xl border border-secondary/40 bg-surface p-6 text-center shadow-xl"
+      >
+        <div
+          class="mx-auto mb-3 flex h-14 w-14 animate-pop items-center justify-center rounded-full bg-success text-white"
+        >
+          <CheckCircle2 class="h-8 w-8" :stroke-width="2" />
+        </div>
+        <h2 class="text-headline-md text-primary">Pendaftaran Berhasil</h2>
+        <p class="mt-2 text-body-sm text-on-surface-variant">
+          Akun Anda telah dibuat. Masuk dengan NIM dan kata sandi. Data kelayakan akan diverifikasi
+          secara manual oleh admin prodi sebelum Anda dapat mengajukan judul.
+        </p>
+        <AppButton class="mt-5" size="lg" block @click="router.push({ name: 'login' })">
+          Ke Halaman Masuk
+        </AppButton>
+      </div>
+
+      <form
+        v-else
+        class="space-y-4 rounded-2xl border border-secondary/40 bg-surface p-6 shadow-xl"
+        @submit.prevent="onSubmit"
+      >
+        <div class="space-y-1.5">
+          <label class="text-label-sm text-on-surface" for="name">Nama Lengkap</label>
+          <div class="relative">
+            <User
+              class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
+              :stroke-width="1.75"
+            />
+            <input
+              id="name"
+              v-model="fullName"
+              type="text"
+              required
+              class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-3 text-body-sm text-on-surface transition-all placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary"
+              placeholder="Nama sesuai KTM"
+            />
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="text-label-sm text-on-surface" for="nim">NIM</label>
+          <div class="relative">
+            <Hash
+              class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
+              :stroke-width="1.75"
+            />
+            <input
+              id="nim"
+              v-model="nim"
+              type="text"
+              inputmode="numeric"
+              required
+              class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-3 text-body-sm text-on-surface transition-all placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary"
+              placeholder="Contoh: 2204411184"
+            />
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="text-label-sm text-on-surface" for="phone">No. Telepon</label>
+          <div class="relative">
+            <Phone
+              class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
+              :stroke-width="1.75"
+            />
+            <input
+              id="phone"
+              v-model="phone"
+              type="tel"
+              required
+              autocomplete="tel"
+              class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-3 text-body-sm text-on-surface transition-all placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary"
+              placeholder="08xxxxxxxxxx"
+            />
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="text-label-sm text-on-surface" for="password">Kata Sandi</label>
+          <div class="relative">
+            <Lock
+              class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
+              :stroke-width="1.75"
+            />
+            <input
+              id="password"
+              v-model="password"
+              :type="showPassword ? 'text' : 'password'"
+              required
+              minlength="8"
+              class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-11 text-body-sm text-on-surface transition-all placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary"
+              placeholder="Min. 8 karakter"
+            />
+            <button
+              type="button"
+              class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-outline transition-colors hover:text-primary"
+              :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+              @click="showPassword = !showPassword"
+            >
+              <EyeOff v-if="showPassword" class="h-5 w-5" :stroke-width="1.75" />
+              <Eye v-else class="h-5 w-5" :stroke-width="1.75" />
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="text-label-sm text-on-surface" for="confirm">Konfirmasi Kata Sandi</label>
+          <div class="relative">
+            <KeyRound
+              class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
+              :stroke-width="1.75"
+            />
+            <input
+              id="confirm"
+              v-model="confirm"
+              :type="showPassword ? 'text' : 'password'"
+              required
+              class="block h-12 w-full rounded-xl border bg-surface pl-11 pr-3 text-body-sm text-on-surface transition-all placeholder:text-outline-variant focus:ring-2"
+              :class="
+                passwordMismatch
+                  ? 'border-error focus:border-error focus:ring-error'
+                  : 'border-secondary focus:border-secondary focus:ring-secondary'
+              "
+              placeholder="Ulangi kata sandi"
+            />
+          </div>
+          <p v-if="passwordMismatch" class="text-caption text-error">
+            Konfirmasi kata sandi tidak cocok.
+          </p>
+        </div>
+
+        <label class="flex items-start gap-2.5 pt-1 text-caption text-on-surface-variant">
+          <input
+            v-model="agree"
+            type="checkbox"
+            class="mt-0.5 h-4 w-4 rounded border-secondary text-primary focus:ring-primary"
+          />
+          <span>
+            Saya menyetujui
+            <span class="font-semibold text-primary">Syarat &amp; Ketentuan</span> serta
+            <span class="font-semibold text-primary">Kebijakan Privasi</span> UNCP Skripsi.
+          </span>
+        </label>
+
+        <p
+          v-if="error"
+          class="rounded-xl bg-error-container px-3 py-2 text-caption text-on-error-container"
+          role="alert"
+        >
+          {{ error }}
+        </p>
+
+        <AppButton type="submit" size="lg" block :loading="loading">Daftar</AppButton>
+        <p class="text-center text-body-sm text-on-surface-variant">
+          Sudah punya akun?
+          <RouterLink :to="{ name: 'login' }" class="font-semibold text-secondary hover:underline">
+            Masuk
+          </RouterLink>
+        </p>
+      </form>
+    </div>
+  </div>
+</template>

@@ -1,0 +1,321 @@
+<!DOCTYPE html><html class="light" lang="id"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>S-04 Proposal Form | Thesis Portal</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            line-height: 1;
+            text-transform: none;
+            letter-spacing: normal;
+            word-wrap: normal;
+            white-space: nowrap;
+            direction: ltr;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #467235;
+            border-radius: 10px;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "primary": "#132910",
+                      "surface-tint": "#4c6546",
+                      "on-error-container": "#93000a",
+                      "on-secondary-fixed": "#042100",
+                      "on-primary-fixed": "#0a2008",
+                      "tertiary-fixed": "#ffdfa0",
+                      "on-secondary-container": "#436f32",
+                      "surface-container": "#f9f288",
+                      "secondary-fixed-dim": "#a2d48c",
+                      "secondary-container": "#bef1a5",
+                      "tertiary-container": "#4b3600",
+                      "error": "#B91C1C",
+                      "surface-variant": "#eee67e",
+                      "on-surface-variant": "#434840",
+                      "on-primary": "#ffffff",
+                      "surface-dim": "#e5de77",
+                      "on-primary-fixed-variant": "#354d30",
+                      "secondary": "#3d692d",
+                      "success": "#467235",
+                      "primary-fixed-dim": "#b3cea9",
+                      "on-primary-container": "#90ab88",
+                      "on-tertiary-fixed": "#261a00",
+                      "on-tertiary-fixed-variant": "#5c4300",
+                      "inverse-surface": "#353200",
+                      "outline": "#747970",
+                      "on-tertiary": "#ffffff",
+                      "inverse-primary": "#b3cea9",
+                      "primary-container": "#283f24",
+                      "surface-container-low": "#fff792",
+                      "surface": "#FFFFFF",
+                      "primary-fixed": "#ceebc4",
+                      "on-surface": "#1e1c00",
+                      "on-error": "#ffffff",
+                      "tertiary": "#302100",
+                      "on-secondary-fixed-variant": "#265017",
+                      "outline-variant": "#c3c8be",
+                      "background": "#fffade",
+                      "on-tertiary-container": "#cf9b00",
+                      "tertiary-fixed-dim": "#fbbc00",
+                      "on-background": "#1e1c00",
+                      "secondary-fixed": "#bef1a5",
+                      "surface-container-lowest": "#ffffff",
+                      "surface-container-highest": "#eee67e",
+                      "surface-bright": "#fffade",
+                      "error-container": "#ffdad6",
+                      "on-secondary": "#ffffff",
+                      "inverse-on-surface": "#fcf48b",
+                      "surface-container-high": "#f4ec83"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "safe-bottom": "12px",
+                      "base": "16px",
+                      "sm": "8px",
+                      "xl": "32px",
+                      "lg": "24px",
+                      "gutter": "16px",
+                      "xs": "4px",
+                      "md": "16px"
+              },
+              "fontFamily": {
+                      "body-md": ["Inter"],
+                      "headline-md": ["Inter"],
+                      "label-sm": ["Inter"],
+                      "caption": ["Inter"],
+                      "body-sm": ["Inter"],
+                      "headline-lg": ["Inter"]
+              },
+              "fontSize": {
+                      "body-md": ["16px", {"lineHeight": "1.6", "fontWeight": "400"}],
+                      "headline-md": ["20px", {"lineHeight": "1.3", "fontWeight": "600"}],
+                      "label-sm": ["12px", {"lineHeight": "1.2", "letterSpacing": "0.04em", "fontWeight": "500"}],
+                      "caption": ["12px", {"lineHeight": "1.4", "fontWeight": "400"}],
+                      "body-sm": ["14px", {"lineHeight": "1.55", "fontWeight": "400"}],
+                      "headline-lg": ["24px", {"lineHeight": "1.25", "fontWeight": "600"}]
+              }
+            },
+          },
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-primary min-h-screen flex flex-col overflow-x-hidden">
+<!-- Top App Bar (From Shared Components) -->
+<header class="w-full sticky top-0 z-50 bg-surface dark:bg-surface-dim border-b border-secondary dark:border-secondary-fixed flex items-center justify-between px-md py-sm">
+<div class="flex items-center gap-sm">
+<button class="flex items-center justify-center p-2 rounded-full hover:bg-surface-variant/50 transition-colors active:opacity-80">
+<span class="material-symbols-outlined text-primary dark:text-primary-fixed">arrow_back</span>
+</button>
+<h1 class="font-headline-md text-headline-md text-primary dark:text-primary-fixed">Formulir Pengajuan Judul</h1>
+</div>
+<div class="flex items-center">
+<span class="material-symbols-outlined text-primary dark:text-primary-fixed p-2">more_vert</span>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-grow px-md py-lg max-w-3xl mx-auto w-full pb-32">
+<!-- Form Container -->
+<div class="space-y-lg">
+<!-- Information Section -->
+<section class="bg-surface-container-low border border-secondary rounded-xl p-md flex gap-md items-start">
+<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1;">info</span>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Informasi Form</p>
+<p class="font-body-sm text-body-sm text-on-surface">Pastikan semua data yang diinput sudah sesuai dengan pedoman penulisan skripsi terbaru. Kode Form: S-04.</p>
+</div>
+</section>
+<!-- Proposal Form -->
+<form class="space-y-base">
+<!-- Concentration -->
+<div class="space-y-xs">
+<label class="font-label-sm text-label-sm text-primary flex items-center gap-1">
+                        Konsentrasi Penelitian
+                        <span class="text-error">*</span>
+</label>
+<div class="relative">
+<select class="w-full h-[48px] px-md py-sm bg-surface border border-secondary rounded-lg appearance-none font-body-md text-body-md focus:ring-2 focus:ring-secondary focus:outline-none">
+<option value="">Pilih Konsentrasi</option>
+<option value="software">Rekayasa Perangkat Lunak</option>
+<option value="data">Sains Data &amp; AI</option>
+<option value="network">Jaringan &amp; Keamanan Cyber</option>
+<option value="business">Sistem Informasi Bisnis</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-secondary">expand_more</span>
+</div>
+</div>
+<!-- Research Title -->
+<div class="space-y-xs">
+<label class="font-label-sm text-label-sm text-primary flex items-center gap-1">
+                        Judul Penelitian (Bahasa Indonesia)
+                        <span class="text-error">*</span>
+</label>
+<textarea class="w-full min-h-[100px] px-md py-base bg-surface border border-secondary rounded-xl font-body-md text-body-md focus:ring-2 focus:ring-secondary focus:outline-none resize-none transition-all" placeholder="Contoh: Analisis Sentimen Pengguna Aplikasi Media Sosial Menggunakan Algoritma..." rows="3"></textarea>
+</div>
+<!-- Research Theme & Location (Grid) -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+<div class="space-y-xs">
+<label class="font-label-sm text-label-sm text-primary">Tema Penelitian</label>
+<input class="w-full h-[48px] px-md bg-surface border border-secondary rounded-lg font-body-md text-body-md focus:ring-2 focus:ring-secondary focus:outline-none" placeholder="E-Government / Health-Tech" type="text">
+</div>
+<div class="space-y-xs">
+<label class="font-label-sm text-label-sm text-primary">Lokasi Penelitian</label>
+<div class="relative">
+<input class="w-full h-[48px] pl-10 pr-md bg-surface border border-secondary rounded-lg font-body-md text-body-md focus:ring-2 focus:ring-secondary focus:outline-none" placeholder="Kota/Instansi" type="text">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary">location_on</span>
+</div>
+</div>
+</div>
+<!-- Temuan Masalah (WordCountField) -->
+<div class="space-y-xs">
+<div class="flex justify-between items-end">
+<label class="font-label-sm text-label-sm text-primary">Temuan Masalah</label>
+<span class="font-label-sm text-label-sm text-secondary font-bold">245/300 kata</span>
+</div>
+<div class="relative group">
+<textarea class="w-full min-h-[160px] px-md py-base bg-surface border border-secondary rounded-xl font-body-sm text-body-sm focus:ring-2 focus:ring-secondary focus:outline-none transition-all" placeholder="Uraikan fenomena atau masalah yang ditemukan di lapangan..."></textarea>
+<div class="absolute bottom-2 right-2 flex gap-1">
+<div class="h-1.5 w-16 bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-success w-[81%]"></div>
+</div>
+</div>
+</div>
+<p class="font-caption text-caption text-on-surface-variant italic">Masalah harus didukung dengan data awal atau observasi nyata.</p>
+</div>
+<!-- Usulan Solusi (WordCountField) -->
+<div class="space-y-xs">
+<div class="flex justify-between items-end">
+<label class="font-label-sm text-label-sm text-primary">Usulan Solusi</label>
+<span class="font-label-sm text-label-sm text-secondary font-bold">150/200 kata</span>
+</div>
+<div class="relative group">
+<textarea class="w-full min-h-[120px] px-md py-base bg-surface border border-secondary rounded-xl font-body-sm text-body-sm focus:ring-2 focus:ring-secondary focus:outline-none transition-all" placeholder="Jelaskan metode atau pendekatan yang diusulkan untuk mengatasi masalah..."></textarea>
+<div class="absolute bottom-2 right-2 flex gap-1">
+<div class="h-1.5 w-16 bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-success w-[75%]"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- References Section -->
+<div class="pt-base border-t border-secondary/20">
+<div class="flex items-center justify-between mb-sm">
+<h3 class="font-headline-md text-headline-md text-primary">Referensi</h3>
+<button class="flex items-center gap-1 text-secondary font-label-sm text-label-sm hover:underline" type="button">
+<span class="material-symbols-outlined text-[18px]">add_circle</span>
+                            Tambah Referensi
+                        </button>
+</div>
+<!-- Reference List (Bento-ish) -->
+<div class="grid grid-cols-1 gap-sm">
+<div class="p-base bg-surface border border-outline-variant rounded-xl flex items-start justify-between group hover:border-secondary transition-all">
+<div class="flex gap-md">
+<div class="w-10 h-10 rounded-lg bg-secondary-container flex items-center justify-center text-on-secondary-container">
+<span class="material-symbols-outlined">menu_book</span>
+</div>
+<div>
+<h4 class="font-label-sm text-label-sm font-bold text-primary">Journal of Software Engineering, 2023</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">"Advanced Analysis of User Interactions in Mobile Apps..."</p>
+</div>
+</div>
+<button class="opacity-0 group-hover:opacity-100 p-1 text-error transition-opacity">
+<span class="material-symbols-outlined">delete</span>
+</button>
+</div>
+<div class="p-base bg-surface border border-outline-variant rounded-xl flex items-start justify-between group hover:border-secondary transition-all">
+<div class="flex gap-md">
+<div class="w-10 h-10 rounded-lg bg-secondary-container flex items-center justify-center text-on-secondary-container">
+<span class="material-symbols-outlined">menu_book</span>
+</div>
+<div>
+<h4 class="font-label-sm text-label-sm font-bold text-primary">International AI Conference, 2022</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">"Ethical Considerations in Sentiment Analysis Models..."</p>
+</div>
+</div>
+<button class="opacity-0 group-hover:opacity-100 p-1 text-error transition-opacity">
+<span class="material-symbols-outlined">delete</span>
+</button>
+</div>
+</div>
+</div>
+</form>
+</div>
+</main>
+<!-- Bottom Action Bar (Fixed) -->
+<div class="fixed bottom-0 left-0 right-0 bg-surface/90 backdrop-blur-md border-t border-secondary p-md z-40 flex items-center justify-center">
+<div class="max-w-3xl w-full flex gap-md">
+<!-- Ghost Button -->
+<button class="flex-1 h-[48px] bg-transparent border border-secondary text-secondary font-headline-md text-headline-md rounded-xl hover:bg-secondary-container transition-colors active:scale-95 flex items-center justify-center gap-2">
+<span class="material-symbols-outlined">save</span>
+                Simpan Draf
+            </button>
+<!-- Primary Button -->
+<button class="flex-[1.5] h-[48px] bg-primary text-on-primary font-headline-md text-headline-md rounded-xl shadow-lg hover:bg-primary/90 transition-all active:scale-95 flex items-center justify-center gap-2">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">send</span>
+                Kirim
+            </button>
+</div>
+</div>
+<!-- Hidden Navigation (Suppressed per Rules as this is a focused task page) -->
+<!-- But keeping bottom safe area spacer -->
+<div class="h-safe-bottom"></div>
+<script>
+        // Simple micro-interaction for textarea autosize or limit monitoring
+        document.querySelectorAll('textarea').forEach(el => {
+            el.addEventListener('focus', function() {
+                this.parentElement.classList.add('scale-[1.01]');
+            });
+            el.addEventListener('blur', function() {
+                this.parentElement.classList.remove('scale-[1.01]');
+            });
+        });
+
+        // Simulating word count logic
+        function updateWordCount(textareaId, displayId, maxWords) {
+            const textarea = document.getElementById(textareaId);
+            const display = document.getElementById(displayId);
+            if (!textarea || !display) return;
+
+            textarea.addEventListener('input', () => {
+                const words = textarea.value.trim().split(/\s+/).filter(w => w.length > 0).length;
+                display.innerText = `${words}/${maxWords} kata`;
+                if (words > maxWords) {
+                    display.classList.add('text-error');
+                    display.classList.remove('text-secondary');
+                } else {
+                    display.classList.remove('text-error');
+                    display.classList.add('text-secondary');
+                }
+            });
+        }
+    </script>
+</body></html>
