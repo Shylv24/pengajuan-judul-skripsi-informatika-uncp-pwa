@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   isValidNim,
   isValidPhone,
+  isSyntheticStudentEmail,
   nimToAuthEmail,
   normalizeNim,
   normalizePhone,
@@ -36,5 +37,10 @@ describe('nimAuth', () => {
     expect(normalizePhone('081234567890')).toBe('081234567890')
     expect(normalizePhone('+6281234567890')).toBe('081234567890')
     expect(isValidPhone('081234567890')).toBe(true)
+  })
+
+  it('detects synthetic student email', () => {
+    expect(isSyntheticStudentEmail('2204411184@student.uncp.ac.id')).toBe(true)
+    expect(isSyntheticStudentEmail('user@gmail.com')).toBe(false)
   })
 })

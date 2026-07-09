@@ -9,6 +9,10 @@ const router = useRouter()
 
 onMounted(async () => {
   if (!auth.profile) await auth.loadProfile()
+  if (auth.needsGoogleOnboarding) {
+    router.replace({ name: 'complete-google-profile' })
+    return
+  }
   switch (auth.role) {
     case 'admin':
       router.replace({ name: 'admin-dashboard' })

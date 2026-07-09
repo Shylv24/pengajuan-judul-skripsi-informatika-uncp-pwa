@@ -34,7 +34,7 @@ function onInput(e: Event) {
       :value="modelValue"
       :rows="rows ?? 6"
       :placeholder="placeholder"
-      class="custom-scrollbar w-full rounded-xl border border-secondary bg-surface px-4 py-3 text-body-sm leading-relaxed text-on-surface transition-all focus:border-secondary focus:ring-2 focus:ring-secondary"
+      class="scrollbar-hide w-full rounded-xl border border-secondary bg-surface px-4 py-3 text-body-sm leading-relaxed text-on-surface transition-all focus:border-secondary focus:ring-2 focus:ring-secondary"
       @input="onInput"
     />
     <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-variant">

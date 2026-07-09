@@ -30,6 +30,7 @@ export interface Profile {
   is_registered_current_semester: boolean
   cohort_year: number | null
   eligibility_verified_at: string | null
+  google_email: string | null
   created_at: string
   updated_at: string
 }

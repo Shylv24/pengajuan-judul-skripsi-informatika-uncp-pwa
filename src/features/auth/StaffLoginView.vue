@@ -1,0 +1,123 @@
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { Lock, Mail, Shield } from 'lucide-vue-next'
+import { useAuthStore } from '@/stores/auth'
+import AppButton from '@/components/AppButton.vue'
+
+const auth = useAuthStore()
+const router = useRouter()
+const route = useRoute()
+
+const staffEmail = ref('')
+const password = ref('')
+const error = ref('')
+const loading = ref(false)
+
+const previousTitle = document.title
+let robotsMeta: HTMLMetaElement | null = null
+
+onMounted(async () => {
+  document.title = 'Portal Staf — UNCP'
+  robotsMeta = document.createElement('meta')
+  robotsMeta.name = 'robots'
+  robotsMeta.content = 'noindex, nofollow'
+  document.head.appendChild(robotsMeta)
+
+  if (auth.loading) await auth.init()
+  if (auth.isAuthenticated && (auth.role === 'admin' || auth.role === 'kaprodi')) {
+    const redirect = (route.query.redirect as string) || '/beranda'
+    await router.replace(redirect)
+  }
+})
+
+onUnmounted(() => {
+  document.title = previousTitle
+  robotsMeta?.remove()
+})
+
+async function onSubmit() {
+  error.value = ''
+  loading.value = true
+  try {
+    await auth.signInStaff(staffEmail.value.trim(), password.value)
+    const redirect = (route.query.redirect as string) || '/beranda'
+    await router.push(redirect)
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'Gagal masuk. Periksa email dan kata sandi.'
+  } finally {
+    loading.value = false
+  }
+}
+</script>
+
+<template>
+  <div class="relative flex min-h-dvh w-full flex-col justify-center overflow-hidden bg-surface-container-low px-4 py-10">
+    <div class="relative mx-auto w-full max-w-sm animate-fade-in-up">
+      <div class="mb-6 flex flex-col items-center text-center">
+        <div
+          class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-on-primary shadow-md"
+        >
+          <Shield class="h-6 w-6" :stroke-width="1.75" />
+        </div>
+        <h1 class="text-headline-md text-primary">Portal Staf</h1>
+        <p class="mt-1 text-caption text-on-surface-variant">
+          Akses terbatas — email terdaftar prodi
+        </p>
+      </div>
+
+      <form
+        class="space-y-4 rounded-2xl border border-outline-variant/60 bg-surface p-6 shadow-lg"
+        @submit.prevent="onSubmit"
+      >
+        <div class="space-y-1.5">
+          <label class="text-label-sm text-on-surface" for="staff-email">Email</label>
+          <div class="relative">
+            <Mail
+              class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
+              :stroke-width="1.75"
+            />
+            <input
+              id="staff-email"
+              v-model="staffEmail"
+              type="email"
+              required
+              autocomplete="username"
+              class="block h-11 w-full rounded-xl border border-outline-variant bg-surface pl-11 pr-3 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary"
+              placeholder="email@student.uncp.ac.id"
+            />
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="text-label-sm text-on-surface" for="staff-password">Kata Sandi</label>
+          <div class="relative">
+            <Lock
+              class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
+              :stroke-width="1.75"
+            />
+            <input
+              id="staff-password"
+              v-model="password"
+              type="password"
+              required
+              autocomplete="current-password"
+              class="block h-11 w-full rounded-xl border border-outline-variant bg-surface pl-11 pr-3 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary"
+              placeholder="••••••••"
+            />
+          </div>
+        </div>
+
+        <p
+          v-if="error"
+          class="rounded-xl bg-error-container px-3 py-2 text-caption text-on-error-container"
+          role="alert"
+        >
+          {{ error }}
+        </p>
+
+        <AppButton type="submit" size="lg" block :loading="loading">Masuk</AppButton>
+      </form>
+    </div>
+  </div>
+</template>

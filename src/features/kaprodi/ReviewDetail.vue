@@ -156,7 +156,7 @@ onMounted(load)
       </div>
 
       <!-- Student identity -->
-      <section class="rounded-2xl border border-secondary bg-surface p-4 shadow-sm">
+      <section class="rounded-2xl border border-secondary bg-surface p-4">
         <h2 class="mb-3 flex items-center gap-2 text-headline-md text-primary">
           <User class="h-5 w-5 text-secondary" :stroke-width="2" /> Identitas Mahasiswa
         </h2>
@@ -183,7 +183,7 @@ onMounted(load)
       </section>
 
       <!-- Proposal content -->
-      <section class="rounded-2xl border border-secondary bg-surface p-4 shadow-sm">
+      <section class="rounded-2xl border border-secondary bg-surface p-4">
         <h2 class="mb-3 flex items-center gap-2 text-headline-md text-primary">
           <FileText class="h-5 w-5 text-secondary" :stroke-width="2" /> Detail Proposal
         </h2>
@@ -229,7 +229,7 @@ onMounted(load)
       </section>
 
       <!-- References -->
-      <section class="rounded-2xl border border-secondary bg-surface p-4 shadow-sm">
+      <section class="rounded-2xl border border-secondary bg-surface p-4">
         <h2 class="mb-3 flex items-center gap-2 text-headline-md text-primary">
           <BookMarked class="h-5 w-5 text-secondary" :stroke-width="2" />
           Daftar Referensi ({{ references.length }})

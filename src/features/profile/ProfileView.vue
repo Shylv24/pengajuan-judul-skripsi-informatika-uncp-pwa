@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onDeactivated, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import {
   Lock,
   Download,
@@ -11,16 +11,21 @@ import {
   Smartphone,
 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
-import AppShell from '@/components/AppShell.vue'
 import ConfirmModal from '@/components/ConfirmModal.vue'
+import GoogleAuthButton from '@/components/GoogleAuthButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { usePwaStore } from '@/stores/pwa'
+import { formatSupabaseError } from '@/lib/supabase/errors'
 import { CONCENTRATION_LABELS, type UserRole } from '@/lib/supabase/types'
+import { loginRouteNameForRole } from '@/lib/staffPortal'
+
+defineOptions({ name: 'ProfileView' })
 
 const auth = useAuthStore()
 const pwa = usePwaStore()
 const router = useRouter()
-const { canInstall, installed } = storeToRefs(pwa)
+const route = useRoute()
+const { canOfferInstall, installed, iosGuide } = storeToRefs(pwa)
 
 const navRole = computed<UserRole>(() => auth.role ?? 'student')
 
@@ -39,6 +44,33 @@ const initials = computed(() =>
 )
 
 const showHelp = ref(false)
+const linkBusy = ref(false)
+const linkMsg = ref('')
+const linkError = ref('')
+
+onMounted(() => {
+  if (route.query.linked === '1') {
+    linkMsg.value = 'Gmail berhasil dihubungkan. Anda bisa masuk dengan Google ke depannya.'
+  }
+})
+
+onDeactivated(() => {
+  showPwd.value = false
+  showLogout.value = false
+  showHelp.value = false
+})
+
+async function linkGoogle() {
+  linkError.value = ''
+  linkMsg.value = ''
+  linkBusy.value = true
+  try {
+    await auth.startGoogleLink()
+  } catch (e) {
+    linkError.value = formatSupabaseError(e)
+    linkBusy.value = false
+  }
+}
 
 // Change password
 const showPwd = ref(false)
@@ -79,21 +111,27 @@ async function changePassword() {
 const showLogout = ref(false)
 async function doLogout() {
   showLogout.value = false
+  const role = auth.role
   await auth.signOut()
-  router.push({ name: 'login' })
+  router.push({ name: loginRouteNameForRole(role) })
 }
 
 async function install() {
+  if (iosGuide.value) {
+    pwa.showPrompt()
+    return
+  }
   await pwa.promptInstall()
 }
 </script>
 
 <template>
-  <AppShell title="Profil" :nav="navRole">
+  <!-- Single root required for TabShell Transition mode="out-in" -->
+  <div>
     <div class="space-y-5">
       <!-- Profile header -->
       <section
-        class="flex flex-col items-center rounded-2xl border border-secondary/30 bg-surface p-6 text-center shadow-sm"
+        class="flex flex-col items-center rounded-2xl border border-secondary/30 bg-surface p-6 text-center"
       >
         <div
           class="mb-3 flex h-20 w-20 items-center justify-center rounded-full bg-primary-container text-2xl font-bold text-on-primary shadow-md"
@@ -113,12 +151,18 @@ async function install() {
       </section>
 
       <!-- Account details -->
-      <section class="overflow-hidden rounded-2xl border border-secondary/30 bg-surface shadow-sm">
+      <section class="overflow-hidden rounded-2xl border border-secondary/30 bg-surface">
         <div class="flex items-center justify-between px-4 py-3">
           <span class="text-body-sm text-on-surface-variant">Email</span>
           <span class="text-body-sm font-medium text-on-surface">{{ auth.profile?.email || '—' }}</span>
         </div>
         <template v-if="navRole === 'student'">
+          <div class="flex items-center justify-between border-t border-secondary/15 px-4 py-3">
+            <span class="text-body-sm text-on-surface-variant">Gmail</span>
+            <span class="text-body-sm font-medium text-on-surface">
+              {{ auth.profile?.google_email || 'Belum terhubung' }}
+            </span>
+          </div>
           <div class="flex items-center justify-between border-t border-secondary/15 px-4 py-3">
             <span class="text-body-sm text-on-surface-variant">No. Telepon</span>
             <span class="text-body-sm font-medium text-on-surface">{{ auth.profile?.phone || '—' }}</span>
@@ -150,8 +194,24 @@ async function install() {
         </template>
       </section>
 
+      <section
+        v-if="navRole === 'student' && auth.canLinkGoogle"
+        class="rounded-2xl border border-secondary/30 bg-surface p-4"
+      >
+        <p class="mb-3 text-body-sm text-on-surface-variant">
+          Hubungkan Gmail agar bisa masuk tanpa kata sandi. Satu NIM hanya untuk satu Gmail.
+        </p>
+        <GoogleAuthButton
+          label="Hubungkan Gmail"
+          :loading="linkBusy"
+          @click="linkGoogle"
+        />
+        <p v-if="linkMsg" class="mt-2 text-caption text-success">{{ linkMsg }}</p>
+        <p v-if="linkError" class="mt-2 text-caption text-error">{{ linkError }}</p>
+      </section>
+
       <!-- Settings menu -->
-      <section class="overflow-hidden rounded-2xl border border-secondary/30 bg-surface shadow-sm">
+      <section class="overflow-hidden rounded-2xl border border-secondary/30 bg-surface">
         <button
           class="group flex w-full items-center justify-between px-4 py-4 transition-colors hover:bg-surface-variant/40"
           @click="showPwd = true"
@@ -164,13 +224,15 @@ async function install() {
         </button>
 
         <button
-          v-if="canInstall"
+          v-if="canOfferInstall"
           class="flex w-full items-center justify-between border-t border-secondary/15 px-4 py-4 transition-colors hover:bg-surface-variant/40"
           @click="install"
         >
           <span class="flex items-center gap-3">
             <Download class="h-5 w-5 text-secondary" :stroke-width="1.75" />
-            <span class="text-body-md text-on-surface">Pasang Aplikasi</span>
+            <span class="text-body-md text-on-surface">
+              {{ iosGuide ? 'Cara Pasang di Layar Utama' : 'Pasang Aplikasi' }}
+            </span>
           </span>
           <ChevronRight class="h-5 w-5 text-outline-variant" :stroke-width="2" />
         </button>
@@ -218,6 +280,7 @@ async function install() {
       </p>
     </div>
 
+    <Teleport to="body">
     <!-- Change password modal -->
     <ConfirmModal
       :open="showPwd"
@@ -262,5 +325,6 @@ async function install() {
     >
       Anda akan keluar dari sesi ini dan kembali ke halaman masuk.
     </ConfirmModal>
-  </AppShell>
+    </Teleport>
+  </div>
 </template>

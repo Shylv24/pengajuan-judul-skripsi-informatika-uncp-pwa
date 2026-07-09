@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { GraduationCap, Hash, Lock, Eye, EyeOff } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
 import AppButton from '@/components/AppButton.vue'
+import GoogleAuthButton from '@/components/GoogleAuthButton.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -13,21 +14,40 @@ const nim = ref('')
 const password = ref('')
 const error = ref('')
 const loading = ref(false)
+const googleLoading = ref(false)
 const showPassword = ref(false)
-const remember = ref(true)
 const showForgotHint = ref(false)
 
-async function onSubmit() {
+async function afterAuthRedirect() {
+  if (auth.needsGoogleOnboarding) {
+    await router.push({ name: 'complete-google-profile' })
+    return
+  }
+  const redirect = (route.query.redirect as string) || '/beranda'
+  await router.push(redirect)
+}
+
+async function onSubmitStudent() {
   error.value = ''
   loading.value = true
   try {
-    await auth.signIn(nim.value.trim(), password.value)
-    const redirect = (route.query.redirect as string) || '/beranda'
-    router.push(redirect)
+    await auth.signInStudent(nim.value.trim(), password.value)
+    await afterAuthRedirect()
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Gagal masuk. Periksa NIM dan kata sandi.'
   } finally {
     loading.value = false
+  }
+}
+
+async function onGoogle() {
+  error.value = ''
+  googleLoading.value = true
+  try {
+    await auth.startGoogleSignIn()
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'Gagal membuka login Google.'
+    googleLoading.value = false
   }
 }
 </script>
@@ -65,8 +85,16 @@ async function onSubmit() {
 
       <form
         class="space-y-4 rounded-2xl border border-secondary/40 bg-surface p-6 shadow-xl"
-        @submit.prevent="onSubmit"
+        @submit.prevent="onSubmitStudent"
       >
+        <GoogleAuthButton :loading="googleLoading" @click="onGoogle" />
+
+        <div class="flex items-center gap-3">
+          <span class="h-px flex-1 bg-outline-variant/50" />
+          <span class="text-caption text-on-surface-variant">atau NIM</span>
+          <span class="h-px flex-1 bg-outline-variant/50" />
+        </div>
+
         <div class="space-y-1.5">
           <label class="text-label-sm text-on-surface" for="nim">NIM</label>
           <div class="relative">
@@ -81,13 +109,10 @@ async function onSubmit() {
               inputmode="numeric"
               required
               autocomplete="username"
-              class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-3 text-body-sm text-on-surface transition-all placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary"
+              class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-3 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary"
               placeholder="Contoh: 2204411184"
             />
           </div>
-          <p class="text-caption text-on-surface-variant">
-            Gunakan NIM Anda. Akun staf dapat memakai email jika diperlukan.
-          </p>
         </div>
 
         <div class="space-y-1.5">
@@ -103,12 +128,12 @@ async function onSubmit() {
               :type="showPassword ? 'text' : 'password'"
               required
               autocomplete="current-password"
-              class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-11 text-body-sm text-on-surface transition-all placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary"
+              class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-11 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary"
               placeholder="••••••••"
             />
             <button
               type="button"
-              class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-outline transition-colors hover:text-primary"
+              class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-outline hover:text-primary"
               :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
               @click="showPassword = !showPassword"
             >
@@ -118,29 +143,18 @@ async function onSubmit() {
           </div>
         </div>
 
-        <div class="flex items-center justify-between">
-          <label class="flex items-center gap-2 text-caption text-on-surface-variant">
-            <input
-              v-model="remember"
-              type="checkbox"
-              class="h-4 w-4 rounded border-secondary text-primary focus:ring-primary"
-            />
-            Ingat saya
-          </label>
-          <button
-            type="button"
-            class="text-caption font-semibold text-secondary hover:underline"
-            @click="showForgotHint = !showForgotHint"
-          >
-            Lupa kata sandi?
-          </button>
-        </div>
-
+        <button
+          type="button"
+          class="text-caption font-semibold text-secondary hover:underline"
+          @click="showForgotHint = !showForgotHint"
+        >
+          Lupa kata sandi?
+        </button>
         <p
           v-if="showForgotHint"
           class="rounded-xl bg-surface-container-low px-3 py-2 text-caption text-on-surface-variant"
         >
-          Hubungi admin Program Studi Informatika untuk pengaturan ulang kata sandi.
+          Hubungi admin prodi untuk reset sandi, atau masuk dengan Google jika sudah terhubung.
         </p>
 
         <p

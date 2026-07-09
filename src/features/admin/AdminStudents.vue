@@ -1,24 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { Search, Save } from 'lucide-vue-next'
-import AppButton from '@/components/AppButton.vue'
-import AppToggle from '@/components/AppToggle.vue'
-import { listStudents, updateProfile } from '@/lib/supabase/profiles'
-import { CONCENTRATION_LABELS, type Concentration, type Profile } from '@/lib/supabase/types'
+import { Search, ChevronRight, Pencil } from 'lucide-vue-next'
+import { buildChecklist } from '@/composables/useEligibility'
+import { listStudents } from '@/lib/supabase/profiles'
+import { CONCENTRATION_LABELS, type Profile } from '@/lib/supabase/types'
+import StudentEditModal from './StudentEditModal.vue'
 
 const students = ref<Profile[]>([])
 const loading = ref(true)
-const savingId = ref<string | null>(null)
 const query = ref('')
-
-const concentrationOptions = Object.entries(CONCENTRATION_LABELS) as [Concentration, string][]
-
-const currentYear = new Date().getFullYear()
-const cohortOptions = computed(() => {
-  const years: number[] = []
-  for (let y = currentYear; y >= currentYear - 12; y--) years.push(y)
-  return years
-})
+const editing = ref<Profile | null>(null)
+const modalOpen = ref(false)
 
 const filtered = computed(() => {
   const q = query.value.trim().toLowerCase()
@@ -31,8 +23,24 @@ const filtered = computed(() => {
   )
 })
 
-const fieldClass =
-  'mt-0.5 h-10 w-full rounded-lg border border-secondary bg-surface px-2.5 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary'
+function eligibilitySummary(s: Profile): { ok: number; total: number; verified: boolean } {
+  const items = buildChecklist(s)
+  return {
+    ok: items.filter((i) => i.ok).length,
+    total: items.length,
+    verified: Boolean(s.eligibility_verified_at),
+  }
+}
+
+function openEdit(s: Profile) {
+  editing.value = s
+  modalOpen.value = true
+}
+
+function onSaved(updated: Profile) {
+  const idx = students.value.findIndex((x) => x.id === updated.id)
+  if (idx >= 0) students.value[idx] = updated
+}
 
 async function load() {
   loading.value = true
@@ -43,116 +51,138 @@ async function load() {
   }
 }
 
-async function save(s: Profile) {
-  savingId.value = s.id
-  try {
-    await updateProfile(s.id, {
-      nim: s.nim,
-      phone: s.phone,
-      cohort_year: s.cohort_year,
-      concentration: s.concentration,
-      total_sks: Number(s.total_sks),
-      current_semester: Number(s.current_semester),
-      pdk_completed: s.pdk_completed,
-      is_registered_current_semester: s.is_registered_current_semester,
-    })
-  } finally {
-    savingId.value = null
-  }
-}
-
 onMounted(load)
 </script>
 
 <template>
-  <div class="space-y-3">
-    <p class="text-body-sm text-on-surface-variant">
-      Kelola data kelayakan mahasiswa (angkatan, konsentrasi, SKS, semester, PDK, registrasi).
-    </p>
-
-    <div class="relative">
-      <Search
-        class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
-        :stroke-width="1.75"
-      />
-      <input
-        v-model="query"
-        type="search"
-        placeholder="Cari nama / NIM / angkatan…"
-        class="h-11 w-full rounded-xl border border-secondary bg-surface pl-11 pr-3 text-body-sm text-on-surface placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary"
-      />
-    </div>
-
-    <div v-if="loading" class="space-y-3">
-      <div
-        v-for="i in 3"
-        :key="i"
-        class="h-52 animate-pulse rounded-2xl border border-secondary/20 bg-surface"
-      />
-    </div>
-
-    <ul v-else-if="filtered.length" class="space-y-3">
-      <li
-        v-for="s in filtered"
-        :key="s.id"
-        class="rounded-2xl border border-secondary/20 bg-surface p-4 shadow-sm"
-      >
-        <p class="text-body-md font-semibold text-primary">{{ s.full_name || s.email }}</p>
-        <p v-if="s.cohort_year" class="text-caption text-on-surface-variant">
-          Angkatan {{ s.cohort_year }}
+  <div class="space-y-4">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h2 class="text-headline-md text-primary">Data mahasiswa</h2>
+        <p class="text-body-sm text-on-surface-variant">
+          {{ students.length }} terdaftar — klik baris untuk mengedit kelayakan.
         </p>
-        <div class="mt-3 grid grid-cols-2 gap-3">
-          <label class="text-label-sm text-on-surface-variant">
-            NIM
-            <input v-model="s.nim" type="text" :class="fieldClass" />
-          </label>
-          <label class="text-label-sm text-on-surface-variant">
-            No. HP
-            <input v-model="s.phone" type="text" :class="fieldClass" />
-          </label>
-          <label class="text-label-sm text-on-surface-variant">
-            Angkatan
-            <select v-model.number="s.cohort_year" :class="fieldClass">
-              <option :value="null">—</option>
-              <option v-for="y in cohortOptions" :key="y" :value="y">{{ y }}</option>
-            </select>
-          </label>
-          <label class="text-label-sm text-on-surface-variant">
-            Konsentrasi
-            <select v-model="s.concentration" :class="fieldClass">
-              <option :value="null">—</option>
-              <option v-for="[val, label] in concentrationOptions" :key="val" :value="val">
-                {{ label }}
-              </option>
-            </select>
-          </label>
-          <label class="text-label-sm text-on-surface-variant">
-            Total SKS
-            <input v-model.number="s.total_sks" type="number" :class="fieldClass" />
-          </label>
-          <label class="text-label-sm text-on-surface-variant">
-            Semester
-            <input v-model.number="s.current_semester" type="number" :class="fieldClass" />
-          </label>
-        </div>
-        <div class="mt-3 space-y-2">
-          <div class="flex items-center justify-between rounded-xl bg-surface-container-low/60 px-3 py-2">
-            <span class="text-body-sm text-on-surface">PDK selesai</span>
-            <AppToggle v-model="s.pdk_completed" />
+      </div>
+      <div class="relative w-full sm:max-w-xs">
+        <Search
+          class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
+          :stroke-width="1.75"
+        />
+        <input
+          v-model="query"
+          type="search"
+          placeholder="Cari nama / NIM / angkatan…"
+          class="h-10 w-full rounded-xl border border-outline-variant bg-surface pl-10 pr-3 text-body-sm focus:border-secondary focus:ring-2 focus:ring-secondary"
+        />
+      </div>
+    </div>
+
+    <div v-if="loading" class="space-y-2">
+      <div
+        v-for="i in 5"
+        :key="i"
+        class="h-12 animate-pulse rounded-xl border border-secondary/20 bg-surface"
+      />
+    </div>
+
+    <!-- Desktop table -->
+    <div
+      v-else-if="filtered.length"
+      class="hidden overflow-hidden rounded-xl border border-secondary/25 bg-surface lg:block"
+    >
+      <div class="scrollbar-hide overflow-x-auto">
+        <table class="w-full text-left text-body-sm">
+          <thead class="bg-surface-container-low text-label-sm text-on-surface-variant">
+            <tr>
+              <th class="px-4 py-3 font-medium">Mahasiswa</th>
+              <th class="px-4 py-3 font-medium">NIM</th>
+              <th class="px-4 py-3 font-medium">Angkatan</th>
+              <th class="px-4 py-3 font-medium">SKS / Sem</th>
+              <th class="px-4 py-3 font-medium">Kelayakan</th>
+              <th class="px-4 py-3 font-medium text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-outline-variant/40">
+            <tr
+              v-for="s in filtered"
+              :key="s.id"
+              class="cursor-pointer hover:bg-surface-container-lowest/80"
+              @click="openEdit(s)"
+            >
+              <td class="px-4 py-3">
+                <p class="font-semibold text-primary">{{ s.full_name || '—' }}</p>
+                <p v-if="s.concentration" class="text-caption text-on-surface-variant">
+                  {{ CONCENTRATION_LABELS[s.concentration] }}
+                </p>
+              </td>
+              <td class="px-4 py-3 text-on-surface-variant">{{ s.nim || '—' }}</td>
+              <td class="px-4 py-3 text-on-surface-variant">{{ s.cohort_year ?? '—' }}</td>
+              <td class="px-4 py-3 text-on-surface-variant">
+                {{ s.total_sks }} / sem {{ s.current_semester }}
+              </td>
+              <td class="px-4 py-3">
+                <span
+                  v-if="eligibilitySummary(s).verified"
+                  class="rounded-full bg-secondary-container px-2 py-0.5 text-caption font-semibold text-on-secondary-container"
+                >
+                  Terverifikasi
+                </span>
+                <span
+                  v-else
+                  class="rounded-full bg-surface-container-high px-2 py-0.5 text-caption font-semibold text-on-surface-variant"
+                >
+                  {{ eligibilitySummary(s).ok }}/{{ eligibilitySummary(s).total }} syarat
+                </span>
+              </td>
+              <td class="px-4 py-3 text-right">
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-label-sm font-semibold text-secondary hover:bg-secondary-container/40"
+                  @click.stop="openEdit(s)"
+                >
+                  <Pencil class="h-3.5 w-3.5" :stroke-width="2" />
+                  Edit
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Mobile compact list -->
+    <ul v-if="!loading && filtered.length" class="space-y-2 lg:hidden">
+      <li v-for="s in filtered" :key="s.id">
+        <button
+          type="button"
+          class="flex w-full items-center gap-3 rounded-xl border border-secondary/25 bg-surface px-3 py-3 text-left active:scale-[0.99] motion-reduce:transform-none"
+          @click="openEdit(s)"
+        >
+          <div class="min-w-0 flex-1">
+            <p class="truncate font-semibold text-primary">{{ s.full_name }}</p>
+            <p class="truncate text-caption text-on-surface-variant">
+              {{ s.nim || 'Tanpa NIM' }}
+              <span v-if="s.cohort_year"> · Angkatan {{ s.cohort_year }}</span>
+            </p>
+            <p class="mt-1 text-caption text-outline">
+              SKS {{ s.total_sks }} · Sem {{ s.current_semester }}
+              <span v-if="eligibilitySummary(s).verified"> · Terverifikasi</span>
+            </p>
           </div>
-          <div class="flex items-center justify-between rounded-xl bg-surface-container-low/60 px-3 py-2">
-            <span class="text-body-sm text-on-surface">Registrasi aktif</span>
-            <AppToggle v-model="s.is_registered_current_semester" />
-          </div>
-        </div>
-        <AppButton class="mt-3" variant="ghost" :loading="savingId === s.id" @click="save(s)">
-          <Save class="h-4 w-4" :stroke-width="1.75" /> Simpan
-        </AppButton>
+          <ChevronRight class="h-5 w-5 shrink-0 text-outline" :stroke-width="1.75" />
+        </button>
       </li>
     </ul>
 
-    <p v-else class="py-8 text-center text-body-sm text-on-surface-variant">
+    <p v-else-if="!loading" class="py-10 text-center text-body-sm text-on-surface-variant">
       Tidak ada mahasiswa yang cocok.
     </p>
+
+    <StudentEditModal
+      :open="modalOpen"
+      :student="editing"
+      @close="modalOpen = false"
+      @saved="onSaved"
+    />
   </div>
 </template>

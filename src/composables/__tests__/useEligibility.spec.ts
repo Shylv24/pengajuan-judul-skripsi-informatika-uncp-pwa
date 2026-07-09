@@ -18,6 +18,7 @@ function makeProfile(overrides: Partial<Profile>): Profile {
     is_registered_current_semester: true,
     cohort_year: 2022,
     eligibility_verified_at: null,
+    google_email: null,
     created_at: '',
     updated_at: '',
     ...overrides,

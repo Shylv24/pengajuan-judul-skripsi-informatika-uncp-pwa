@@ -4,19 +4,20 @@
 > Human docs: README.md — setup and deployment for humans.
 > Always read PLANNING.md at the start of a new conversation.
 > For all UI work, follow DESIGN.md.
-> Before merging, run a review per PROMPT_REVIEW.md and resolve all Critical/High findings.
+> Before merging, run lint + typecheck + test; resolve Critical/High findings from REVIEW.md when present.
 
 ## Setup & Commands
 
 ```bash
 bun install                  # install dependencies
 bun run dev                  # Vite dev server (default :5173)
-bun run build                # production build
-bun run preview              # preview production build
+bun run build                # production build (includes typecheck)
+bun run preview              # preview production build — use for PWA install testing
 bun run test                 # Vitest unit tests
 bun run test -- -t "name"    # single test by name
 bun run lint                 # ESLint
 bun run typecheck            # vue-tsc --noEmit
+bun run test:smoke           # API smoke script
 ```
 
 **Environment** (`.env.local`, never commit):
@@ -24,6 +25,8 @@ bun run typecheck            # vue-tsc --noEmit
 ```
 VITE_SUPABASE_URL=
 VITE_SUPABASE_ANON_KEY=
+# Optional: custom staff login path segment (default portal-staf → /portal-staf)
+VITE_STAFF_LOGIN_PATH=portal-staf
 ```
 
 Supabase local (when initialized):
@@ -39,13 +42,19 @@ supabase functions serve     # local Edge Functions
 ```
 src/
 ├── features/
-│   ├── auth/          # login, session, role guards
-│   ├── proposals/     # form, draft, submit, status
+│   ├── auth/          # login, register, Google OAuth, session, role guards
+│   ├── proposals/     # form, draft, submit, status, studentNav config
 │   ├── kaprodi/       # review queue, approve, assign advisors
-│   └── admin/         # schedules, eligibility, student flags
-├── lib/supabase/      # typed client + query helpers (only entry to Supabase)
-├── stores/            # Pinia stores (auth, draft, sync)
-├── composables/       # shared logic (useEligibility, useOfflineSync)
+│   ├── admin/         # schedules, eligibility, students, supervisors, stats
+│   ├── notifications/ # in-app notification center
+│   └── profile/       # account settings, install app entry
+├── components/        # AppShell, BottomNav, StudentSidebar, PwaPrompt, …
+├── composables/       # useEligibility, useOfflineSync, usePwaInstallPrompt, useSlidingHighlight
+├── stores/            # auth, pwa, sync, notifications, studentNav
+├── lib/
+│   ├── supabase/      # typed client + query helpers (only entry to Supabase)
+│   ├── db.ts          # Dexie offline drafts
+│   └── pwaInstall.ts  # install prompt snooze & platform detection
 └── router/            # Vue Router + role meta guards
 
 supabase/
@@ -53,7 +62,11 @@ supabase/
 └── functions/         # Edge Functions (push-notify)
 ```
 
-Data flow: View → Pinia/composable → `lib/supabase` service → Supabase (RLS enforced). Offline drafts → Dexie → sync queue → replay on `online`.
+**Data flow:** View → Pinia/composable → `lib/supabase` service → Supabase (RLS enforced). Offline drafts → Dexie → sync queue → replay on `online`.
+
+**PWA flow:** `vite-plugin-pwa` registers SW → `PwaPrompt.vue` handles update/offline/install UI → `usePwaInstallPrompt` schedules install banner → `stores/pwa.ts` holds `beforeinstallprompt` deferred event.
+
+**Nav pattern:** Active tabs use `NavSlidingHighlight` + `data-nav-key` + `useSlidingHighlight`. Student nav config in `features/proposals/studentNav.ts`; admin tabs in `features/admin/adminNav.ts`.
 
 ## Code Style
 
@@ -66,15 +79,16 @@ Data flow: View → Pinia/composable → `lib/supabase` service → Supabase (RL
 ## Testing
 
 - Vitest + `@vue/test-utils` for units/composables
-- Test eligibility logic, word-count validation, and sync queue replay
+- Test eligibility logic, word-count validation, sync queue replay, PWA install helpers
 - Do not mock Supabase in integration-critical tests without a documented reason
 - File naming: `*.spec.ts` colocated or under `src/**/__tests__/`
+- E2E/manual scripts live in `scripts/` (not Vitest)
 
 ## Git
 
 - Conventional Commits: `feat:`, `fix:`, `chore:`, `docs:`
 - Branch naming: `feat/`, `fix/`, `chore/` prefixes
-- Lint + typecheck green before declaring done
+- Lint + typecheck + test green before declaring done
 
 ## Boundaries
 
@@ -83,6 +97,7 @@ Data flow: View → Pinia/composable → `lib/supabase` service → Supabase (RL
 - Read PLANNING.md at conversation start
 - Run lint + typecheck before declaring done
 - Update AGENTS.md when commands or folder structure changes
+- Update README.md / DESIGN.md when user-facing behavior or UI patterns change materially
 - Enforce RLS on every new Supabase table
 
 ### Ask first

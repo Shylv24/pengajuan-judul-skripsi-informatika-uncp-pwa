@@ -1,10 +1,17 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { Session } from '@supabase/supabase-js'
-import { normalizeNim, normalizePhone, resolveAuthEmail } from '@/lib/nimAuth'
+import {
+  getLinkedGoogleEmail,
+  linkGoogleIdentity,
+  signInWithGoogle,
+  syncGoogleEmailFromIdentity,
+  completeGoogleStudentProfile,
+} from '@/lib/supabase/googleAuth'
+import { normalizeNim, normalizePhone, resolveAuthEmail, isSyntheticStudentEmail } from '@/lib/nimAuth'
 import { supabase } from '@/lib/supabase/client'
-import { checkNimAvailable } from '@/lib/supabase/verification'
 import { getProfile } from '@/lib/supabase/profiles'
+import { checkNimAvailable } from '@/lib/supabase/verification'
 import type { Profile, UserRole } from '@/lib/supabase/types'
 
 export const useAuthStore = defineStore('auth', () => {
@@ -17,6 +24,34 @@ export const useAuthStore = defineStore('auth', () => {
   const role = computed<UserRole | null>(() => profile.value?.role ?? null)
   const userId = computed(() => session.value?.user.id ?? null)
 
+  const linkedGoogleEmail = computed(() =>
+    getLinkedGoogleEmail(session.value?.user.identities),
+  )
+
+  /** Student signed in via Google but has not submitted NIM yet. */
+  const needsGoogleOnboarding = computed(() => {
+    if (role.value !== 'student' || profile.value?.nim) return false
+    const email = session.value?.user.email ?? ''
+    return Boolean(
+      linkedGoogleEmail.value ||
+        profile.value?.google_email ||
+        (email && !isSyntheticStudentEmail(email)),
+    )
+  })
+
+  /** NIM account without linked Gmail (optional link from profile). */
+  const canLinkGoogle = computed(
+    () =>
+      role.value === 'student' &&
+      Boolean(profile.value?.nim) &&
+      !profile.value?.google_email &&
+      !linkedGoogleEmail.value,
+  )
+
+  const isGoogleLinked = computed(
+    () => Boolean(profile.value?.google_email) || Boolean(linkedGoogleEmail.value),
+  )
+
   async function loadProfile() {
     if (!userId.value) {
       profile.value = null
@@ -25,7 +60,6 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       profile.value = await getProfile(userId.value)
     } catch {
-      // Stale session or RLS issue — treat as logged-out profile.
       profile.value = null
     }
   }
@@ -55,11 +89,40 @@ export const useAuthStore = defineStore('auth', () => {
     return initPromise
   }
 
-  async function signIn(identifier: string, password: string) {
+  async function assertStudentRole() {
+    if (role.value === 'admin' || role.value === 'kaprodi') {
+      await signOut()
+      throw new Error('Akun staf harus masuk melalui tab Staf (email terdaftar).')
+    }
+  }
+
+  async function assertStaffRole() {
+    if (role.value !== 'admin' && role.value !== 'kaprodi') {
+      await signOut()
+      throw new Error('Akun ini bukan staf. Gunakan tab Mahasiswa untuk masuk.')
+    }
+  }
+
+  async function signInStudent(identifier: string, password: string) {
     const email = resolveAuthEmail(identifier)
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) throw error
     await loadProfile()
+    await assertStudentRole()
+  }
+
+  async function signInStaff(email: string, password: string) {
+    const normalized = email.trim().toLowerCase()
+    if (!normalized.includes('@')) {
+      throw new Error('Masukkan email staf yang terdaftar.')
+    }
+    const { error } = await supabase.auth.signInWithPassword({
+      email: normalized,
+      password,
+    })
+    if (error) throw error
+    await loadProfile()
+    await assertStaffRole()
   }
 
   async function signUp(input: {
@@ -91,6 +154,57 @@ export const useAuthStore = defineStore('auth', () => {
     if (error) throw error
   }
 
+  async function startGoogleSignIn() {
+    await signInWithGoogle()
+  }
+
+  async function startGoogleLink() {
+    await linkGoogleIdentity()
+  }
+
+  /** After OAuth redirect — exchange code/hash and refresh session. */
+  async function finishOAuthCallback(): Promise<'link' | 'sign-in'> {
+    const params = new URLSearchParams(window.location.search)
+    const isLink = params.get('link') === '1'
+
+    let { data: sessionData } = await supabase.auth.getSession()
+    if (!sessionData.session) {
+      const exchanged = await supabase.auth.exchangeCodeForSession(window.location.href)
+      if (exchanged.error) throw exchanged.error
+      sessionData = (await supabase.auth.getSession()).data
+    }
+    if (!sessionData.session) throw new Error('Sesi Google gagal. Coba lagi.')
+
+    session.value = sessionData.session
+    await loadProfile()
+
+    if (profile.value?.role === 'admin' || profile.value?.role === 'kaprodi') {
+      await signOut()
+      throw new Error('Login Google hanya untuk mahasiswa. Staf menggunakan email terdaftar.')
+    }
+
+    if (isLink) {
+      await syncGoogleEmailFromIdentity()
+      await loadProfile()
+      return 'link'
+    }
+
+    return 'sign-in'
+  }
+
+  async function completeGoogleOnboarding(input: {
+    fullName: string
+    nim: string
+    phone: string
+  }) {
+    await completeGoogleStudentProfile({
+      nim: normalizeNim(input.nim),
+      phone: normalizePhone(input.phone),
+      fullName: input.fullName.trim(),
+    })
+    await loadProfile()
+  }
+
   async function signOut() {
     await supabase.auth.signOut()
     session.value = null
@@ -109,10 +223,19 @@ export const useAuthStore = defineStore('auth', () => {
     isAuthenticated,
     role,
     userId,
+    linkedGoogleEmail,
+    needsGoogleOnboarding,
+    canLinkGoogle,
+    isGoogleLinked,
     init,
     loadProfile,
-    signIn,
+    signInStudent,
+    signInStaff,
     signUp,
+    startGoogleSignIn,
+    startGoogleLink,
+    finishOAuthCallback,
+    completeGoogleOnboarding,
     signOut,
     changePassword,
   }

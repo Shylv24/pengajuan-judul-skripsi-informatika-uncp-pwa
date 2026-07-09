@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, inject, onActivated, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
-  PlusCircle,
   Calendar,
   ArrowRight,
   BadgeCheck,
@@ -12,12 +11,12 @@ import {
   Clock,
   XCircle,
 } from 'lucide-vue-next'
-import AppShell from '@/components/AppShell.vue'
 import AppButton from '@/components/AppButton.vue'
 import StatusChip from '@/components/StatusChip.vue'
 import EligibilityChecklist from '@/components/EligibilityChecklist.vue'
 import { useAuthStore } from '@/stores/auth'
 import { buildChecklist, useEligibility } from '@/composables/useEligibility'
+import { useShellChrome } from '@/composables/useShellChrome'
 import { listMyProposals } from '@/lib/supabase/proposals'
 import {
   getMyLatestVerificationRequest,
@@ -26,9 +25,13 @@ import {
 import { CONCENTRATION_LABELS, type EligibilityVerificationRequest, type Proposal } from '@/lib/supabase/types'
 import { formatDate } from '@/lib/format'
 import { formatSupabaseError } from '@/lib/supabase/errors'
+import { STUDENT_FAB_KEY } from '@/composables/studentFabContext'
+
+defineOptions({ name: 'StudentDashboard' })
 
 const auth = useAuthStore()
 const router = useRouter()
+const chrome = useShellChrome()
 const { result, submissionOpen, refresh } = useEligibility()
 
 const proposals = ref<Proposal[]>([])
@@ -42,14 +45,11 @@ const checklist = computed(() => buildChecklist(auth.profile))
 const allChecksOk = computed(() => checklist.value.every((c) => c.ok))
 const firstName = computed(() => (auth.profile?.full_name || 'Mahasiswa').split(' ')[0])
 
-const activeStatuses = ['draft', 'submitted', 'under_review', 'revision_required']
-const hasActive = computed(() => proposals.value.some((p) => activeStatuses.includes(p.status)))
-const hasApproved = computed(() =>
-  proposals.value.some((p) => p.status === 'approved' || p.status === 'completed'),
-)
-const canCreate = computed(() => allChecksOk.value && !hasActive.value && !hasApproved.value)
+const studentFab = inject(STUDENT_FAB_KEY, null)
+const canCreate = computed(() => studentFab?.canCreate.value ?? false)
+const disabledHint = computed(() => studentFab?.disabledHint.value ?? '')
+const proposalsReady = computed(() => studentFab?.proposalsReady.value ?? true)
 const recent = computed(() => proposals.value.slice(0, 3))
-
 const verificationPending = computed(() => verification.value?.status === 'pending')
 const verificationRejected = computed(() => verification.value?.status === 'rejected')
 const canRequestVerification = computed(
@@ -57,6 +57,13 @@ const canRequestVerification = computed(
 )
 
 async function load() {
+  if (applySharedProposals()) {
+    if (auth.userId) {
+      verification.value = await getMyLatestVerificationRequest()
+      await refresh(auth.userId)
+    }
+    return
+  }
   loading.value = true
   requestSuccess.value = false
   requestError.value = ''
@@ -70,6 +77,16 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+function applySharedProposals(): boolean {
+  const shared = studentFab?.proposals.value
+  if (shared?.length) {
+    proposals.value = shared
+    loading.value = false
+    return true
+  }
+  return false
 }
 
 async function submitVerificationRequest() {
@@ -87,29 +104,37 @@ async function submitVerificationRequest() {
   }
 }
 
-function createNew() {
-  router.push({ name: 'proposal-form', params: { clientId: crypto.randomUUID() } })
-}
-
 function openProposal(p: Proposal) {
   router.push({ name: 'proposal-form', params: { clientId: p.client_id } })
 }
 
 onMounted(load)
+
+watch(
+  firstName,
+  (name) => {
+    chrome.setChrome({ title: `Halo, ${name}` })
+  },
+  { immediate: true },
+)
+
+onActivated(() => {
+  applySharedProposals()
+  chrome.setChrome({ title: `Halo, ${firstName.value}` })
+})
 </script>
 
 <template>
-  <AppShell title="Beranda Mahasiswa" nav="student" show-logout>
-    <div class="space-y-6">
-      <section class="animate-fade-in-up">
-        <span class="text-label-sm uppercase tracking-wider text-secondary">Dashboard</span>
-        <h2 class="mt-1 text-headline-lg text-primary">Halo, {{ firstName }}</h2>
-        <p class="text-body-sm text-on-surface-variant">
-          Selamat datang kembali di Portal Pengajuan Skripsi.
-        </p>
+  <div class="space-y-5 lg:space-y-6">
+      <section
+        v-if="proposalsReady && !canCreate && disabledHint"
+        class="rounded-xl border border-outline-variant/60 bg-surface-container-low/40 px-3 py-2.5 text-caption text-on-surface-variant lg:hidden"
+        role="status"
+      >
+        {{ disabledHint }}
       </section>
 
-      <section class="rounded-2xl border border-secondary/20 bg-surface p-4 shadow-sm">
+      <section class="rounded-2xl border border-secondary/25 bg-surface p-4 lg:p-5">
         <div class="mb-3 flex items-center justify-between">
           <h3 class="text-headline-md text-primary">Status Kelayakan</h3>
           <BadgeCheck
@@ -204,18 +229,18 @@ onMounted(load)
           />
         </div>
 
-        <div v-else-if="recent.length" class="stagger flex flex-col gap-3">
+        <div v-else-if="recent.length" class="flex flex-col gap-3">
           <button
             v-for="p in recent"
             :key="p.id || p.client_id"
-            class="flex flex-col gap-2.5 rounded-2xl border border-secondary/20 bg-surface p-4 text-left shadow-sm transition-all hover:border-secondary active:scale-[0.99]"
+            class="flex flex-col gap-2.5 rounded-2xl border border-secondary/25 bg-surface p-4 text-left transition-colors hover:border-secondary/60 active:scale-[0.99] motion-reduce:transform-none"
             @click="openProposal(p)"
           >
-            <div class="flex items-start justify-between gap-3">
-              <h4 class="line-clamp-2 text-body-md font-bold text-primary">
+            <div class="flex min-w-0 items-start justify-between gap-3">
+              <h4 class="min-w-0 flex-1 line-clamp-2 text-body-md font-bold text-primary">
                 {{ p.proposed_title || 'Tanpa judul' }}
               </h4>
-              <StatusChip :status="p.status" size="sm" />
+              <StatusChip class="shrink-0" :status="p.status" size="sm" />
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <span
@@ -255,28 +280,5 @@ onMounted(load)
           ditetapkan prodi sebelum mengirim judul.
         </p>
       </section>
-    </div>
-
-    <template #actions>
-      <div class="space-y-2">
-        <p
-          v-if="!canCreate && !allChecksOk"
-          class="text-center text-caption text-on-surface-variant"
-        >
-          Lengkapi verifikasi kelayakan terlebih dahulu untuk mengajukan judul.
-        </p>
-        <p v-else-if="!canCreate && (hasActive || hasApproved)" class="text-center text-caption text-on-surface-variant">
-          {{
-            hasApproved
-              ? 'Anda sudah memiliki judul yang disetujui pada tahun akademik ini.'
-              : 'Anda masih memiliki pengajuan yang sedang berjalan.'
-          }}
-        </p>
-        <AppButton size="lg" block :disabled="!canCreate" @click="createNew">
-          <PlusCircle class="h-5 w-5" :stroke-width="2" />
-          Ajukan Judul Baru
-        </AppButton>
-      </div>
-    </template>
-  </AppShell>
+  </div>
 </template>

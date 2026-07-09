@@ -1,158 +1,305 @@
 ---
-version: alpha
+version: beta
 name: UNCP Skripsi Proposal
 description: Mobile-first academic PWA for thesis title submission at UNCP Palopo Informatics.
 source_palette: "https://colorhunt.co/palette/ffbf00fff78d467235283f24"
+last_updated: 2026-07-09
 colors:
-  primary: "#283F24"
-  secondary: "#467235"
-  accent: "#FFBF00"
-  neutral: "#FFF78D"
+  primary: "#132910"
+  primary_container: "#283F24"
+  secondary: "#3D692D"
+  secondary_container: "#BEF1A5"
+  tertiary_fixed_dim: "#FBBC00"
+  background: "#FFFADE"
   surface: "#FFFFFF"
-  border: "#467235"
   error: "#B91C1C"
-  success: "#467235"
-  warning: "#FFBF00"
 typography:
-  headline-lg:
-    fontFamily: Inter
-    fontSize: 24px
-    fontWeight: 600
-    lineHeight: 1.25
-  headline-md:
-    fontFamily: Inter
-    fontSize: 20px
-    fontWeight: 600
-    lineHeight: 1.3
-  body-md:
-    fontFamily: Inter
-    fontSize: 16px
-    fontWeight: 400
-    lineHeight: 1.6
-  body-sm:
-    fontFamily: Inter
-    fontSize: 14px
-    fontWeight: 400
-    lineHeight: 1.55
-  label-sm:
-    fontFamily: Inter
-    fontSize: 12px
-    fontWeight: 500
-    lineHeight: 1.2
-    letterSpacing: 0.04em
+  headline-lg: { fontFamily: Inter, fontSize: 24px, fontWeight: 600 }
+  headline-md: { fontFamily: Inter, fontSize: 20px, fontWeight: 600 }
+  body-md: { fontFamily: Inter, fontSize: 16px, fontWeight: 400 }
+  body-sm: { fontFamily: Inter, fontSize: 14px, fontWeight: 400 }
+  label-sm: { fontFamily: Inter, fontSize: 12px, fontWeight: 500 }
 rounded:
   sm: 6px
   md: 10px
   lg: 14px
+  xl: 12px
   full: 9999px
 spacing:
   base: 16px
-  xs: 4px
-  sm: 8px
-  md: 16px
-  lg: 24px
-  xl: 32px
+  section: 24px
   gutter: 16px
-components:
-  button-primary:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.surface}"
-    rounded: "{rounded.md}"
-    padding: 12
-  button-accent:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.primary}"
-    rounded: "{rounded.md}"
-    padding: 12
-  button-destructive:
-    backgroundColor: "{colors.error}"
-    textColor: "{colors.surface}"
-    rounded: "{rounded.md}"
-    padding: 12
 ---
 
 # UNCP Skripsi Proposal — Design System
 
 ## Overview
 
-This PWA serves Informatics students and Kaprodi at Universitas Cokroaminoto Palopo during thesis title submission — often on mid-range Android phones with uneven connectivity. The tone is **formal, calm, and trustworthy** (government/education document), not startup-playful. Users write long academic text (Temuan Masalah, Usulan Solusi) and need clarity on eligibility status and submission deadlines.
+PWA pengajuan judul skripsi Prodi Informatika UNCP Palopo. Dipakai mahasiswa (ponsel, koneksi tidak stabil) dan staf (Kaprodi/Admin). Nada visual: **formal, tenang, terpercaya** — alat administrasi akademik, bukan landing page startup.
 
-Palette source: [Color Hunt — #FFBF00 #FFF78D #467235 #283F24](https://colorhunt.co/palette/ffbf00fff78d467235283f24).
+Palette: [Color Hunt #FFBF00 #FFF78D #467235 #283F24](https://colorhunt.co/palette/ffbf00fff78d467235283f24). Token implementasi di `src/style.css` (Material Design 3–inspired).
 
-**Principles**
+### Prinsip
 
-- Mobile-first always — touch targets ≥ 44px; primary actions reachable with one thumb.
-- Clarity over decoration — this is an administrative tool, not a marketing site.
-- Status is visible — every screen shows proposal state or eligibility checklist; never hide blocking reasons.
-- Long text is first-class — Temuan Masalah / Usulan Solusi use generous line-height and word-count feedback.
-- Earth-tone palette — dark green for structure, gold for emphasis sparingly; never default AI indigo/violet.
-- Motion is minimal — transitions ≤ 200ms; no decorative animation.
+| Prinsip | Aplikasi |
+|--------|----------|
+| Mobile-first | Target sentuh ≥ 44px; aksi utama di jangkauan ibu jari |
+| Kejelasan | Status kelayakan & pengajuan selalu terlihat; alasan blokir tidak disembunyikan |
+| Teks panjang | Temuan Masalah / Usulan Solusi: line-height 1.6, hitung kata live |
+| Hierarki datar | Kontras border + surface, bukan tumpukan shadow |
+| Satu aksen emas | `#FBBC00` / `tertiary-fixed-dim` — maksimal satu elemen menonjol per layar |
+| Motion ringan | Transisi ≤ 280ms; hormati `prefers-reduced-motion` |
+| App-like scroll | Scrollbar disembunyikan global; scroll tetap berfungsi (touch/roda) |
+| Responsif | Mahasiswa: bottom nav + FAB (mobile) / sidebar (desktop); staf: layout khusus per peran |
 
 ## Colors
 
-| Token | Hex | Role |
-|---|---|---|
-| **Primary** | `#283F24` | Headings, primary buttons (white text), body text on light backgrounds |
-| **Secondary** | `#467235` | Success / Disetujui states, borders at 25% opacity, concentration badges |
-| **Accent** | `#FFBF00` | Single highlight CTA or active nav indicator — max one per screen |
-| **Neutral** | `#FFF78D` | Page background (warm light yellow) |
-| **Surface** | `#FFFFFF` | Cards, form panels, modals — sit on neutral background |
-| **Error** | `#B91C1C` | Ditolak, validation errors (semantic; not in palette — required for a11y) |
+| Token CSS | Hex (approx) | Peran |
+|-----------|--------------|-------|
+| `--color-primary` | `#132910` | Teks utama, tombol primer, FAB aktif |
+| `--color-primary-container` | `#283F24` | Header icon, badge institusi |
+| `--color-secondary` | `#3D692D` | Link, border, sukses, toggle aktif |
+| `--color-secondary-container` | `#BEF1A5` | Chip aktif nav, tonal button |
+| `--color-tertiary-fixed-dim` | `#FBBC00` | Revisi, highlight tunggal, halo FAB |
+| `--color-background` | `#FFFADE` | Latar halaman (krem hangat) |
+| `--color-surface` | `#FFFFFF` | Kartu, form, modal |
+| `--color-error` | `#B91C1C` | Ditolak, validasi gagal |
 
-- Primary button: `#283F24` background + `#FFFFFF` text.
-- Accent button (optional alternate CTA): `#FFBF00` background + `#283F24` text.
-- Body text on `#FFF78D` background: always `#283F24` (passes WCAG AA).
+- Teks body di `background` atau `surface`: `--color-on-surface` (`#1E1C00`) — WCAG AA.
+- Jangan pakai indigo/violet default AI; jangan full-page emas.
 
 ## Typography
 
-Inter for all text (system-ui fallback). Max **2 font weights per screen** (400 + 600). Headlines sentence case, never ALL CAPS. Form labels use `label-sm` (12px medium). Long-form fields render with `@tailwindcss/typography` `prose prose-sm` for preview mode only — edit mode uses plain textarea styling for performance.
+**Inter** + `system-ui`. Maks **2 bobot per layar** (400 + 600). Judul sentence case — bukan ALL CAPS. Skala: `text-headline-lg`, `text-headline-md`, `text-body-md`, `text-body-sm`, `text-label-sm`, `text-caption`. Gunakan `text-balance` pada judul sambutan.
 
-## Layout
+## Layout & breakpoints
 
-- Max content width **480px** on mobile (full bleed); **768px** on tablet+ for Kaprodi review tables.
-- Page background **`#FFF78D`**; content cards **`#FFFFFF`** with border `rgba(70, 114, 53, 0.25)`.
-- Spacing base **16px**; section gaps **24px**.
-- Bottom-fixed primary action bar on mobile form screens (Save draft / Submit) with safe-area padding.
-- Sticky eligibility banner at top when student is blocked — lists each unmet criterion.
+| Breakpoint | Mahasiswa | Staf (Kaprodi/Admin) |
+|------------|-----------|----------------------|
+| `< lg` (< 1024px) | Bottom nav 5-slot (2 + FAB + 2), `pb-[5.75rem]` pada main | Bottom nav 3-tab (Beranda · Notifikasi · Profil) + sliding highlight; Admin: segmented 3×2 di konten |
+| `≥ lg` | Sidebar kiri 240px + konten `max-w-4xl`; CTA penuh di footer sidebar | Admin: sidebar 224px; Kaprodi: `max-w-5xl`; bottom nav disembunyikan; notif/profil di header |
 
-## Elevation & Depth
+- Padding horizontal konten: `16px` (`px-4`).
+- Jarak antar section: `20–24px` (`space-y-5` / `space-y-6`).
+- Form pengajuan: **tanpa** bottom nav (mode fokus); action bar tetap di atas safe area.
+- **Overflow horizontal**: `overflow-x-hidden` pada root (`App.vue`, `AppShell`, `AdminDashboard`) — cegah geser samping tak sengaja.
 
-Flat design — hierarchy via **border** and background contrast (`#FFF78D` → `#FFFFFF`), not box-shadow. Modals (Headless UI) use backdrop `bg-[#283F24]/40` only.
+### Scroll & scrollbar
 
-## Shapes
+| Aturan | Implementasi |
+|--------|----------------|
+| Scrollbar global | Disembunyikan di `html` / `body` (`scrollbar-width: none`) |
+| Area scroll lokal | Kelas `scrollbar-hide` pada tabel, modal, textarea panjang |
+| Scroll tetap aktif | Touch swipe, mouse wheel, keyboard — hanya UI bar yang hilang |
+| Jangan | Scrollbar default OS pada tab nav; panah scroll Windows pada strip horizontal |
 
-Interactive elements use **`rounded-md` (10px)**. Status chips use **`rounded-full`**. No mixed radius on the same screen.
+```html
+<!-- Contoh: tabel lebar desktop -->
+<div class="scrollbar-hide overflow-x-auto">…</div>
+```
+
+### Z-index
+
+| Lapisan | Kelas | Nilai |
+|---------|-------|-------|
+| Header sticky | `z-30` | 30 |
+| Nav sliding indicator | `z-[1]` (host `isolate`) | 1 |
+| Item nav / konten interaktif | `z-10` | 10 |
+| Badge notifikasi | `z-20` | 20 |
+| Action bar / bottom nav | `z-40` | 40 |
+| PWA prompt (install / update) | `z-[65]` | 65 |
+| Toast FAB feedback | di atas nav | absolute `-top-11` |
+
+## Navigation — sliding highlight
+
+Semua nav dengan state aktif memakai **`NavSlidingHighlight`** + atribut `data-nav-key` pada setiap item.
+
+| Komponen | Orientasi | Varian indikator |
+|----------|-----------|------------------|
+| `BottomNav.vue` | Horizontal grid 5-col (mahasiswa) / 3-col (staf) | `secondary` (hijau solid), sel penuh `rounded-2xl` |
+| `StudentSidebar.vue` | Vertikal | `secondary`, `rounded-xl` |
+| `AdminSidebar.vue` | Vertikal | `secondary-container` |
+| `AdminMobileTabs.vue` | Grid 3×2 di area konten | `secondary` (hijau solid) |
+| `StaffHeaderActions.vue` | Horizontal | `secondary-container`, `rounded-full` |
+| Segmented filter (Kaprodi, Pengajuan) | Horizontal | `primary` |
+
+- Item aktif: **hanya** ubah warna teks + font-weight; background dari indikator mengambang.
+- Transisi indikator: `.nav-sliding-indicator` di `style.css` (~320ms spring); **terpisah** dari transisi halaman.
+- Composable: `useSlidingHighlight.ts` — `ResizeObserver`, `IntersectionObserver`, double `rAF`, remeasure on `lg` breakpoint.
+- **Tab shell** (`TabShellLayout.vue`): navbar + sidebar **tidak** ikut `route-fade`; konten tab di-**`keep-alive`** + fade ringan `shell-content-fade` (opacity saja, ~180ms); motion indikator tetap di bottom nav.
+
+## Navigation — Staf (Admin / Kaprodi)
+
+Admin dan Kaprodi berbagi **TabShellLayout** dengan mahasiswa untuk tab Beranda / Notifikasi / Profil — bottom nav persisten + `keep-alive` + fade konten (tanpa remount data).
+
+| Peran | Mobile | Desktop (`lg+`) |
+|-------|--------|-----------------|
+| **Admin** | Bottom nav 3-tab + segmented 3×2 (`AdminMobileTabs`) di konten | Sidebar kiri 224px + konten `max-w-7xl`; notif/profil di header |
+| **Kaprodi** | Bottom nav 3-tab + kartu proposal | Tabel review + stats 3 kolom, `max-w-5xl`; notif/profil di header |
+
+Tab pengaturan admin disinkron ke URL: `/admin?tab=students`.
+
+### Admin — tab default `Ringkasan`
+
+Saat masuk dashboard admin, tampil **AdminStatsOverview**:
+
+- Grid 4 metrik: total pengajuan, disetujui, ditolak, menunggu review
+- Kartu mahasiswa terdaftar & antrian verifikasi (tap → navigasi tab)
+- Tren 6 bulan (bar chart CSS) + distribusi konsentrasi
+- Status peninjauan (semua lebar layar) + aktivitas terbaru (tabel desktop / daftar mobile)
+
+Tab **Mahasiswa**: tabel ringkas desktop + modal edit; mobile daftar kompak tap-to-edit.
+
+## Navigation — Mahasiswa
+
+Konfigurasi nav terpusat: `src/features/proposals/studentNav.ts` (`STUDENT_NAV_ITEMS`, `resolveStudentNavKey`).
+
+### Mobile (`BottomNav.vue`)
+
+```
+[ Beranda ] [ Pengajuan ]  ( ● Ajukan )  [ Notifikasi ] [ Profil ]
+```
+
+- Layout **grid 5 kolom** — indikator meluncur pada **sel penuh** (ikon + label).
+- `data-nav-key` pada `RouterLink`, bukan span ikon dalamnya.
+- **FAB tengah** (`z-20`): lingkaran 56px, `bg-primary`, ring `ring-surface`, naik `-mt-5`.
+- Nonaktif: tap FAB → toast alasan (3,2s) di atas bar.
+- Item aktif: sliding pill `secondary` + teks putih (`text-on-secondary`), label bold.
+- Tinggi bar: `4.75rem` + `pb-safe`; main `pb-[6.5rem]` saat FAB aktif.
+
+### Desktop (`StudentSidebar.vue`, `lg+`)
+
+- Sidebar sticky `w-60`, sliding highlight vertikal (`min-h-0 flex-1` pada container nav).
+- **Ajukan Judul Baru**: `AppButton` block di footer; hint disabled di atas tombol.
+
+### Filter pengajuan (`ProposalListView`)
+
+Segmented Semua / Berjalan / Riwayat — `NavSlidingHighlight` varian `primary`.
+
+### Form pengajuan (`ProposalForm.vue`)
+
+Tanpa bottom nav; route `proposal-form` tetap menyorot tab Pengajuan saat kembali.
+
+### Hierarki & kartu
+
+- Beranda: judul `Halo, {nama}` di header `AppShell` — tanpa duplikasi h2 di konten.
+- Kartu pengajuan: judul `min-w-0 flex-1`, `StatusChip` `shrink-0`.
+
+State FAB: `AppShell` + `useStudentProposalFab`.
 
 ## Components
 
-**Proposal status chip** — `Draft` (neutral border), `Sedang Ditinjau` (primary outline `#283F24`), `Revisi` (accent `#FFBF00` fill), `Disetujui` (secondary `#467235`), `Ditolak` (error red).
+### Tombol (`AppButton`)
 
-**Eligibility checklist** — vertical list with ✅/❌ per rule (SKS 130, Semester 7, PDK selesai, Registrasi aktif). Failed items show current vs required value.
+Varian: `primary`, `tonal`, `accent`, `danger`, `ghost`. Ukuran: `sm` (min-h-9), `md` (min-h-11), `lg` (min-h-12). Radius `rounded-xl`.
 
-**Long-text field** — label + live word count (`/300` or `/200`) + subtle progress; error state when below minimum on blur.
+- Gunakan `sm` untuk aksi dalam baris list (mis. Aktifkan/Nonaktifkan dosen).
+- Jangan pakai teks link polos untuk aksi destruktif — gunakan `danger` atau `ghost` dengan border.
 
-**Kaprodi review card** — white card on yellow page; student name, NIM, judul truncated, concentration badge in `#467235` outline.
+### Toggle (`AppToggle`)
 
-**Offline indicator** — slim bar: "Mode offline — draft tersimpan di perangkat". Accent `#FFBF00` background, `#283F24` text.
+- Track: `h-7 w-12`, `rounded-full`, `p-0.5`, `shrink-0`.
+- Thumb: `h-6 w-6` putih, `translate-x-0` / `translate-x-5` — **selalu** di dalam track (jangan clip).
+- Baris list: label `flex-1 min-w-0`, toggle `shrink-0 ml-auto` dengan `gap-3`.
+- Aktif: `bg-secondary`; nonaktif: `bg-outline-variant/70`.
 
-A Card groups one proposal or one review item — never nest cards. If a screen needs >4 cards, use a list pattern instead.
+### Status chip (`StatusChip`)
+
+`Draft`, `Sedang Ditinjau`, `Revisi` (emas), `Disetujui` (hijau), `Ditolak` (merah). Radius `rounded-full`.
+
+### Segmented control (filter/tab konten)
+
+Pola: wrapper `rounded-xl border border-outline-variant bg-surface-container-low p-1` + `NavSlidingHighlight` varian `primary`.
+
+Contoh: Kaprodi Antrian/Semua, Pengajuan Semua/Berjalan/Riwayat.
+
+### Eligibility checklist (`EligibilityChecklist`)
+
+- **grid**: 2×2 mobile, 4 kolom `sm+` — SKS, Semester, PDK, Registrasi.
+- **list**: baris vertikal untuk detail.
+- Gagal: `border-error/30 bg-error-container/40`; lulus: `secondary-container`.
+
+### Kartu pengajuan / admin
+
+`rounded-2xl border border-secondary/25 bg-surface` — **tanpa** `shadow-sm` pada kartu konten. Hover: `border-secondary/60`.
+
+### Offline bar
+
+Slim bar emas: "Mode offline — draft tersimpan di perangkat".
+
+### PWA install & update (`PwaPrompt.vue`)
+
+Banner fixed di bawah layar, di atas bottom nav pada mobile (`max-lg:bottom-[5.75rem]`).
+
+| Prioritas | Banner | Aksi |
+|-----------|--------|------|
+| 1 | Versi baru tersedia | Muat Ulang |
+| 2 | Pasang Aplikasi | Pasang / Cara Pasang (iOS) |
+| 3 | Siap offline | Auto-dismiss ~6s |
+
+- Card: ikon app 44px, judul `text-body-sm font-semibold`, tombol **Nanti** (snooze 3 hari) + **Pasang**.
+- Android/Chrome: `beforeinstallprompt` via `stores/pwa.ts`.
+- iOS Safari: panduan Share → Tambahkan ke Layar Utama (tanpa native prompt).
+- Penjadwalan: `usePwaInstallPrompt` — 4s setelah buka app, 2s setelah login; skip halaman auth.
+- Fallback manual: menu **Profil** → Pasang Aplikasi / Cara Pasang di Layar Utama.
+
+### Auth
+
+- Login mahasiswa: Google + NIM, dekorasi blur halus (bukan hero illustration).
+- Portal staf: minimal, `noindex`, tanpa branding pengajuan skripsi.
+
+## Forms
+
+- Input: tinggi `h-11` / `h-12`, `rounded-xl`, border `secondary` atau `outline-variant`.
+- Action bar form: Simpan Draf (ghost) + Kirim (primary), fixed di bawah layar.
+- Word count Temuan (≥300) / Solusi (≥200) dengan feedback on blur.
+- Textarea panjang: `scrollbar-hide` (bukan scrollbar terlihat).
+
+## Motion
+
+- Entrances: `animate-fade-in-up`, stagger list (`.stagger`).
+- Nav indicator: `.nav-sliding-indicator` ~320ms spring (transform/width).
+- Tab content: `keep-alive` + `.shell-content-fade` (opacity) di `TabShellLayout`; navbar tetap.
+- Full page: `.route-fade` untuk login, form fokus, kaprodi/admin.
 
 ## Do's and Don'ts
 
 **Do**
 
-- Maintain WCAG AA contrast (4.5:1 body text) — `#283F24` on `#FFF78D` or `#FFFFFF`
-- Show word counts for Temuan Masalah (≥300) and Usulan Solusi (≥200)
-- Use Lucide icons at 20px stroke 1.75 — one icon per list item max
-- Use Bahasa Indonesia for all UI copy
+- Kontras AA; copy Bahasa Indonesia; ikon Lucide 20–24px stroke 1.75–2.25.
+- Satu FAB / satu tombol emas per layar mahasiswa.
+- Beri alasan saat aksi dinonaktifkan (toast atau banner `lg:hidden` di konten).
+- `shrink-0` pada kontrol interaktif di ujung baris (toggle, tombol aksi).
+- Grid 3×2 untuk tab admin mobile — hindari scroll horizontal.
+- `min-w-0` + `shrink-0` pada baris judul + chip status di kartu pengajuan.
 
-**Don't — Banned patterns**
+**Don't**
 
-- Gradients, glassmorphism, hero illustrations
-- Indigo/violet default AI palette (`#6366F1`, `#8B5CF6`)
-- Box-shadow on every card
-- More than one accent (`#FFBF00`) filled button per screen
-- Uppercase button labels
-- Emoji in status or error messages
-- Generic SaaS dashboard sidebar for mobile student view — use bottom nav (≤4 items)
-- Full-page `#FFBF00` background — gold is accent only, not a surface color
+- Tab login staf di halaman publik mahasiswa.
+- Action bar + bottom nav dobel untuk CTA yang sama (overlap visual).
+- `shadow-sm` pada kartu daftar/konten — gunakan border saja.
+- Scrollbar terlihat pada nav atau halaman utama.
+- Toggle atau tombol yang terpotong di tepi kartu (kurang `gap` / `shrink-0`).
+- Teks link polos untuk aksi penting yang mudah "nyaru" dengan label.
+- Emoji di status/error; sidebar penuh di mobile mahasiswa.
+
+## File referensi
+
+| File | Isi |
+|------|-----|
+| `src/style.css` | Token `@theme`, animasi, `pb-safe`, `scrollbar-hide`, reduced motion |
+| `src/components/NavSlidingHighlight.vue` | Floating indicator wrapper |
+| `src/composables/useSlidingHighlight.ts` | Posisi indikator nav |
+| `src/components/AppShell.vue` | Layout responsive, provide FAB context |
+| `src/components/BottomNav.vue` | Nav mobile + FAB |
+| `src/components/StudentSidebar.vue` | Nav desktop mahasiswa |
+| `src/components/AppToggle.vue` | Switch on/off konsisten |
+| `src/features/proposals/studentNav.ts` | Konfigurasi nav mahasiswa |
+| `src/components/NavSubmitFab.vue` | FAB lingkaran tengah |
+| `src/components/PwaPrompt.vue` | Banner install / update / offline-ready |
+| `src/composables/usePwaInstallPrompt.ts` | Penjadwalan popup install |
+| `src/lib/pwaInstall.ts` | Snooze, deteksi iOS/standalone |
+| `src/layouts/TabShellLayout.vue` | Shell persisten mahasiswa + notifikasi + profil |
+| `src/composables/useShellChrome.ts` | Judul/header dinamis di tab shell |
+| `src/stores/pwa.ts` | State `beforeinstallprompt` & visibility |
+| `DESIGN.md` | Dokumen ini |

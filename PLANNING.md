@@ -1,15 +1,15 @@
 ---
 status: active
 version: 0.1.0
-last_updated: 2026-07-08T01
+last_updated: 2026-07-09T18
 owners: [Agung Prasetyo — Prodi Informatika UNCP Palopo]
-related: [README.md, AGENTS.md, DESIGN.md, TASK.md]
+related: [README.md, AGENTS.md, DESIGN.md, REVIEW.md]
 ---
 
 # PLANNING.md — Skripsi Proposal PWA (UNCP Palopo)
 
-> Digital thesis title proposal system for Informatics students at Universitas Cokroaminoto Palopo, replacing manual PDF print-and-submit workflow with a mobile-first PWA. Status: Phase 0 (contract). Read this first.
-> Human docs: README.md • Agent rules: AGENTS.md • UI: DESIGN.md • Tasks: TASK.md
+> Digital thesis title proposal system for Informatics students at Universitas Cokroaminoto Palopo, replacing manual PDF print-and-submit workflow with a mobile-first PWA. Status: **Phase 4–5 (core built, polish & UAT)**. Read this first.
+> Human docs: README.md • Agent rules: AGENTS.md • UI: DESIGN.md • Review log: REVIEW.md
 
 ## Vision & Problem
 
@@ -29,6 +29,7 @@ This PWA replaces the paper workflow with a structured digital form aligned to t
 
 - Role-based auth: student, kaprodi, admin (3 roles only — no lecturer login)
 - Student signup/login via **NIM** (synthetic `{nim}@student.uncp.ac.id` for Supabase Auth; no campus email required)
+- Optional **Google OAuth** for students (1 NIM ↔ 1 Gmail); staff (kaprodi/admin) use registered email + password only
 - Manual eligibility verification queue: student requests → admin cross-checks → fills SKS/semester/PDK/registrasi/konsentrasi/angkatan
 - Digital form mirroring official Lampiran 1 fields (excluding §3 Rencana Software — deferred)
 - Eligibility gate before submit (SKS, semester, PDK, registration)
@@ -177,12 +178,12 @@ Student fills form → save draft to IndexedDB (always)
 
 ## Roadmap / Milestones
 
-- [ ] **Phase 0 — Contract** (current): PLANNING + AGENTS + DESIGN finalized. Done when: scope boundary (title submission only) and palette locked.
-- [ ] **Phase 1 — Foundation**: Vite+Vue+TS+Tailwind+Supabase scaffold, auth, roles, route guards. Done when: 3 roles login and see role-appropriate empty dashboard.
-- [ ] **Phase 2 — Core workflow**: Proposal CRUD, eligibility gate, submission day check, Kaprodi review actions. Done when: student submit → Kaprodi approve/revise/reject E2E on staging.
-- [ ] **Phase 3 — References & admin**: Journal uploads (Storage), admin schedule + eligibility UI, student profile flags. Done when: admin sets Mon/Thu submit days; ineligible student blocked with specific reason.
-- [ ] **Phase 4 — Offline & PWA**: Dexie drafts, Workbox caching, sync queue, Background Sync + iOS fallback. Done when: draft survives airplane mode; syncs on reconnect (tested Android + iOS).
-- [ ] **Phase 5 — Push & polish**: Edge Function push, Lampiran 2 export, Lighthouse ≥ 90, UAT. Done when: push received on status change; UAT script passed.
+- [x] **Phase 0 — Contract**: PLANNING + AGENTS + DESIGN finalized. Scope boundary (title submission only) and palette locked.
+- [x] **Phase 1 — Foundation**: Vite+Vue+TS+Tailwind+Supabase scaffold, auth (NIM + Google + staff portal), roles, route guards.
+- [x] **Phase 2 — Core workflow**: Proposal CRUD, eligibility gate, submission day check, Kaprodi review actions.
+- [x] **Phase 3 — References & admin**: Journal uploads (Storage), admin schedule + eligibility UI, student profile flags, verification queue.
+- [x] **Phase 4 — Offline & PWA**: Dexie drafts, Workbox caching, sync queue, Background Sync + iOS fallback, install prompt with snooze.
+- [ ] **Phase 5 — Push & polish**: Edge Function push (partial — in-app notifications live), Lampiran 2 export, Lighthouse ≥ 90, UAT sign-off.
 
 ## Non-Functional Requirements
 
@@ -297,6 +298,11 @@ push_subscriptions
 - **Decision:** Option A — one active pipeline; revision reuses the same record; rejection archives and allows a new submission.
 - **Consequences:** Simple student dashboard and Kaprodi queue; rejected proposals kept as audit history.
 
+#### ADR-007: Deferred PWA install prompt with platform-specific UX (Status: accepted, 2026-07-09)
+- **Context:** Native `beforeinstallprompt` is Chrome/Android-only; iOS requires manual Add to Home Screen; immediate popup on login feels intrusive.
+- **Decision:** Schedule install banner 4s after app open (skip auth routes), 2s after login; snooze 3d (Nanti) / 7d (dismiss); iOS shows Share-sheet instructions; update banner takes priority over install.
+- **Consequences:** Better UX on first visit; install testing requires `bun run preview` (SW disabled in dev). Implementation: `lib/pwaInstall.ts`, `stores/pwa.ts`, `composables/usePwaInstallPrompt.ts`, `components/PwaPrompt.vue`.
+
 | Integration | Purpose | Auth | Failure handling |
 |---|---|---|---|
 | Supabase Auth | Login, JWT | Email/password | Show IDR error; retry |
@@ -336,3 +342,6 @@ push_subscriptions
 | 2026-07-08 | min_sks 130, PDK = passed Praktek Dunia Kerja | Domain confirmation from prodi |
 | 2026-07-08 | No supervision quota; title-only scope; Color Hunt palette | Research boundary + design lock |
 | 2026-07-08 | One proposal pipeline per student per year (ADR-006) | Domain confirmation — Option A |
+| 2026-07-09 | Sliding nav highlight (mahasiswa + staf), scrollbar policy, admin tab grid | UI polish — DESIGN.md sync |
+| 2026-07-09 | PWA install prompt with snooze + iOS guide (ADR-007) | Install UX without blocking auth |
+| 2026-07-09 | Dokumentasi README / AGENTS / PLANNING / DESIGN diperbarui | Reflect current codebase |

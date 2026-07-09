@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 
 type Variant = 'primary' | 'tonal' | 'accent' | 'danger' | 'ghost'
-type Size = 'md' | 'lg'
+type Size = 'sm' | 'md' | 'lg'
 
 const props = withDefaults(
   defineProps<{
@@ -27,6 +27,7 @@ const classes = computed(() => {
   const base =
     'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]'
   const sizes: Record<Size, string> = {
+    sm: 'min-h-9 px-3 py-1.5 text-label-sm',
     md: 'min-h-11 px-4 py-2.5 text-sm',
     lg: 'min-h-12 px-5 py-3 text-body-md',
   }

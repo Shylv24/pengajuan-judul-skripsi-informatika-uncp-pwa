@@ -15,9 +15,12 @@ import {
 import { isValidNim, isValidPhone } from '@/lib/nimAuth'
 import { useAuthStore } from '@/stores/auth'
 import AppButton from '@/components/AppButton.vue'
+import GoogleAuthButton from '@/components/GoogleAuthButton.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
+
+const googleLoading = ref(false)
 
 const fullName = ref('')
 const nim = ref('')
@@ -71,6 +74,17 @@ async function onSubmit() {
     loading.value = false
   }
 }
+
+async function onGoogleRegister() {
+  error.value = ''
+  googleLoading.value = true
+  try {
+    await auth.startGoogleSignIn()
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'Gagal membuka Google.'
+    googleLoading.value = false
+  }
+}
 </script>
 
 <template>
@@ -120,6 +134,14 @@ async function onSubmit() {
         class="space-y-4 rounded-2xl border border-secondary/40 bg-surface p-6 shadow-xl"
         @submit.prevent="onSubmit"
       >
+        <GoogleAuthButton label="Daftar dengan Google" :loading="googleLoading" @click="onGoogleRegister" />
+
+        <div class="flex items-center gap-3">
+          <span class="h-px flex-1 bg-outline-variant/50" />
+          <span class="text-caption text-on-surface-variant">atau isi formulir</span>
+          <span class="h-px flex-1 bg-outline-variant/50" />
+        </div>
+
         <div class="space-y-1.5">
           <label class="text-label-sm text-on-surface" for="name">Nama Lengkap</label>
           <div class="relative">

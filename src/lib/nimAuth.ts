@@ -37,3 +37,14 @@ export function normalizePhone(phone: string): string {
   if (digits.startsWith('8')) return `0${digits}`
   return digits
 }
+
+/** True for `{nim}@student.uncp.ac.id` accounts (NIM + password login). */
+export function isSyntheticStudentEmail(email: string): boolean {
+  return email.trim().toLowerCase().endsWith(`@${NIM_AUTH_EMAIL_DOMAIN}`)
+}
+
+/** Staff accounts use a real registered email, not synthetic NIM email. */
+export function isStaffLoginEmail(email: string): boolean {
+  const lower = email.trim().toLowerCase()
+  return lower.includes('@') && !isSyntheticStudentEmail(lower)
+}

@@ -70,13 +70,14 @@ onMounted(load)
       <li
         v-for="rule in rules"
         :key="rule.rule_key"
-        class="rounded-2xl border border-secondary/20 bg-surface p-4 shadow-sm"
+        class="rounded-2xl border border-secondary/20 bg-surface p-4"
       >
-        <div v-if="isBoolean(rule.rule_key)" class="flex items-center justify-between">
-          <label class="text-body-md font-medium text-on-surface">
+        <div v-if="isBoolean(rule.rule_key)" class="flex items-center gap-3">
+          <label class="min-w-0 flex-1 text-body-md font-medium text-on-surface">
             {{ RULE_LABELS[rule.rule_key] ?? rule.rule_key }}
           </label>
           <AppToggle
+            class="shrink-0"
             :model-value="rule.rule_value === 'true'"
             :disabled="savingKey === rule.rule_key"
             @update:model-value="(v) => toggleBoolean(rule, v)"

@@ -50,7 +50,7 @@ onMounted(load)
       Daftar dosen pembimbing untuk dipilih Kaprodi saat menyetujui pengajuan.
     </p>
 
-    <div class="space-y-2.5 rounded-2xl border border-secondary/20 bg-surface p-4 shadow-sm">
+    <div class="space-y-2.5 rounded-2xl border border-secondary/20 bg-surface p-4">
       <input v-model="name" type="text" placeholder="Nama lengkap dosen" :class="inputClass" />
       <input v-model="nidn" type="text" placeholder="NIDN (opsional)" :class="inputClass" />
       <AppButton variant="ghost" block :loading="busy" :disabled="!name.trim()" @click="add">
@@ -84,18 +84,15 @@ onMounted(load)
             <p v-if="s.nidn" class="text-caption text-on-surface-variant">NIDN {{ s.nidn }}</p>
           </div>
         </div>
-        <button
-          class="flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-label-sm font-semibold transition-colors"
-          :class="
-            s.is_active
-              ? 'text-error hover:bg-error-container/40'
-              : 'text-secondary hover:bg-secondary-container/50'
-          "
+        <AppButton
+          size="sm"
+          :variant="s.is_active ? 'danger' : 'tonal'"
+          class="shrink-0"
           @click="toggle(s)"
         >
           <component :is="s.is_active ? UserX : UserCheck" class="h-4 w-4" :stroke-width="2" />
           {{ s.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-        </button>
+        </AppButton>
       </li>
     </ul>
 

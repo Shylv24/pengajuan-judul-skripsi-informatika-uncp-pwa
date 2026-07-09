@@ -177,7 +177,7 @@ onMounted(load)
       <li
         v-for="req in requests"
         :key="req.id"
-        class="rounded-2xl border border-secondary/25 bg-surface p-4 shadow-sm"
+        class="rounded-2xl border border-secondary/25 bg-surface p-4"
       >
         <div class="mb-3 flex items-start justify-between gap-2">
           <div>

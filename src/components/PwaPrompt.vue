@@ -1,37 +1,76 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRegisterSW } from 'virtual:pwa-register/vue'
-import { Download, RefreshCw, CheckCircle2, X } from 'lucide-vue-next'
+import { Download, RefreshCw, CheckCircle2, X, Share, Smartphone } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { usePwaStore } from '@/stores/pwa'
-
-const INSTALL_DISMISS_KEY = 'uncp-install-dismissed'
+import { snoozeInstallPrompt } from '@/lib/pwaInstall'
 
 const pwa = usePwaStore()
-const { canInstall } = storeToRefs(pwa)
-const installDismissed = ref(Boolean(localStorage.getItem(INSTALL_DISMISS_KEY)))
+const { canInstall, iosGuide, promptVisible } = storeToRefs(pwa)
+const showIosSteps = ref(false)
+const offlineDismissed = ref(false)
 
 const { offlineReady, needRefresh, updateServiceWorker } = useRegisterSW({
   onRegisteredSW(_swUrl, registration) {
-    // Check for a fresh Service Worker every hour while the app is open.
     if (registration) {
       window.setInterval(() => void registration.update(), 60 * 60 * 1000)
     }
   },
 })
 
+const showInstallBanner = computed(
+  () => promptVisible.value && !needRefresh.value && (canInstall.value || iosGuide.value),
+)
+
+const installTitle = computed(() =>
+  iosGuide.value ? 'Tambahkan ke Layar Utama' : 'Pasang Aplikasi UNCP Skripsi',
+)
+
+const installBody = computed(() => {
+  if (iosGuide.value) {
+    return showIosSteps.value
+      ? 'Ketuk ikon Share di Safari, lalu pilih "Tambahkan ke Layar Utama".'
+      : 'Akses lebih cepat seperti aplikasi native — tanpa membuka browser setiap kali.'
+  }
+  return 'Simpan di layar utama untuk akses cepat, notifikasi, dan mode offline.'
+})
+
+onMounted(() => {
+  if (offlineReady.value) {
+    window.setTimeout(() => {
+      offlineDismissed.value = true
+    }, 6_000)
+  }
+})
+
+watch(offlineReady, (ready) => {
+  if (ready) {
+    offlineDismissed.value = false
+    window.setTimeout(() => {
+      offlineDismissed.value = true
+    }, 6_000)
+  }
+})
+
 async function install() {
+  if (iosGuide.value) {
+    if (showIosSteps.value) {
+      dismissInstall('later')
+      return
+    }
+    showIosSteps.value = true
+    return
+  }
   const outcome = await pwa.promptInstall()
-  if (outcome === 'dismissed') dismissInstall()
+  if (outcome === 'dismissed') dismissInstall('later')
+  if (outcome === 'accepted') pwa.hidePrompt()
 }
 
-function dismissInstall() {
-  installDismissed.value = true
-  try {
-    localStorage.setItem(INSTALL_DISMISS_KEY, '1')
-  } catch {
-    // best-effort
-  }
+function dismissInstall(kind: 'later' | 'dismiss') {
+  snoozeInstallPrompt(kind)
+  showIosSteps.value = false
+  pwa.hidePrompt()
 }
 
 function reload() {
@@ -41,21 +80,26 @@ function reload() {
 
 <template>
   <div
-    class="pointer-events-none fixed inset-x-0 z-[65] flex flex-col items-center gap-2 px-3"
-    style="bottom: calc(env(safe-area-inset-bottom) + 5.5rem)"
+    class="pointer-events-none fixed inset-x-0 z-[65] flex flex-col items-center gap-2 px-3 bottom-[calc(env(safe-area-inset-bottom)+1rem)] lg:bottom-6"
+    :class="showInstallBanner ? 'max-lg:bottom-[calc(env(safe-area-inset-bottom)+5.75rem)]' : ''"
   >
     <!-- Update available -->
     <Transition
       enter-active-class="transition duration-300 ease-out"
       enter-from-class="translate-y-4 opacity-0"
       enter-to-class="translate-y-0 opacity-100"
+      leave-active-class="transition duration-200 ease-in"
+      leave-from-class="translate-y-0 opacity-100"
+      leave-to-class="translate-y-4 opacity-0"
     >
       <div
         v-if="needRefresh"
         class="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl border border-secondary/40 bg-surface p-3 shadow-2xl"
         role="alert"
       >
-        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
+        <span
+          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary-container text-on-secondary-container"
+        >
           <RefreshCw class="h-5 w-5" :stroke-width="2" />
         </span>
         <div class="min-w-0 flex-1">
@@ -76,34 +120,75 @@ function reload() {
       enter-active-class="transition duration-300 ease-out"
       enter-from-class="translate-y-4 opacity-0"
       enter-to-class="translate-y-0 opacity-100"
+      leave-active-class="transition duration-200 ease-in"
+      leave-from-class="translate-y-0 opacity-100"
+      leave-to-class="translate-y-4 opacity-0"
     >
       <div
-        v-if="canInstall && !installDismissed && !needRefresh"
-        class="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl border border-secondary/40 bg-surface p-3 shadow-2xl"
-        role="alert"
+        v-if="showInstallBanner"
+        class="pointer-events-auto w-full max-w-md overflow-hidden rounded-2xl border border-secondary/40 bg-surface shadow-2xl"
+        role="dialog"
+        aria-labelledby="pwa-install-title"
+        aria-describedby="pwa-install-desc"
       >
-        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-container text-on-primary">
-          <Download class="h-5 w-5" :stroke-width="2" />
-        </span>
-        <div class="min-w-0 flex-1">
-          <p class="text-body-sm font-semibold text-primary">Pasang Aplikasi</p>
-          <p class="text-caption text-on-surface-variant">
-            Akses lebih cepat langsung dari layar utama.
-          </p>
+        <div class="flex items-start gap-3 p-3">
+          <img
+            src="/pwa-icon.svg"
+            alt=""
+            class="h-11 w-11 shrink-0 rounded-xl shadow-sm"
+            width="44"
+            height="44"
+          />
+          <div class="min-w-0 flex-1">
+            <p id="pwa-install-title" class="text-body-sm font-semibold text-primary">
+              {{ installTitle }}
+            </p>
+            <p id="pwa-install-desc" class="mt-0.5 text-caption text-on-surface-variant">
+              {{ installBody }}
+            </p>
+          </div>
+          <button
+            class="shrink-0 rounded-full p-1 text-on-surface-variant hover:bg-surface-variant/60"
+            aria-label="Tutup"
+            @click="dismissInstall('dismiss')"
+          >
+            <X class="h-4 w-4" :stroke-width="2" />
+          </button>
         </div>
-        <button
-          class="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-label-sm font-bold text-on-primary active:scale-95"
-          @click="install"
+
+        <div
+          v-if="iosGuide && showIosSteps"
+          class="flex items-center gap-2 border-t border-secondary/15 bg-surface-container-low/50 px-3 py-2.5 text-caption text-on-surface-variant"
         >
-          Pasang
-        </button>
-        <button
-          class="shrink-0 rounded-full p-1 text-on-surface-variant hover:bg-surface-variant/60"
-          aria-label="Tutup"
-          @click="dismissInstall"
-        >
-          <X class="h-4 w-4" :stroke-width="2" />
-        </button>
+          <Share class="h-4 w-4 shrink-0 text-secondary" :stroke-width="2" />
+          <span>Share</span>
+          <span aria-hidden="true">→</span>
+          <Smartphone class="h-4 w-4 shrink-0 text-secondary" :stroke-width="2" />
+          <span>Tambahkan ke Layar Utama</span>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 border-t border-secondary/15 px-3 py-2.5">
+          <button
+            class="rounded-lg px-3 py-1.5 text-label-sm font-semibold text-on-surface-variant hover:bg-surface-variant/50 active:scale-95"
+            @click="dismissInstall('later')"
+          >
+            Nanti
+          </button>
+          <button
+            class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-label-sm font-bold text-on-primary active:scale-95"
+            @click="install"
+          >
+            <Download v-if="!iosGuide" class="h-4 w-4" :stroke-width="2" />
+            <Share v-else class="h-4 w-4" :stroke-width="2" />
+            {{
+              iosGuide
+                ? showIosSteps
+                  ? 'Mengerti'
+                  : 'Cara Pasang'
+                : 'Pasang'
+            }}
+          </button>
+        </div>
       </div>
     </Transition>
 
@@ -112,9 +197,12 @@ function reload() {
       enter-active-class="transition duration-300 ease-out"
       enter-from-class="translate-y-4 opacity-0"
       enter-to-class="translate-y-0 opacity-100"
+      leave-active-class="transition duration-200 ease-in"
+      leave-from-class="translate-y-0 opacity-100"
+      leave-to-class="translate-y-4 opacity-0"
     >
       <div
-        v-if="offlineReady && !needRefresh"
+        v-if="offlineReady && !needRefresh && !offlineDismissed"
         class="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl border border-secondary/40 bg-surface p-3 shadow-2xl"
         role="status"
       >
@@ -128,7 +216,7 @@ function reload() {
         <button
           class="shrink-0 rounded-full p-1 text-on-surface-variant hover:bg-surface-variant/60"
           aria-label="Tutup"
-          @click="offlineReady = false"
+          @click="offlineDismissed = true"
         >
           <X class="h-4 w-4" :stroke-width="2" />
         </button>

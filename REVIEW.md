@@ -5,6 +5,7 @@ commit: unknown (shell/git unavailable during this session)
 baseline: [PLANNING.md, AGENTS.md, DESIGN.md, .stitch/DESIGN.md]
 verdict: approve-with-comments
 score: 8/10
+doc_sync: 2026-07-09 — README, AGENTS, PLANNING, DESIGN updated to match codebase
 ---
 
 # REVIEW.md — UNCP Skripsi Proposal PWA
@@ -81,8 +82,22 @@ Counts — 🔴 0 · 🟡 1 · 🟢 4 · 🔵 3.
 
 ## 6. Recommendations / Action Plan
 
-1. Run `bun run typecheck && bun run lint && bun run test && bun run build` and fix anything that surfaces (TEST-1) → add to TASK.md as the merge gate.
-2. Manual QA on a device/emulator: install prompt, offline reload, notification deep-links, change-password error path (A11Y-1, REL-1/2).
-3. Regenerate/reconcile `DESIGN.md` to the shipped Stitch system (DOC-1).
+1. ~~Run `bun run typecheck && bun run lint && bun run test && bun run build`~~ — **Done** (2026-07-09): toolchain green.
+2. Manual QA on a device/emulator: install prompt (use `bun run preview`), offline reload, notification deep-links, change-password error path (A11Y-1, REL-1/2).
+3. ~~Regenerate/reconcile `DESIGN.md`~~ — **Done** (2026-07-09): DESIGN.md reflects shipped M3 tokens, sliding nav, PWA prompt.
 4. Rebuild to refresh `dist/`; consider gitignoring it (BUILD-1).
 5. Optional cleanup: shared input component for admin forms (ARCH-1).
+
+## 7. Addendum — 2026-07-09 (post-review polish)
+
+Perubahan setelah review awal yang kini tercermin di dokumentasi:
+
+| Area | Perubahan |
+|------|-----------|
+| **Nav mahasiswa** | Sliding highlight (`NavSlidingHighlight` + `useSlidingHighlight`) di bottom nav & sidebar; config `studentNav.ts` |
+| **Admin mobile** | Tab grid 3×2 tanpa bottom nav ganda; URL sync `?tab=` |
+| **PWA install** | `usePwaInstallPrompt` — delay 4s/2s, snooze 3d/7d, panduan iOS; ADR-007 |
+| **Dokumentasi** | README (rute, auth, PWA), AGENTS (arsitektur), PLANNING (fase + changelog), DESIGN (PWA + z-index) |
+| **Tests** | `pwaInstall.spec.ts` ditambahkan; total unit test 18+ |
+
+**Status fase (PLANNING.md):** Phase 0–4 selesai; Phase 5 (push penuh, Lampiran 2 export, Lighthouse UAT) masih terbuka.

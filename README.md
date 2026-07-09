@@ -4,7 +4,16 @@ Progressive Web App (PWA) untuk pengajuan judul proposal skripsi mahasiswa Progr
 
 > Dokumen agen: [`AGENTS.md`](AGENTS.md) · Blueprint: [`PLANNING.md`](PLANNING.md) · Desain UI: [`DESIGN.md`](DESIGN.md)
 
-## Tech Stack
+## Fitur utama
+
+| Area | Kemampuan |
+|------|-----------|
+| **Mahasiswa** | Dashboard kelayakan, formulir pengajuan (Lampiran 1), daftar pengajuan, draft offline, login NIM / Google |
+| **Kaprodi** | Antrian review, approve / revisi / tolak, penugasan pembimbing I & II |
+| **Admin** | Jadwal pengajuan, aturan kelayakan, verifikasi manual, kelola mahasiswa & dosen, ringkasan statistik |
+| **Bersama** | Notifikasi in-app, profil & ganti kata sandi, PWA install prompt, sinkronisasi offline |
+
+## Tech stack
 
 - **Runtime & package manager:** Bun
 - **Build:** Vite 6
@@ -12,7 +21,7 @@ Progressive Web App (PWA) untuk pengajuan judul proposal skripsi mahasiswa Progr
 - **CSS:** Tailwind CSS 4 (`@tailwindcss/forms`, `@tailwindcss/typography`)
 - **UI:** `@headlessui/vue`, `lucide-vue-next`
 - **Backend:** Supabase (PostgreSQL + Auth + Storage + Edge Functions)
-- **Offline:** vite-plugin-pwa (Workbox) + Dexie (IndexedDB)
+- **Offline:** `vite-plugin-pwa` (Workbox) + Dexie (IndexedDB)
 - **Validasi:** VeeValidate + Zod
 
 ## Prasyarat
@@ -25,7 +34,7 @@ Progressive Web App (PWA) untuk pengajuan judul proposal skripsi mahasiswa Progr
 ```bash
 bun install
 cp .env.example .env.local   # isi kredensial Supabase
-bun run dev                  # http://localhost:5173
+bun run dev                  # http://localhost:5173 (atau port berikutnya jika 5173 dipakai)
 ```
 
 Isi `.env.local`:
@@ -33,6 +42,8 @@ Isi `.env.local`:
 ```
 VITE_SUPABASE_URL=https://xxxx.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJ...
+# Opsional — segmen URL login staf (default: portal-staf → /portal-staf)
+VITE_STAFF_LOGIN_PATH=portal-staf
 ```
 
 ## Database (Supabase)
@@ -43,45 +54,119 @@ Terapkan skema & RLS dari folder `supabase/migrations/` melalui Supabase SQL edi
 supabase db push
 ```
 
-Migrasi `0002_seed.sql` mengisi aturan kelayakan default (SKS ≥ 130, semester ≥ 7, PDK lulus, registrasi aktif) dan jadwal hari pengajuan contoh.
+Migrasi seed mengisi aturan kelayakan default (SKS ≥ 130, semester ≥ 7, PDK lulus, registrasi aktif) dan jadwal hari pengajuan contoh.
 
 ### Membuat akun awal
 
-1. Buat user via Supabase Auth (email/password).
+1. Buat user via Supabase Auth (email/password) atau daftar mahasiswa lewat UI.
 2. Baris `profiles` dibuat otomatis oleh trigger `handle_new_user` dengan role default `student`.
-3. Untuk menjadikan seseorang `kaprodi`/`admin`, ubah kolom `role` pada tabel `profiles` lewat SQL editor.
+3. Untuk menjadikan seseorang `kaprodi` / `admin`, ubah kolom `role` pada tabel `profiles` lewat SQL editor.
+
+## Autentikasi
+
+| Peran | Cara masuk | Catatan |
+|-------|------------|---------|
+| Mahasiswa | NIM + kata sandi di `/login` | Email sintetis `{nim}@student.uncp.ac.id` di Supabase Auth |
+| Mahasiswa | Google OAuth (opsional) | Satu NIM ↔ satu Gmail; lengkapi profil di `/lengkapi-profil` bila perlu |
+| Kaprodi / Admin | Email + kata sandi di `/portal-staf` | Portal terpisah (`noindex`); bukan halaman login mahasiswa |
+
+Setelah login, `/beranda` mengarahkan ke dashboard sesuai role.
+
+## Rute utama
+
+| Path | Peran | Fungsi |
+|------|-------|--------|
+| `/login` | Publik | Login mahasiswa |
+| `/portal-staf` | Publik | Login Kaprodi / Admin |
+| `/register` | Publik | Pendaftaran mahasiswa |
+| `/mahasiswa` | Mahasiswa | Beranda & status kelayakan |
+| `/mahasiswa/pengajuan` | Mahasiswa | Daftar pengajuan |
+| `/mahasiswa/proposal/:clientId` | Mahasiswa | Formulir pengajuan (mode fokus, tanpa bottom nav) |
+| `/kaprodi` | Kaprodi, Admin | Antrian review |
+| `/admin` | Admin | Panel pengaturan (`?tab=` untuk tab mobile/desktop) |
+| `/notifikasi` | Semua (auth) | Pusat notifikasi |
+| `/profil` | Semua (auth) | Profil & pengaturan akun |
 
 ## Perintah
 
 | Perintah | Fungsi |
-|---|---|
-| `bun run dev` | Dev server (port 5173) |
+|----------|--------|
+| `bun run dev` | Dev server Vite |
 | `bun run build` | Typecheck + build produksi |
-| `bun run preview` | Preview hasil build |
-| `bun run test` | Unit test (Vitest) |
+| `bun run preview` | Preview hasil build (uji PWA install di sini) |
+| `bun run test` | Unit test Vitest |
 | `bun run lint` | ESLint |
 | `bun run typecheck` | `vue-tsc --noEmit` |
+| `bun run test:smoke` | Smoke test API dasar |
+| `bun run test:db` | Uji koneksi database |
 
-## Struktur
+## Struktur proyek
 
 ```
 src/
-├── features/{auth,proposals,kaprodi,admin}/   # UI per domain
-├── lib/supabase/                              # satu-satunya pintu ke Supabase
-├── lib/db.ts                                  # Dexie (draft offline)
-├── stores/                                    # Pinia (auth, draft, sync)
-├── composables/                               # useEligibility, useOfflineSync
-├── components/                                # komponen UI bersama
-└── router/                                    # Vue Router + role guards
+├── features/
+│   ├── auth/           # login, register, callback Google, role redirect
+│   ├── proposals/      # dashboard, form, daftar, studentNav
+│   ├── kaprodi/        # antrian & detail review
+│   ├── admin/          # panel admin, tab, statistik
+│   ├── notifications/  # pusat notifikasi
+│   └── profile/        # profil & akun
+├── components/         # AppShell, BottomNav, PwaPrompt, NavSlidingHighlight, …
+├── composables/      # useEligibility, useOfflineSync, usePwaInstallPrompt, …
+├── stores/           # auth, pwa, sync, notifications, studentNav
+├── lib/
+│   ├── supabase/     # satu-satunya pintu ke Supabase dari UI
+│   ├── db.ts         # Dexie (draft offline)
+│   └── pwaInstall.ts # logika snooze & deteksi platform install
+└── router/           # Vue Router + role guards
 supabase/
-├── migrations/                                # skema + RLS + seed
-└── functions/push-notify/                     # Edge Function Web Push
+├── migrations/       # skema + RLS + seed
+└── functions/        # Edge Functions (push-notify)
+scripts/              # smoke test, e2e, provisioning agent
 ```
 
-## Catatan PWA & Offline
+## PWA & offline
+
+### Draft offline
 
 - Draft proposal disimpan di IndexedDB (Dexie) dan otomatis tersinkron saat online.
 - **Background Sync** hanya didukung di Chrome/Android. Di iOS Safari, sinkronisasi memakai fallback event `online` / `visibilitychange` (lihat `PLANNING.md` ADR-002).
+
+### Instalasi aplikasi
+
+Popup **Pasang Aplikasi** dikelola oleh `PwaPrompt.vue` + `usePwaInstallPrompt`:
+
+| Kondisi | Perilaku |
+|---------|----------|
+| Sudah terpasang (standalone) | Tidak tampil |
+| Halaman login / auth | Ditunda sampai masuk dashboard |
+| Buka app (non-login) | Muncul ~4 detik setelah splash |
+| Setelah login berhasil | Muncul ~2 detik (momen engagement) |
+| Tombol **Nanti** | Snooze 3 hari |
+| Tombol **✕** | Snooze 7 hari |
+| **Android / Chrome** | Tombol Pasang memicu native install prompt |
+| **iOS Safari** | Panduan Share → Tambahkan ke Layar Utama |
+
+> **Catatan dev:** Service Worker dimatikan di `bun run dev` (`vite.config.ts` → `devOptions.enabled: false`). Untuk uji install PWA penuh, jalankan `bun run build && bun run preview`.
+
+### Pembaruan versi
+
+Saat Service Worker mendeteksi build baru, banner **Versi baru tersedia** muncul dengan tombol Muat Ulang (prioritas di atas banner install).
+
+## Pengujian
+
+```bash
+bun run typecheck && bun run lint && bun run test
+```
+
+Unit test mencakup antara lain: kelayakan (`useEligibility`), validasi NIM, word count, logika PWA install (`pwaInstall.spec.ts`).
+
+Skrip e2e manual (butuh `.env.local`):
+
+```bash
+bun run scripts/e2e-post-migration.ts
+bun run scripts/e2e-nim-verification-flow.ts
+```
 
 ## Lisensi
 

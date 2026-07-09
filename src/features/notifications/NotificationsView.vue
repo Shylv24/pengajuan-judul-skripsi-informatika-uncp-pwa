@@ -1,19 +1,18 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { CheckCircle2, FilePen, XCircle, Info, BellOff } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
-import AppShell from '@/components/AppShell.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore, type NotificationItem, type NotificationKind } from '@/stores/notifications'
 import { relativeTime } from '@/lib/format'
+
+defineOptions({ name: 'NotificationsView' })
 
 const auth = useAuthStore()
 const router = useRouter()
 const notifications = useNotificationStore()
 const { items, loading, unreadCount } = storeToRefs(notifications)
-
-const navRole = computed(() => auth.role ?? 'student')
 
 const kindStyle: Record<NotificationKind, { icon: typeof Info; iconClass: string; bar: string }> = {
   success: { icon: CheckCircle2, iconClass: 'bg-secondary-container text-success', bar: 'bg-success' },
@@ -37,8 +36,8 @@ onMounted(() => notifications.refresh(auth.role, auth.userId))
 </script>
 
 <template>
-  <AppShell title="Notifikasi" :nav="navRole">
-    <template #header-actions>
+  <div>
+    <Teleport to="#shell-header-actions">
       <button
         v-if="unreadCount > 0"
         class="rounded-lg px-2.5 py-1.5 text-label-sm font-semibold text-secondary hover:bg-secondary-container/50"
@@ -46,7 +45,7 @@ onMounted(() => notifications.refresh(auth.role, auth.userId))
       >
         Tandai dibaca
       </button>
-    </template>
+    </Teleport>
 
     <div v-if="loading && !items.length" class="space-y-2">
       <div
@@ -60,7 +59,7 @@ onMounted(() => notifications.refresh(auth.role, auth.userId))
       <li
         v-for="n in items"
         :key="n.id"
-        class="relative flex cursor-pointer items-start gap-3 overflow-hidden rounded-2xl border border-secondary/20 p-4 shadow-sm transition-colors"
+        class="relative flex cursor-pointer items-start gap-3 overflow-hidden rounded-2xl border border-secondary/20 p-4 transition-colors"
         :class="n.read ? 'bg-surface/70' : 'bg-surface'"
         @click="openNotification(n)"
       >
@@ -98,5 +97,5 @@ onMounted(() => notifications.refresh(auth.role, auth.userId))
         Pembaruan status pengajuan akan muncul di sini.
       </p>
     </div>
-  </AppShell>
+  </div>
 </template>

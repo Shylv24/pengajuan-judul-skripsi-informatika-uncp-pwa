@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, watch } from 'vue'
 import { useOfflineSync } from '@/composables/useOfflineSync'
+import { usePwaInstallPrompt } from '@/composables/usePwaInstallPrompt'
 import { useAuthStore } from '@/stores/auth'
 import { usePwaStore } from '@/stores/pwa'
 import { useNotificationStore } from '@/stores/notifications'
@@ -8,6 +9,7 @@ import OfflineBar from '@/components/OfflineBar.vue'
 import PwaPrompt from '@/components/PwaPrompt.vue'
 
 useOfflineSync()
+usePwaInstallPrompt()
 
 const auth = useAuthStore()
 const pwa = usePwaStore()
@@ -27,11 +29,16 @@ watch(
 </script>
 
 <template>
-  <div class="min-h-dvh bg-background text-on-surface">
-    <RouterView v-slot="{ Component }">
-      <Transition name="route-fade" mode="out-in">
-        <component :is="Component" />
+  <div class="min-h-dvh overflow-x-hidden bg-background text-on-surface">
+    <RouterView v-slot="{ Component, route }">
+      <Transition
+        v-if="!route.matched.some((r) => r.meta.tabShell)"
+        name="route-fade"
+        mode="out-in"
+      >
+        <component :is="Component" :key="route.path" />
       </Transition>
+      <component v-else :is="Component" />
     </RouterView>
     <OfflineBar />
     <PwaPrompt />

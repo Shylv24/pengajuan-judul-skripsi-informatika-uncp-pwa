@@ -46,7 +46,7 @@ onMounted(load)
 <template>
   <div class="space-y-5">
     <!-- Status card -->
-    <section class="flex items-center gap-3 rounded-2xl border border-secondary/20 bg-surface p-4 shadow-sm">
+    <section class="flex items-center gap-3 rounded-2xl border border-secondary/20 bg-surface p-4">
       <div class="flex h-11 w-11 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
         <CalendarClock class="h-6 w-6" :stroke-width="1.75" />
       </div>
@@ -74,9 +74,9 @@ onMounted(load)
       <li
         v-for="(name, idx) in DAYS"
         :key="idx"
-        class="flex items-center justify-between rounded-xl border border-secondary/20 bg-surface px-4 py-3"
+        class="flex items-center gap-3 rounded-xl border border-secondary/20 bg-surface px-4 py-3.5"
       >
-        <span class="flex items-center gap-2.5">
+        <span class="flex min-w-0 flex-1 items-center gap-2.5">
           <CalendarCheck
             class="h-5 w-5"
             :class="active.has(idx) ? 'text-secondary' : 'text-outline'"

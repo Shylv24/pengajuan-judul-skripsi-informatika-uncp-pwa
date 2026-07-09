@@ -180,28 +180,28 @@
     "semantic_hash": ""
   },
   "src/App.vue": {
-    "mtime": 1783568150.527875,
-    "ast_hash": "5cc2c003786d04f44a9147f9c5912653",
+    "mtime": 1783594443.4636452,
+    "ast_hash": "08012487eca35a4eb83e6b267b8845b8",
     "semantic_hash": ""
   },
   "src/components/AppButton.vue": {
-    "mtime": 1783567804.9994695,
-    "ast_hash": "4ce3451973c7b9270341b2a82b19eac2",
+    "mtime": 1783585330.8851678,
+    "ast_hash": "d7b16e94e9cca343245316e6d9034eab",
     "semantic_hash": ""
   },
   "src/components/AppShell.vue": {
-    "mtime": 1783567901.823622,
-    "ast_hash": "aed8c72e3e0da9aae72db539695eeed9",
+    "mtime": 1783601844.6228223,
+    "ast_hash": "02b38dcf389493af9a877fb394977249",
     "semantic_hash": ""
   },
   "src/components/AppToggle.vue": {
-    "mtime": 1783568624.5267427,
-    "ast_hash": "1ae25864316e63495ff21bd70158b6ce",
+    "mtime": 1783585281.1537645,
+    "ast_hash": "71a0e463072091c50f79452e58537b20",
     "semantic_hash": ""
   },
   "src/components/BottomNav.vue": {
-    "mtime": 1783567870.013929,
-    "ast_hash": "5d02663a707bcc620a3dd12952eb39c8",
+    "mtime": 1783596892.4729073,
+    "ast_hash": "a46aad629a99dc9d009984366bb9ec08",
     "semantic_hash": ""
   },
   "src/components/ConfirmModal.vue": {
@@ -220,8 +220,8 @@
     "semantic_hash": ""
   },
   "src/components/PwaPrompt.vue": {
-    "mtime": 1783568138.0482795,
-    "ast_hash": "7dbb4a55e3172afcf28ec5d5402da0c8",
+    "mtime": 1783589831.860427,
+    "ast_hash": "9e3a939a7ec1662a56696a8b5951cc0f",
     "semantic_hash": ""
   },
   "src/components/StatusChip.vue": {
@@ -230,13 +230,13 @@
     "semantic_hash": ""
   },
   "src/components/WordCountField.vue": {
-    "mtime": 1783568019.699197,
-    "ast_hash": "efb9f7bdaa23e4ada80b5143f364ee65",
+    "mtime": 1783585337.4016428,
+    "ast_hash": "d53991950b842418b1fce8d67be5da68",
     "semantic_hash": ""
   },
   "src/composables/__tests__/useEligibility.spec.ts": {
-    "mtime": 1783574759.3615887,
-    "ast_hash": "7cadf06c7a11b302f2534f578e505c06",
+    "mtime": 1783578852.4037278,
+    "ast_hash": "3fd015cd8bb4e1f7c0f8ca84cff1f190",
     "semantic_hash": ""
   },
   "src/composables/useEligibility.ts": {
@@ -250,38 +250,38 @@
     "semantic_hash": ""
   },
   "src/features/admin/AdminDashboard.vue": {
-    "mtime": 1783574748.0057232,
-    "ast_hash": "31169f33b7795fd9f43906159ed5d514",
+    "mtime": 1783601884.332821,
+    "ast_hash": "5379a7ff95eac51e036cfad90635ec94",
     "semantic_hash": ""
   },
   "src/features/admin/AdminRules.vue": {
-    "mtime": 1783568675.6459208,
-    "ast_hash": "9b9fe8b67647efcbbcee5d010b1b5d17",
+    "mtime": 1783585344.2695491,
+    "ast_hash": "efd0add3c46ef5c1b6a98a6cc4228bbd",
     "semantic_hash": ""
   },
   "src/features/admin/AdminSchedules.vue": {
-    "mtime": 1783568654.2332964,
-    "ast_hash": "f4c7046403e578b44503e3a8d8ce4592",
+    "mtime": 1783585304.0709949,
+    "ast_hash": "a32d673c58301daee462c1d830dcfc3f",
     "semantic_hash": ""
   },
   "src/features/admin/AdminStudents.vue": {
-    "mtime": 1783574712.7767663,
-    "ast_hash": "4a58afd027c089461d435c8bf7c2f5ab",
+    "mtime": 1783585332.7438486,
+    "ast_hash": "f85ff4a90e5d76a07a5e77b5a0ad9fb2",
     "semantic_hash": ""
   },
   "src/features/admin/AdminSupervisors.vue": {
-    "mtime": 1783568718.8893404,
-    "ast_hash": "a21ac493e41b25d8fc8f1d8d5fe33212",
+    "mtime": 1783585309.966036,
+    "ast_hash": "a7cf6686fcff78551f383e5d437dcb26",
     "semantic_hash": ""
   },
   "src/features/admin/AdminVerification.vue": {
-    "mtime": 1783574857.580992,
-    "ast_hash": "10eea646f01e18007b42e4bc19309b2b",
+    "mtime": 1783585332.1227481,
+    "ast_hash": "53d7ae6670aeec58edb678e09a28281e",
     "semantic_hash": ""
   },
   "src/features/auth/LoginView.vue": {
-    "mtime": 1783574590.604277,
-    "ast_hash": "f36c61304ff6d5cce69cb54c46415e00",
+    "mtime": 1783580708.3098984,
+    "ast_hash": "9f5a5b1b020eed32d91c8174aa93ac60",
     "semantic_hash": ""
   },
   "src/features/auth/NotFound.vue": {
@@ -290,33 +290,33 @@
     "semantic_hash": ""
   },
   "src/features/auth/RegisterView.vue": {
-    "mtime": 1783574617.5421293,
-    "ast_hash": "f0d10c5816bb3c0f1cfa1ba9a5cecb83",
+    "mtime": 1783578835.4117541,
+    "ast_hash": "8252c699443c3f86ef0a0ee624e3cdcd",
     "semantic_hash": ""
   },
   "src/features/auth/RoleRedirect.vue": {
-    "mtime": 1783568278.6210907,
-    "ast_hash": "cd933467ae5d8fefc36842cfabb1e698",
+    "mtime": 1783578826.7187645,
+    "ast_hash": "09bdd0ed0dd77af62dd5742e48b5a654",
     "semantic_hash": ""
   },
   "src/features/kaprodi/KaprodiDashboard.vue": {
-    "mtime": 1783568525.6727588,
-    "ast_hash": "4dfdaaafb245e8c2adcb551071dc5985",
+    "mtime": 1783601884.2775793,
+    "ast_hash": "ed6a299519209a5910b94445fde9f5ca",
     "semantic_hash": ""
   },
   "src/features/kaprodi/ReviewDetail.vue": {
-    "mtime": 1783569610.7264183,
-    "ast_hash": "4035f0bfbe85e84ae9b39866ae0f82ab",
+    "mtime": 1783585349.1111083,
+    "ast_hash": "5488436d70d8a3a51ae06b24fea405a3",
     "semantic_hash": ""
   },
   "src/features/notifications/NotificationsView.vue": {
-    "mtime": 1783568766.8852482,
-    "ast_hash": "1d220f3c6021119a81fd4d69cf8ade8c",
+    "mtime": 1783601873.881297,
+    "ast_hash": "55b439a4507cff57e0faffce30a0c482",
     "semantic_hash": ""
   },
   "src/features/profile/ProfileView.vue": {
-    "mtime": 1783574751.6225102,
-    "ast_hash": "f1b0b44490ce29ab48ad9b6ca56d3cde",
+    "mtime": 1783604171.4695017,
+    "ast_hash": "bd9a7fbeee4ac14ad0966e938c097f34",
     "semantic_hash": ""
   },
   "src/features/proposals/ProposalForm.vue": {
@@ -325,8 +325,8 @@
     "semantic_hash": ""
   },
   "src/features/proposals/ProposalListView.vue": {
-    "mtime": 1783568384.229421,
-    "ast_hash": "22b7e54ce301059400a060a3e1075384",
+    "mtime": 1783601867.6039615,
+    "ast_hash": "1881b5f0e24b6f65d390d5299f2c934e",
     "semantic_hash": ""
   },
   "src/features/proposals/ReferenceManager.vue": {
@@ -335,13 +335,13 @@
     "semantic_hash": ""
   },
   "src/features/proposals/StudentDashboard.vue": {
-    "mtime": 1783574831.2870402,
-    "ast_hash": "ec397c027d9f5db57eded9e86814ab88",
+    "mtime": 1783601908.7676191,
+    "ast_hash": "43dc10adbbf6794ce30658a18f925197",
     "semantic_hash": ""
   },
   "src/lib/__tests__/nimAuth.spec.ts": {
-    "mtime": 1783574757.8775322,
-    "ast_hash": "501f2e402506eb7a4b997f26170a3788",
+    "mtime": 1783578857.5951545,
+    "ast_hash": "0214b6e6ed3a40d2e4e370d7d0cc5bcc",
     "semantic_hash": ""
   },
   "src/lib/__tests__/wordCount.spec.ts": {
@@ -360,8 +360,8 @@
     "semantic_hash": ""
   },
   "src/lib/nimAuth.ts": {
-    "mtime": 1783574539.2349713,
-    "ast_hash": "2e8f6d38a20fd9e95f55a97759579d6f",
+    "mtime": 1783578665.9636598,
+    "ast_hash": "8c593223f52bc25cf0e62ba7db9613d6",
     "semantic_hash": ""
   },
   "src/lib/supabase/client.ts": {
@@ -370,8 +370,8 @@
     "semantic_hash": ""
   },
   "src/lib/supabase/errors.ts": {
-    "mtime": 1783572625.0829291,
-    "ast_hash": "33051287d1b2ea21bc37b124c28e6537",
+    "mtime": 1783579699.541139,
+    "ast_hash": "e09dfc4b24b95dd332c47d5c56f05708",
     "semantic_hash": ""
   },
   "src/lib/supabase/index.ts": {
@@ -410,8 +410,8 @@
     "semantic_hash": ""
   },
   "src/lib/supabase/types.ts": {
-    "mtime": 1783574560.443488,
-    "ast_hash": "fd8bc29dd5139ffcbe0e4fdb10c9b32d",
+    "mtime": 1783578667.43087,
+    "ast_hash": "f9c11a49800c23cba09da551df656c9c",
     "semantic_hash": ""
   },
   "src/lib/supabase/verification.ts": {
@@ -435,13 +435,13 @@
     "semantic_hash": ""
   },
   "src/router/index.ts": {
-    "mtime": 1783568866.209171,
-    "ast_hash": "a67e9fdebb94091f3a8125c0854b0afa",
+    "mtime": 1783596894.8988914,
+    "ast_hash": "8ea29dd7bd3237aecae8037344e240f6",
     "semantic_hash": ""
   },
   "src/stores/auth.ts": {
-    "mtime": 1783574567.4514291,
-    "ast_hash": "49fb6aa6feb9320d2952ec2e8ec05bcb",
+    "mtime": 1783578885.4562762,
+    "ast_hash": "8dd97a0f2218c70cf6103dcef71315b5",
     "semantic_hash": ""
   },
   "src/stores/notifications.ts": {
@@ -450,8 +450,8 @@
     "semantic_hash": ""
   },
   "src/stores/pwa.ts": {
-    "mtime": 1783568114.2863896,
-    "ast_hash": "a75cbaf6735e6480011159bde0dd6235",
+    "mtime": 1783589741.7027538,
+    "ast_hash": "9cfcb4573a696d49061af01224802fd1",
     "semantic_hash": ""
   },
   "src/stores/sync.ts": {
@@ -460,8 +460,8 @@
     "semantic_hash": ""
   },
   "src/vite-env.d.ts": {
-    "mtime": 1783567738.359299,
-    "ast_hash": "b5bcca52e6dc5adbc66c095e174fa3af",
+    "mtime": 1783580715.7918315,
+    "ast_hash": "4352559b992b9df5961327d11469ce5f",
     "semantic_hash": ""
   },
   "supabase/functions/push-notify/index.ts": {
@@ -500,8 +500,8 @@
     "semantic_hash": ""
   },
   "vite.config.ts": {
-    "mtime": 1783567731.4065273,
-    "ast_hash": "8b0b91bc180e1cf273e4363ad0583863",
+    "mtime": 1783589790.102026,
+    "ast_hash": "8f906e9dd31af0e0ad0761f9d8406a77",
     "semantic_hash": ""
   },
   ".agents/skills/design-md/README.md": {
@@ -820,28 +820,28 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1783569060.800675,
-    "ast_hash": "866835219a6a5b21d47bb43a7522ff23",
+    "mtime": 1783593952.522832,
+    "ast_hash": "46462921f8d1967390a46edf3a5a74d0",
     "semantic_hash": ""
   },
   "DESIGN.md": {
-    "mtime": 1783569077.5292745,
-    "ast_hash": "e236a18af600f8f4b3e11431c09e2b05",
+    "mtime": 1783602267.772599,
+    "ast_hash": "a5265f57033e8ff23d7c329fd47a17e4",
     "semantic_hash": ""
   },
   "PLANNING.md": {
-    "mtime": 1783574808.6163542,
-    "ast_hash": "8aa576ae2f816a2e8ace2e1db4fdfdeb",
+    "mtime": 1783593979.5122316,
+    "ast_hash": "d4aed35b0b7db9f6e07f03934f5ed6b5",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1783569003.8731973,
-    "ast_hash": "7c01d2e3fd557d7a3fc70bfe7c372083",
+    "mtime": 1783593933.7206714,
+    "ast_hash": "766645976a18a970afe624870ff462e0",
     "semantic_hash": ""
   },
   "REVIEW.md": {
-    "mtime": 1783569806.9421227,
-    "ast_hash": "42473c67a3b9779e434ce4bacdee6030",
+    "mtime": 1783594020.5592253,
+    "ast_hash": "c573c6ac18b64d4f92bdf8016763c333",
     "semantic_hash": ""
   },
   "STITCH_MCP_SETUP.md": {
@@ -867,6 +867,196 @@
   "public/pwa-icon.svg": {
     "mtime": 1783565545.773612,
     "ast_hash": "8ab758fdf717357ad8a5106a142c9ee3",
+    "semantic_hash": ""
+  },
+  "scripts/e2e-nim-verification-flow.ts": {
+    "mtime": 1783576348.9885907,
+    "ast_hash": "f5d7791e352901a5c056fc65ccab451d",
+    "semantic_hash": ""
+  },
+  "scripts/e2e-post-migration.ts": {
+    "mtime": 1783575811.951255,
+    "ast_hash": "2068131ce323e2cdb0c3502ff8edcbef",
+    "semantic_hash": ""
+  },
+  "scripts/fix-google-auth-rpc.sql": {
+    "mtime": 1783579698.7505744,
+    "ast_hash": "9126e4ebbb4735014810073c06bc6c6c",
+    "semantic_hash": ""
+  },
+  "scripts/fix-google-profile-guard.sql": {
+    "mtime": 1783580114.199582,
+    "ast_hash": "dc9b006a45807f4f2265389223a9fe84",
+    "semantic_hash": ""
+  },
+  "scripts/smoke-nim-verification.ts": {
+    "mtime": 1783575563.9877555,
+    "ast_hash": "c974311addbbac69881cc15cc47b0f53",
+    "semantic_hash": ""
+  },
+  "scripts/verify-migration-0004.ts": {
+    "mtime": 1783575509.3218112,
+    "ast_hash": "97d0b133fd533ec95551cc66d1489f9e",
+    "semantic_hash": ""
+  },
+  "src/components/GoogleAuthButton.vue": {
+    "mtime": 1783578685.7251613,
+    "ast_hash": "34ab45c5aa9e026bd80ea18aa9ab29d5",
+    "semantic_hash": ""
+  },
+  "src/components/NavSubmitFab.vue": {
+    "mtime": 1783581328.0746582,
+    "ast_hash": "7233e1d9026b7c25edfef74cb02fb5d9",
+    "semantic_hash": ""
+  },
+  "src/components/StaffHeaderActions.vue": {
+    "mtime": 1783584850.0193088,
+    "ast_hash": "c8cc0705444142f18cf085a991e43737",
+    "semantic_hash": ""
+  },
+  "src/components/StudentSidebar.vue": {
+    "mtime": 1783594534.0854578,
+    "ast_hash": "7970fa48e59e2f522c2c16b5ce8db028",
+    "semantic_hash": ""
+  },
+  "src/composables/studentFabContext.ts": {
+    "mtime": 1783601844.6228223,
+    "ast_hash": "ac83739d25f769109bf7fbf33422e68d",
+    "semantic_hash": ""
+  },
+  "src/composables/useIsDesktop.ts": {
+    "mtime": 1783584134.1549742,
+    "ast_hash": "aef3e9dc18395172691c4f5be2aee166",
+    "semantic_hash": ""
+  },
+  "src/composables/useStudentProposalFab.ts": {
+    "mtime": 1783584282.2592175,
+    "ast_hash": "2d3273a885ef58d4182e4dc7e688e89c",
+    "semantic_hash": ""
+  },
+  "src/features/admin/AdminSidebar.vue": {
+    "mtime": 1783596896.8280063,
+    "ast_hash": "b8fb5d3050023f3d01cd84ded697fe5a",
+    "semantic_hash": ""
+  },
+  "src/features/admin/AdminStatsOverview.vue": {
+    "mtime": 1783585333.6556687,
+    "ast_hash": "f69b468c7ffc24461aa8c743902a014e",
+    "semantic_hash": ""
+  },
+  "src/features/admin/StudentEditModal.vue": {
+    "mtime": 1783585335.257775,
+    "ast_hash": "6caffc30fbe1f4b90c1c6c68f35f3a1f",
+    "semantic_hash": ""
+  },
+  "src/features/admin/adminNav.ts": {
+    "mtime": 1783584128.9907067,
+    "ast_hash": "cbf49ea932f9f9e8ae90b08fc730978f",
+    "semantic_hash": ""
+  },
+  "src/features/auth/AuthCallbackView.vue": {
+    "mtime": 1783578715.6178143,
+    "ast_hash": "16a8d5c2666f207e98d836ea03d9ab4f",
+    "semantic_hash": ""
+  },
+  "src/features/auth/CompleteGoogleProfileView.vue": {
+    "mtime": 1783578734.5414174,
+    "ast_hash": "a02429d99982b7bd8f5c142327a604df",
+    "semantic_hash": ""
+  },
+  "src/features/auth/StaffLoginView.vue": {
+    "mtime": 1783580693.599941,
+    "ast_hash": "d9fb3d79450307479b9b923f9316edc9",
+    "semantic_hash": ""
+  },
+  "src/lib/staffPortal.ts": {
+    "mtime": 1783580736.344906,
+    "ast_hash": "ab420014bb38e00c50b52ad21531ec60",
+    "semantic_hash": ""
+  },
+  "src/lib/supabase/adminStats.ts": {
+    "mtime": 1783583334.8505116,
+    "ast_hash": "d6db1c802fa6a9c7d34c250f0c1ed063",
+    "semantic_hash": ""
+  },
+  "src/lib/supabase/googleAuth.ts": {
+    "mtime": 1783578752.752133,
+    "ast_hash": "e3fef6be611a3f3d91b2e38c069fd145",
+    "semantic_hash": ""
+  },
+  "src/stores/studentNav.ts": {
+    "mtime": 1783581320.637203,
+    "ast_hash": "cfcb61c69ab978661feba43c24e9b608",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/0005_google_auth.sql": {
+    "mtime": 1783580108.7031538,
+    "ast_hash": "a5dbc1bc0425f2be0ea42da1ab097039",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/0006_google_profile_guard.sql": {
+    "mtime": 1783580103.1233647,
+    "ast_hash": "c1c8385aebe6ceeb6971376f4a573d18",
+    "semantic_hash": ""
+  },
+  "public/robots.txt": {
+    "mtime": 1783580715.9037323,
+    "ast_hash": "9530fd9c84c110449b638e862b6e3ebd",
+    "semantic_hash": ""
+  },
+  "src/components/NavSlidingHighlight.vue": {
+    "mtime": 1783597602.7098548,
+    "ast_hash": "00ce90b86427883096c42086316cb31a",
+    "semantic_hash": ""
+  },
+  "src/composables/useSlidingHighlight.ts": {
+    "mtime": 1783601886.1364682,
+    "ast_hash": "9f3ab3303e8f9ccbc3e86c8361988baf",
+    "semantic_hash": ""
+  },
+  "src/composables/usePwaInstallPrompt.ts": {
+    "mtime": 1783589748.0351913,
+    "ast_hash": "29c0728daf88836f0c6f93ff9aa6fe45",
+    "semantic_hash": ""
+  },
+  "src/composables/useShellChrome.ts": {
+    "mtime": 1783594988.0547647,
+    "ast_hash": "1ba580f897b58652e9264f574b1f5023",
+    "semantic_hash": ""
+  },
+  "src/features/proposals/studentNav.ts": {
+    "mtime": 1783585830.5642302,
+    "ast_hash": "5f833c3127989f115ddc2e658ff1becd",
+    "semantic_hash": ""
+  },
+  "src/layouts/TabShellLayout.vue": {
+    "mtime": 1783604572.0142174,
+    "ast_hash": "df47dcf0b24c1c9f894c4cf59cecc985",
+    "semantic_hash": ""
+  },
+  "src/lib/__tests__/pwaInstall.spec.ts": {
+    "mtime": 1783589862.4080527,
+    "ast_hash": "a724086e995836bbbcf393409fb93005",
+    "semantic_hash": ""
+  },
+  "src/lib/pwaInstall.ts": {
+    "mtime": 1783589733.8705919,
+    "ast_hash": "33e5949ae124153a43eb573c4080eb82",
+    "semantic_hash": ""
+  },
+  "src/features/admin/AdminMobileTabs.vue": {
+    "mtime": 1783596858.536229,
+    "ast_hash": "e4779f8c81f382fbf888f69bd5147884",
+    "semantic_hash": ""
+  },
+  "src/layouts/__tests__/TabShellLayout.spec.ts": {
+    "mtime": 1783607672.371767,
+    "ast_hash": "ad6279162f4dc81eb0a2eea4a82aed4d",
+    "semantic_hash": ""
+  },
+  "src/composables/__tests__/useSlidingHighlight.spec.ts": {
+    "mtime": 1783597617.4947956,
+    "ast_hash": "63add97b0edecf7004c79393615a389c",
     "semantic_hash": ""
   }
 }
