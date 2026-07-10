@@ -6,7 +6,8 @@
 //   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:...)
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (provided automatically)
 //
-// Request body: { user_id: string, title: string, body: string, url?: string }
+// Request body: { user_id?: string, role?: 'kaprodi'|'admin'|'student', title: string, body: string, url?: string }
+//   Provide either `user_id` (single recipient) or `role` (all users of that role).
 
 import webpush from 'npm:web-push@3.6.7'
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -24,10 +25,29 @@ webpush.setVapidDetails(
 
 Deno.serve(async (req) => {
   try {
-    const { user_id, title, body, url } = await req.json()
-    if (!user_id || !title) {
-      return new Response(JSON.stringify({ error: 'user_id and title required' }), {
+    const { user_id, role, title, body, url } = await req.json()
+    if ((!user_id && !role) || !title) {
+      return new Response(JSON.stringify({ error: 'title and (user_id or role) required' }), {
         status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+
+    // Resolve the set of recipient user ids.
+    let userIds: string[] = []
+    if (user_id) {
+      userIds = [user_id]
+    } else {
+      const { data: profiles, error: profErr } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('role', role)
+      if (profErr) throw profErr
+      userIds = (profiles ?? []).map((p) => p.id)
+    }
+
+    if (userIds.length === 0) {
+      return new Response(JSON.stringify({ sent: 0 }), {
         headers: { 'Content-Type': 'application/json' },
       })
     }
@@ -35,7 +55,7 @@ Deno.serve(async (req) => {
     const { data: subs, error } = await supabase
       .from('push_subscriptions')
       .select('*')
-      .eq('user_id', user_id)
+      .in('user_id', userIds)
 
     if (error) throw error
 

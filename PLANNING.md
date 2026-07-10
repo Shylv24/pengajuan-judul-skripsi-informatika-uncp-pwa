@@ -183,7 +183,7 @@ Student fills form → save draft to IndexedDB (always)
 - [x] **Phase 2 — Core workflow**: Proposal CRUD, eligibility gate, submission day check, Kaprodi review actions.
 - [x] **Phase 3 — References & admin**: Journal uploads (Storage), admin schedule + eligibility UI, student profile flags, verification queue.
 - [x] **Phase 4 — Offline & PWA**: Dexie drafts, Workbox caching, sync queue, Background Sync + iOS fallback, install prompt with snooze.
-- [ ] **Phase 5 — Push & polish**: Edge Function push (partial — in-app notifications live), Lampiran 2 export, Lighthouse ≥ 90, UAT sign-off.
+- [x] **Phase 5 — Push & polish**: Web Push end-to-end (client subscribe + SW handlers + `push-notify` by user/role), Lampiran 2 (Form Judul) printable export after approval, notification toggle in Profil. Remaining: Lighthouse ≥ 90 audit + UAT sign-off on-device.
 
 ## Non-Functional Requirements
 
@@ -345,3 +345,4 @@ push_subscriptions
 | 2026-07-09 | Sliding nav highlight (mahasiswa + staf), scrollbar policy, admin tab grid | UI polish — DESIGN.md sync |
 | 2026-07-09 | PWA install prompt with snooze + iOS guide (ADR-007) | Install UX without blocking auth |
 | 2026-07-09 | Dokumentasi README / AGENTS / PLANNING / DESIGN diperbarui | Reflect current codebase |
+| 2026-07-10 | Phase 5: Web Push (subscribe + SW + role targeting), Lampiran 2 export, toggle notifikasi | Push & polish milestone |

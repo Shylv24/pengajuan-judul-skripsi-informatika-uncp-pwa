@@ -126,6 +126,12 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, roles: ['kaprodi', 'admin'] },
   },
   {
+    path: '/lampiran/:id',
+    name: 'lampiran-form',
+    component: () => import('@/features/proposals/LampiranDua.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
     component: () => import('@/features/auth/NotFound.vue'),

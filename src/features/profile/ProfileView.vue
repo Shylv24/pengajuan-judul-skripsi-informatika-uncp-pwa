@@ -9,15 +9,24 @@ import {
   ChevronRight,
   ShieldCheck,
   Smartphone,
+  Bell,
 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import ConfirmModal from '@/components/ConfirmModal.vue'
 import GoogleAuthButton from '@/components/GoogleAuthButton.vue'
+import AppToggle from '@/components/AppToggle.vue'
 import { useAuthStore } from '@/stores/auth'
 import { usePwaStore } from '@/stores/pwa'
 import { formatSupabaseError } from '@/lib/supabase/errors'
 import { CONCENTRATION_LABELS, type UserRole } from '@/lib/supabase/types'
 import { loginRouteNameForRole } from '@/lib/staffPortal'
+import {
+  disablePush,
+  enablePush,
+  isPushConfigured,
+  isPushEnabled,
+  isPushSupported,
+} from '@/lib/push'
 
 defineOptions({ name: 'ProfileView' })
 
@@ -48,10 +57,42 @@ const linkBusy = ref(false)
 const linkMsg = ref('')
 const linkError = ref('')
 
+// Push notifications
+const pushSupported = isPushSupported() && isPushConfigured
+const pushOn = ref(false)
+const pushBusy = ref(false)
+const pushError = ref('')
+
+async function refreshPushState() {
+  if (!pushSupported) return
+  try {
+    pushOn.value = await isPushEnabled()
+  } catch {
+    pushOn.value = false
+  }
+}
+
+async function togglePush(next: boolean) {
+  if (!auth.userId || pushBusy.value) return
+  pushError.value = ''
+  pushBusy.value = true
+  try {
+    if (next) await enablePush(auth.userId)
+    else await disablePush()
+    pushOn.value = next
+  } catch (e) {
+    pushError.value = e instanceof Error ? e.message : 'Gagal memperbarui notifikasi.'
+    pushOn.value = await isPushEnabled().catch(() => false)
+  } finally {
+    pushBusy.value = false
+  }
+}
+
 onMounted(() => {
   if (route.query.linked === '1') {
     linkMsg.value = 'Gmail berhasil dihubungkan. Anda bisa masuk dengan Google ke depannya.'
   }
+  void refreshPushState()
 })
 
 onDeactivated(() => {
@@ -208,6 +249,34 @@ async function install() {
         />
         <p v-if="linkMsg" class="mt-2 text-caption text-success">{{ linkMsg }}</p>
         <p v-if="linkError" class="mt-2 text-caption text-error">{{ linkError }}</p>
+      </section>
+
+      <!-- Notifications -->
+      <section
+        v-if="pushSupported"
+        class="rounded-2xl border border-secondary/30 bg-surface p-4"
+      >
+        <div class="flex items-center gap-3">
+          <span
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container"
+          >
+            <Bell class="h-5 w-5" :stroke-width="2" />
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="text-body-md text-on-surface">Notifikasi Push</p>
+            <p class="text-caption text-on-surface-variant">
+              Terima kabar status pengajuan meski aplikasi tertutup.
+            </p>
+          </div>
+          <AppToggle
+            :model-value="pushOn"
+            :disabled="pushBusy"
+            aria-label="Aktifkan notifikasi push"
+            class="shrink-0"
+            @update:model-value="togglePush"
+          />
+        </div>
+        <p v-if="pushError" class="mt-2 text-caption text-error" role="alert">{{ pushError }}</p>
       </section>
 
       <!-- Settings menu -->

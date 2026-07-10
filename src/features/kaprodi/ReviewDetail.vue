@@ -12,6 +12,7 @@ import {
   Download,
   Clock,
   CheckCircle2,
+  FileDown,
 } from 'lucide-vue-next'
 import AppShell from '@/components/AppShell.vue'
 import AppButton from '@/components/AppButton.vue'
@@ -268,6 +269,14 @@ onMounted(load)
         <p class="mt-1 text-body-sm text-on-surface-variant">
           Tahap: {{ proposal.submission_stage || '—' }}
         </p>
+        <AppButton
+          variant="tonal"
+          size="sm"
+          class="mt-3"
+          @click="router.push({ name: 'lampiran-form', params: { id: proposal.id } })"
+        >
+          <FileDown class="h-4 w-4" :stroke-width="2" /> Lihat / Cetak Lampiran 2
+        </AppButton>
       </section>
 
       <section

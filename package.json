@@ -14,6 +14,7 @@
     "typecheck": "vue-tsc --noEmit",
     "test:db": "bun run scripts/test-db-connection.ts",
     "test:smoke": "bun run scripts/smoke-test.ts",
+    "setup:push": "bun run scripts/setup-push.ts",
     "deploy:vercel": "vercel --prod"
   },
   "dependencies": {

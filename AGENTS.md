@@ -19,6 +19,7 @@ bun run test -- -t "name"    # single test by name
 bun run lint                 # ESLint
 bun run typecheck            # vue-tsc --noEmit
 bun run test:smoke           # API smoke script
+bun run setup:push           # generate VAPID keys + print deploy steps
 ```
 
 **Environment** (`.env.local`, never commit):
@@ -28,6 +29,15 @@ VITE_SUPABASE_URL=
 VITE_SUPABASE_ANON_KEY=
 # Optional: custom staff login path segment (default portal-staf → /portal-staf)
 VITE_STAFF_LOGIN_PATH=portal-staf
+# Optional: Web Push VAPID public key (empty → push toggle hidden, in-app fallback)
+VITE_VAPID_PUBLIC_KEY=
+```
+
+**Web Push (Phase 5):** client subscribes via `src/lib/push.ts` → row in `push_subscriptions`; `push-notify` Edge Function dispatches by `user_id` or `role`. SW display/click handlers live in `public/push-sw.js` (imported into the generated SW via `workbox.importScripts`). Edge Function secrets:
+
+```bash
+supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:admin@uncp.ac.id
+supabase functions deploy push-notify
 ```
 
 Supabase local (when initialized):

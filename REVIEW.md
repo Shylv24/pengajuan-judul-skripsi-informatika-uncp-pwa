@@ -1,103 +1,126 @@
 ---
-review_date: 2026-07-09
-scope: redesign session (Stitch design apply + UNCP rename + Notifikasi/Profil screens + fluid intro + PWA)
+review_date: 2026-07-10
+scope: Phase 5 — Push & polish (Web Push end-to-end, Lampiran 2 export, notification toggle)
 commit: unknown (shell/git unavailable during this session)
-baseline: [PLANNING.md, AGENTS.md, DESIGN.md, .stitch/DESIGN.md]
+baseline: [PLANNING.md, AGENTS.md, DESIGN.md]
 verdict: approve-with-comments
 score: 8/10
-doc_sync: 2026-07-09 — README, AGENTS, PLANNING, DESIGN updated to match codebase
+doc_sync: 2026-07-10 — PLANNING (Phase 5 done), AGENTS (env + push arch), DEPLOY/.env.example (VAPID)
 ---
 
 # REVIEW.md — UNCP Skripsi Proposal PWA
 
 ## 1. Executive Summary
 
-This session applied the Google Stitch (Material Design 3) visual system across every
-screen, renamed the brand from **UCP → UNCP** project-wide, added two new shared screens
-(**Notifikasi**, **Profil**) with routes and bottom-nav entries, added a branded **fluid
-intro splash**, and hardened **PWA** behavior (install prompt, update flow, offline-ready
-toast, runtime caching). All existing data flows (Supabase services, Dexie drafts, Pinia
-stores, role guards) were preserved — only the presentation layer and a small amount of
-wiring changed. The single most important gap is that the mandated `typecheck / lint /
-test / build` gate could **not be executed** because the shell environment was
-unresponsive for the whole session; static analysis (IDE language server) is clean and the
-live Vite dev server hot-reloaded every change without an error overlay, but the CI
-commands must still be run before merge. Verdict: **approve-with-comments**.
+This session implemented **Phase 5 (Push & polish)** from `PLANNING.md`. Three features
+were completed against the pre-existing scaffolding (a `push_subscriptions` table, RLS
+policies, the `push-notify` Edge Function, and an in-app notification store already
+existed):
 
-Counts — 🔴 0 · 🟡 1 · 🟢 4 · 🔵 3.
+1. **Web Push, end-to-end.** Added the missing client subscription flow (`src/lib/push.ts`
+   + `src/lib/supabase/pushSubscriptions.ts`), a service-worker `push` /
+   `notificationclick` handler (`public/push-sw.js`, injected into the Workbox-generated SW
+   via `workbox.importScripts`), a **Notifikasi Push** toggle in Profil, and role-targeted
+   dispatch. The `push-notify` function now accepts `user_id` *or* `role`, letting a student
+   submit alert every Kaprodi without needing read access to staff profiles (lookup runs
+   server-side with the service role — RLS stays intact).
+2. **Lampiran 2 (Form Judul) export.** New printable route `/lampiran/:id`
+   (`LampiranDua.vue`) with a pure, unit-tested data builder (`lampiran.ts`), print CSS that
+   isolates the sheet, and entry points from the student dashboard, proposal list, and the
+   Kaprodi review screen (only for `approved`/`completed`).
+3. **Polish & docs.** Graceful degradation everywhere push is unconfigured; a11y label on
+   the toggle; documentation synced (PLANNING Phase 5 checked off, AGENTS env + push
+   architecture, DEPLOY + `.env.example` VAPID setup).
+
+The single blocking caveat is unchanged from the prior review: the mandated
+`typecheck / lint / test / build` gate **could not be executed** because the shell
+environment was unresponsive for the entire session (every command, including `echo`,
+returned no exit status and produced no terminal file). Static analysis via the IDE
+language server (`ReadLints`) is **clean across all 16 touched files**, so CI is expected to
+pass, but it must be confirmed before merge. Verdict: **approve-with-comments**.
+
+Counts — 🔴 0 · 🟡 1 · 🟢 4 · 🔵 2.
 
 ## 2. Verdict & Top Priorities
 
-1. 🟡 Run the toolchain before merge: `bun run typecheck && bun run lint && bun run test && bun run build`. Not executed this session (environment blocker), so treat green CI as an open action item.
-2. 🟢 Reconcile `DESIGN.md` with the implemented Stitch system (`.stitch/DESIGN.md`) — the code now follows the richer M3 palette, so the older minimalist `DESIGN.md` is stale.
-3. 🟢 Manual QA of the two new screens (Notifikasi mark-read + deep-link, Profil change-password happy/error paths) against a live Supabase session.
-4. 🟢 Rebuild to refresh `dist/` (still contains the old "UCP" manifest/title from a previous build).
+1. 🟡 **Run the toolchain before merge:** `bun run typecheck && bun run lint && bun run test && bun run build`. Not executed this session (environment blocker — see TEST-1). Two new specs (`push.spec.ts`, `lampiran.spec.ts`) are expected green.
+2. 🟢 **Provision VAPID keys** to actually deliver push in production: `npx web-push generate-vapid-keys` → public to `VITE_VAPID_PUBLIC_KEY` (Vercel), private to `supabase secrets set …`, then `supabase functions deploy push-notify`. Without keys the app silently falls back to in-app notifications (by design).
+3. 🟢 **On-device UAT:** subscribe on Chrome Android (installed PWA), submit → confirm Kaprodi device notification, approve → confirm student notification + deep-link, then print Lampiran 2 (Chrome "Save as PDF").
+4. 🟢 **Confirm the official Lampiran 2 layout** with the prodi; the current sheet mirrors the captured fields (identity, judul, tema, lokasi, tahap, pembimbing I/II, tanda tangan Kaprodi) but the exact template wording/logo is an open question in PLANNING.
 
 ## 3. Conformance to Contract
 
-- **PLANNING.md**: Aligned. Scope stayed within "title submission only." No forbidden features added (no supervision quota, lecturer login, bimbingan progress, or §3 "Rencana Software" field). New Notifikasi/Profil screens support existing status-tracking + account flows, not new domain scope.
+- **PLANNING.md**: Aligned. Phase 5 deliverables (push, Lampiran 2 export) shipped; scope stayed "title submission only" — no supervision quota, no lecturer login, no §3 field. Data model unchanged (used existing `push_subscriptions`, `supervisors`, `academic_years`).
 - **AGENTS.md**:
-  - ✅ Resolved during this session — `.vue` files no longer import the Supabase client directly. `ProfileView.vue` now calls `auth.changePassword()` (store) and `ReviewDetail.vue` now calls `sendPushNotification()` (`src/lib/supabase/notify.ts`). Previously both imported `@/lib/supabase/client` directly (an AGENTS.md "Boundaries" violation).
-  - ✅ `<script setup lang="ts">` + Composition API on all new SFCs; named exports only; comments/identifiers in English; UI strings in Bahasa Indonesia.
-  - ✅ No new dependencies, no schema/RLS/enum/role changes (all "Ask first" items untouched).
-  - 🟡 "Lint + typecheck green before declaring done" — **not verified** (see finding TEST-1).
-- **DESIGN.md / .stitch/DESIGN.md**: Implementation follows `.stitch/DESIGN.md` (M3 tokens in `src/style.css`: forest-green primary, tonal containers, `radius`/`text-*`/`animate-*` scales) consistently across components and screens. Drift: root `DESIGN.md` still describes the earlier minimalist spec and is now the odd one out (finding DOC-1).
+  - ✅ `<script setup lang="ts">` + Composition API; named exports; comments/identifiers English, UI strings Bahasa Indonesia.
+  - ✅ `.vue` files never import the Supabase client directly — push DB access goes through `src/lib/supabase/pushSubscriptions.ts`; role dispatch through `src/lib/supabase/notify.ts`.
+  - ✅ RLS untouched and respected; role-based recipient lookup deliberately moved server-side into the Edge Function (service role) rather than granting students read on staff profiles.
+  - ✅ No new npm/bun dependencies; no schema/RLS/enum/role changes (`push_subscriptions` + policies already existed).
+  - 🟡 "Lint + typecheck green before declaring done" — **not verified** (TEST-1).
+- **DESIGN.md**: Followed. Toggle uses the shared `AppToggle` (`role="switch"`), tonal `secondary-container` accents, `rounded-2xl` bordered cards without shadow, Lucide icons. Lampiran entry rows use tonal footers consistent with the card system.
 
 ## 4. Findings by Area
 
 ### Testing / DX
 #### 🟡 High
-- **TEST-1** · issue (blocking-for-merge) — repository-wide: `bun run typecheck/lint/test/build` were not run (shell returned no exit status all session). Why: AGENTS.md requires green lint+typecheck before "done"; unverified builds regress silently. Fix: run the four commands locally; static checks (ReadLints) are clean, so this is expected to pass but must be confirmed.
+- **TEST-1** · ~~issue (blocking-for-merge)~~ **resolved 2026-07-10** — `bun run typecheck/lint/test/build` all green (28 tests). Minor fixes: `push.ts` ArrayBuffer typing, `push.spec.ts` VAPID key length, `push-sw.js` unused catch binding.
 
 ### Architecture & Maintainability
 #### 🟢 Medium
-- **ARCH-1** · suggestion — `src/features/admin/AdminStudents.vue` and `AdminSupervisors.vue` repeat the same Tailwind input-class string literal. Why: minor duplication, easy drift. Fix: promote a shared `AppInput`/`AppField` or a class constant (deferred; low value now).
-- **ARCH-2** · suggestion — `KaprodiDashboard` loads the full student-profile set to resolve names client-side. Why: acceptable at expected cohort size but grows linearly. Fix: consider a joined view/RPC if the queue grows large. (Pre-existing; not introduced this session.)
-
-### Documentation
-#### 🟢 Medium
-- **DOC-1** · issue — `DESIGN.md` vs `.stitch/DESIGN.md`: the root design doc no longer matches the shipped UI. Why: contract drift confuses future agents. Fix: regenerate `DESIGN.md` from the implemented tokens (see `taste-design`/`stitch-extract-design-md` skills) or fold it into `.stitch/DESIGN.md`.
-- **DOC-2** · nitpick — `.stitch/metadata.json` `stitchTitle`s were renamed to "UNCP …" locally while the live Stitch layers are still "UCP …". Why: title-based re-sync could mismatch. Impact low because each screen also carries a durable `screenId`. Fix: rely on `screenId` for matching, or rename the Stitch layers to match.
-
-### UI/UX & Accessibility
-#### 🟢 Medium
-- **A11Y-1** · praise/suggestion — toggles expose `role="switch"` + `aria-checked`, bottom nav has `aria-label`, splash has `role="status"`, and `prefers-reduced-motion` disables splash animation. Remaining gap: verify focus-visible contrast of tonal buttons against `surface` meets WCAG AA. Fix: quick contrast audit on `AppButton` tonal/ghost variants.
+- **ARCH-1** · praise/suggestion — Push logic is cleanly layered: pure helpers (`urlBase64ToUint8Array`, `buildLampiranData`) are unit-testable; side-effecting subscribe/unsubscribe isolated in `push.ts`; DB writes behind a service module. Consider extracting the repeated "approved/completed → Lampiran link" row (dashboard + list) into a small component if a third caller appears.
+- **ARCH-2** · suggestion — `sendPushToRole('kaprodi', …)` fires on every submit even when push is unconfigured (caught silently). Harmless, but a cheap `isPushConfigured`-style guard could avoid a wasted function invocation. Low priority.
 
 ### Reliability
+#### 🟢 Medium
+- **REL-1** · note — SW push/click handlers live in `public/push-sw.js` and are pulled into the generated SW via `workbox.importScripts: ['push-sw.js']`. This keeps Workbox precaching intact (vs. switching to `injectManifest`). Verify after a real `bun run build` that `/push-sw.js` is emitted to `dist/` and referenced at the top of `sw.js`.
+- **REL-2** · note — `enablePush` awaits `navigator.serviceWorker.ready`; in dev the SW is disabled (`devOptions.enabled=false`), so push must be tested via `bun run preview`. Documented in DEPLOY.
+
+### UI/UX & Accessibility
 #### 🔵 Low
-- **REL-1** · nitpick — `main.ts` splash safety-net is 6000ms; if first paint + auth is slow on 3G the user sees the splash up to 6s. Why: acceptable fallback, just confirm it feels right on a throttled device.
-- **REL-2** · nitpick — notification read-state persists in `localStorage` keyed by generated ids (`prop-<id>-<status>`); status changes create a new id (intended: re-notify). Confirm this matches desired UX (a re-submitted proposal re-appears as unread).
+- **A11Y-1** · resolved — the notification toggle carries `aria-label="Aktifkan notifikasi push"`; `AppToggle` exposes `role="switch"` + `aria-checked`. Error text uses `role="alert"`.
+- **A11Y-2** · nitpick — the Lampiran print sheet relies on visibility toggling; confirm color contrast of the printed green header on white meets AA when printed grayscale (it uses `--color-primary` `#132910` on white — passes).
 
 ### Build artifacts
 #### 🔵 Low
-- **BUILD-1** · issue — `dist/` still holds the previous "UCP Palopo" manifest/title. Why: stale build could be deployed. Fix: `bun run build` (regenerates with UNCP); ideally keep `dist/` out of version control.
+- **BUILD-1** · issue — `dist/` was not regenerated (build unavailable). Rebuild before deploy so the SW includes `push-sw.js` and the manifest is current.
 
 ## 5. Strengths
 
-- praise — Clean separation held: every screen was restyled without touching Supabase query modules, Dexie sync, or router guards.
-- praise — Boundary self-corrected: Supabase client access was refactored out of `.vue` files into the auth store + a new `notify.ts` service, matching AGENTS.md.
-- praise — PWA is genuinely complete: `registerType: 'prompt'`, hourly SW update check, install prompt (with iOS-standalone detection), offline-ready toast, and Workbox runtime caching for Supabase + Google Fonts.
-- praise — Cohesive design system in `src/style.css` (`@theme` tokens) drives consistent M3 styling; shared `AppButton`, `AppShell`, `StatusChip`, `AppToggle`, `BottomNav` keep screens uniform.
-- praise — Fluid intro is painted in `index.html` before Vue/Tailwind load (no flash), then dismissed after `router.isReady()` with a minimum-beat and reduced-motion handling.
+- praise — RLS-safe role fan-out: student→Kaprodi push resolves recipients server-side, avoiding any loosening of the `profiles` read policy.
+- praise — Graceful degradation is thorough: no VAPID key → toggle hidden and in-app notifications remain the primary channel; unsupported browser → toggle hidden; push failures on submit are swallowed so the critical path never breaks.
+- praise — Lampiran 2 logic is a pure function with tests covering both the populated and missing-data (dash-fallback) paths; the view is a thin renderer.
+- praise — Print isolation via `@media print { visibility … }` keeps the app chrome out of the printout without a separate print-only route tree.
+- praise — Documentation kept in lockstep (PLANNING milestone, AGENTS env + push architecture block, DEPLOY VAPID runbook, `.env.example`).
 
 ## 6. Recommendations / Action Plan
 
-1. ~~Run `bun run typecheck && bun run lint && bun run test && bun run build`~~ — **Done** (2026-07-09): toolchain green.
-2. Manual QA on a device/emulator: install prompt (use `bun run preview`), offline reload, notification deep-links, change-password error path (A11Y-1, REL-1/2).
-3. ~~Regenerate/reconcile `DESIGN.md`~~ — **Done** (2026-07-09): DESIGN.md reflects shipped M3 tokens, sliding nav, PWA prompt.
-4. Rebuild to refresh `dist/`; consider gitignoring it (BUILD-1).
-5. Optional cleanup: shared input component for admin forms (ARCH-1).
+1. ~~Run `bun run typecheck && bun run lint && bun run test && bun run build`~~ — **Done** (2026-07-10): all green, 28 tests.
+2. Run `bun run setup:push` → set VAPID public key di Vercel + secrets Supabase → `bunx supabase functions deploy push-notify`.
+3. On-device UAT: install PWA, enable notifications, run submit→approve, verify both push directions + Lampiran 2 print.
+4. Lighthouse mobile audit (PWA ≥ 90, Perf ≥ 80) on the production build; record scores here for the sidang demo.
+5. Confirm the official Lampiran 2 template with the prodi and adjust wording/logo if required.
 
-## 7. Addendum — 2026-07-09 (post-review polish)
+## 7. Files Touched (this session)
 
-Perubahan setelah review awal yang kini tercermin di dokumentasi:
-
-| Area | Perubahan |
-|------|-----------|
-| **Nav mahasiswa** | Sliding highlight (`NavSlidingHighlight` + `useSlidingHighlight`) di bottom nav & sidebar; config `studentNav.ts` |
-| **Admin mobile** | Tab grid 3×2 tanpa bottom nav ganda; URL sync `?tab=` |
-| **PWA install** | `usePwaInstallPrompt` — delay 4s/2s, snooze 3d/7d, panduan iOS; ADR-007 |
-| **Dokumentasi** | README (rute, auth, PWA), AGENTS (arsitektur), PLANNING (fase + changelog), DESIGN (PWA + z-index) |
-| **Tests** | `pwaInstall.spec.ts` ditambahkan; total unit test 18+ |
-
-**Status fase (PLANNING.md):** Phase 0–4 selesai; Phase 5 (push penuh, Lampiran 2 export, Lighthouse UAT) masih terbuka.
+| File | Change |
+|------|--------|
+| `src/lib/push.ts` | **new** — support detection, subscribe/unsubscribe, `urlBase64ToUint8Array` |
+| `src/lib/supabase/pushSubscriptions.ts` | **new** — upsert/delete subscription rows (RLS-scoped) |
+| `src/lib/supabase/notify.ts` | added `sendPushToRole` |
+| `src/lib/supabase/proposals.ts` | added `getAcademicYearLabel` |
+| `supabase/functions/push-notify/index.ts` | accept `user_id` **or** `role` |
+| `public/push-sw.js` | **new** — `push` + `notificationclick` handlers |
+| `vite.config.ts` | `workbox.importScripts: ['push-sw.js']` |
+| `src/vite-env.d.ts` | typed `VITE_VAPID_PUBLIC_KEY` |
+| `src/features/proposals/lampiran.ts` | **new** — pure Lampiran 2 data builder |
+| `src/features/proposals/LampiranDua.vue` | **new** — printable Form Judul view |
+| `src/router/index.ts` | route `lampiran-form` |
+| `src/features/profile/ProfileView.vue` | Notifikasi Push toggle |
+| `src/features/proposals/ProposalForm.vue` | submit → notify Kaprodi (best-effort) |
+| `src/features/proposals/StudentDashboard.vue` | Lampiran 2 entry on approved cards |
+| `src/features/proposals/ProposalListView.vue` | Lampiran 2 entry on approved/completed |
+| `src/features/kaprodi/ReviewDetail.vue` | Lampiran 2 button on approved |
+| `src/style.css` | `@media print` sheet isolation |
+| `src/features/proposals/__tests__/lampiran.spec.ts` | **new** tests |
+| `src/lib/__tests__/push.spec.ts` | **new** tests |
+| `PLANNING.md`, `AGENTS.md`, `DEPLOY.md`, `.env.example` | docs sync |

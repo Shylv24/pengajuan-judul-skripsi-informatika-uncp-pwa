@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, onActivated, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Calendar, FileText } from 'lucide-vue-next'
+import { Calendar, FileText, FileDown } from 'lucide-vue-next'
 import NavSlidingHighlight from '@/components/NavSlidingHighlight.vue'
 import StatusChip from '@/components/StatusChip.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -127,28 +127,39 @@ onActivated(() => {
     </div>
 
     <div v-else-if="filtered.length" class="flex flex-col gap-3">
-      <button
+      <div
         v-for="p in filtered"
         :key="p.id || p.client_id"
-        class="flex flex-col gap-2.5 rounded-2xl border border-secondary/25 bg-surface p-4 text-left transition-colors hover:border-secondary/60 active:scale-[0.99] motion-reduce:transform-none"
-        @click="openProposal(p)"
+        class="overflow-hidden rounded-2xl border border-secondary/25 bg-surface"
       >
-        <div class="flex min-w-0 items-start justify-between gap-3">
-          <h4 class="min-w-0 flex-1 line-clamp-2 text-body-md font-bold text-primary">
-            {{ p.proposed_title || 'Tanpa judul' }}
-          </h4>
-          <StatusChip class="shrink-0" :status="p.status" size="sm" />
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="rounded-lg bg-surface-container-high px-2.5 py-1 text-label-sm text-primary">
-            {{ CONCENTRATION_LABELS[p.concentration] }}
-          </span>
-          <span class="flex items-center gap-1 text-caption text-on-surface-variant">
-            <Calendar class="h-3.5 w-3.5" :stroke-width="1.75" />
-            {{ formatDate(p.updated_at) }}
-          </span>
-        </div>
-      </button>
+        <button
+          class="flex w-full flex-col gap-2.5 p-4 text-left transition-colors hover:bg-surface-variant/30 active:scale-[0.99] motion-reduce:transform-none"
+          @click="openProposal(p)"
+        >
+          <div class="flex min-w-0 items-start justify-between gap-3">
+            <h4 class="min-w-0 flex-1 line-clamp-2 text-body-md font-bold text-primary">
+              {{ p.proposed_title || 'Tanpa judul' }}
+            </h4>
+            <StatusChip class="shrink-0" :status="p.status" size="sm" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded-lg bg-surface-container-high px-2.5 py-1 text-label-sm text-primary">
+              {{ CONCENTRATION_LABELS[p.concentration] }}
+            </span>
+            <span class="flex items-center gap-1 text-caption text-on-surface-variant">
+              <Calendar class="h-3.5 w-3.5" :stroke-width="1.75" />
+              {{ formatDate(p.updated_at) }}
+            </span>
+          </div>
+        </button>
+        <RouterLink
+          v-if="p.status === 'approved' || p.status === 'completed'"
+          :to="{ name: 'lampiran-form', params: { id: p.id } }"
+          class="flex items-center justify-center gap-1.5 border-t border-secondary/20 bg-secondary-container/40 py-2.5 text-label-sm font-medium text-on-secondary-container transition-colors hover:bg-secondary-container/70"
+        >
+          <FileDown class="h-4 w-4" :stroke-width="2" /> Cetak Form Judul (Lampiran 2)
+        </RouterLink>
+      </div>
     </div>
 
     <div

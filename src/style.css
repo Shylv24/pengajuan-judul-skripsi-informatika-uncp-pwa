@@ -351,3 +351,29 @@ body::-webkit-scrollbar {
     scroll-behavior: auto !important;
   }
 }
+
+/* --- Print: isolate the Lampiran 2 sheet ------------------------------- */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .lampiran-sheet,
+  .lampiran-sheet * {
+    visibility: visible;
+  }
+
+  .lampiran-sheet {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}

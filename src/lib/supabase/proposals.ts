@@ -1,6 +1,16 @@
 import { supabase } from './client'
 import type { ApprovalLog, Proposal, ProposalStatus } from './types'
 
+export async function getAcademicYearLabel(id: string): Promise<string> {
+  const { data, error } = await supabase
+    .from('academic_years')
+    .select('label')
+    .eq('id', id)
+    .maybeSingle()
+  if (error) throw error
+  return data?.label ?? ''
+}
+
 export async function getCurrentAcademicYearId(): Promise<string | null> {
   const { data, error } = await supabase
     .from('academic_years')

@@ -24,6 +24,7 @@ import {
   upsertProposal,
 } from '@/lib/supabase/proposals'
 import { formatSupabaseError } from '@/lib/supabase/errors'
+import { sendPushToRole } from '@/lib/supabase/notify'
 import {
   CONCENTRATION_LABELS,
   type Concentration,
@@ -233,6 +234,17 @@ async function doSubmit() {
     status.value = submitted.status
     await deleteLocalDraft(clientId)
     await sync.refreshPending()
+    // Best-effort: alert Kaprodi of a new submission (in-app queue is primary).
+    try {
+      await sendPushToRole({
+        role: 'kaprodi',
+        title: 'Pengajuan Baru',
+        body: `"${submitted.proposed_title || 'Judul proposal'}" menunggu tinjauan.`,
+        url: '/kaprodi',
+      })
+    } catch {
+      // Ignore push failures — Kaprodi still sees the item in the review queue.
+    }
     router.push({ name: 'student-dashboard' })
   } catch (e) {
     messageType.value = 'error'

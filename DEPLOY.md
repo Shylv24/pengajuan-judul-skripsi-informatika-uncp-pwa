@@ -29,8 +29,22 @@ Di **Project → Settings → Environment Variables**, tambahkan untuk **Product
 | `VITE_SUPABASE_URL` | URL project Supabase (`https://xxxx.supabase.co`) |
 | `VITE_SUPABASE_ANON_KEY` | Anon/public key Supabase |
 | `VITE_STAFF_LOGIN_PATH` | `portal-staf` (opsional) |
+| `VITE_VAPID_PUBLIC_KEY` | VAPID public key untuk Web Push (opsional — kosong = notifikasi in-app saja) |
 
 > Variabel harus diawali `VITE_` agar ter-bundle saat build. Setelah mengubah env, **Redeploy** project.
+
+### Web Push (opsional, Phase 5)
+
+1. Generate pasangan VAPID: `npx web-push generate-vapid-keys`.
+2. **Public key** → env `VITE_VAPID_PUBLIC_KEY` di Vercel (rebuild).
+3. **Private key** → secret Edge Function Supabase:
+
+```bash
+supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:admin@uncp.ac.id
+supabase functions deploy push-notify
+```
+
+Tanpa VAPID, toggle **Notifikasi Push** disembunyikan dan status pengajuan tetap tampil di Notifikasi in-app.
 
 ## 3. Supabase Auth (wajib)
 
