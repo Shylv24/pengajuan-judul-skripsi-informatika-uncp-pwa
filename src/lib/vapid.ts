@@ -3,6 +3,21 @@ export function normalizeVapidPublicKey(raw: string): string {
   return raw.trim().replace(/^["']|["']$/g, '')
 }
 
+/** Short SHA-256 prefix to compare client (Vercel) vs server (Supabase) without exposing the full key. */
+export async function vapidFingerprint(rawKey: string): Promise<string> {
+  const key = normalizeVapidPublicKey(rawKey)
+  const data = new TextEncoder().encode(key)
+  const buf = await crypto.subtle.digest('SHA-256', data)
+  return Array.from(new Uint8Array(buf).slice(0, 8))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('')
+}
+
+/** Byte length after base64url decode (expect 65 for a valid P-256 public key). */
+export function vapidPublicKeyByteLength(rawKey: string): number {
+  return urlBase64ToUint8Array(normalizeVapidPublicKey(rawKey)).length
+}
+
 /** Convert a base64url VAPID key to the Uint8Array the Push API expects. */
 export function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4)

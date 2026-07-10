@@ -6,6 +6,7 @@
  */
 import { execSync } from 'node:child_process'
 import { appendFileSync, existsSync, readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 
 interface VapidKeys {
@@ -47,6 +48,7 @@ function main() {
 
   console.log('Public key (client — Vercel + .env.local):')
   console.log(keys.publicKey)
+  console.log(`Fingerprint (untuk cek Vercel = Supabase): ${createHash('sha256').update(keys.publicKey).digest('hex').slice(0, 16)}`)
   console.log('\nPrivate key (server only — Supabase secret, NEVER commit):')
   console.log(keys.privateKey)
 
@@ -66,7 +68,7 @@ function main() {
    bunx supabase login
    bunx supabase link --project-ref YOUR_PROJECT_REF
    bunx supabase secrets set VAPID_PUBLIC_KEY=${keys.publicKey} VAPID_PRIVATE_KEY=${keys.privateKey} VAPID_SUBJECT=mailto:admin@uncp.ac.id
-   bunx supabase functions deploy push-notify
+   bunx supabase functions deploy push-notify push-diag
 
 4. Test: bun run preview → Profil → aktifkan Notifikasi Push → submit proposal → cek notifikasi Kaprodi.
 `)

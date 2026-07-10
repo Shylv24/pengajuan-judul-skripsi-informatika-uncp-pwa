@@ -1,9 +1,11 @@
 import { removePushSubscription, savePushSubscription } from '@/lib/supabase/pushSubscriptions'
+import { fetchPushServerConfig } from '@/lib/supabase/pushDiag'
 import { ensureServiceWorkerRegistration } from '@/lib/swRegister'
 import {
   decodeVapidPublicKey,
   formatPushSubscribeError,
   normalizeVapidPublicKey,
+  vapidFingerprint,
 } from '@/lib/vapid'
 
 const VAPID_PUBLIC_KEY = normalizeVapidPublicKey(import.meta.env.VITE_VAPID_PUBLIC_KEY ?? '')
@@ -30,6 +32,42 @@ export function pushPermission(): PushPermission {
 
 // Re-export for tests and callers that imported from push.ts before vapid.ts existed.
 export { normalizeVapidPublicKey, urlBase64ToUint8Array } from '@/lib/vapid'
+
+/** Compare Vercel-bundled public key with Supabase secrets before subscribing. */
+export async function assertPushConfigAligned(clientPublicKey: string): Promise<void> {
+  const clientFp = await vapidFingerprint(clientPublicKey)
+  let server: Awaited<ReturnType<typeof fetchPushServerConfig>>
+  try {
+    server = await fetchPushServerConfig()
+  } catch {
+    throw new Error(
+      'Tidak bisa memeriksa konfigurasi push di server. Deploy Edge Function: `bunx supabase functions deploy push-diag`.',
+    )
+  }
+
+  if (!server.ok) {
+    if (server.reason === 'secrets_missing') {
+      throw new Error(
+        'Secret VAPID belum ada di Supabase. Jalankan: `bunx supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:admin@uncp.ac.id` lalu `bunx supabase functions deploy push-notify push-diag`.',
+      )
+    }
+    throw new Error(`Konfigurasi push server bermasalah: ${server.reason ?? 'unknown'}.`)
+  }
+
+  if (server.fingerprint !== clientFp) {
+    throw new Error(
+      `Kunci VAPID tidak cocok antara Vercel dan Supabase. ` +
+        `App: ${clientFp} · Server: ${server.fingerprint}. ` +
+        `Generate satu pasangan dengan \`bun run setup:push\`, set public key di Vercel DAN Supabase secrets, lalu Redeploy Vercel.`,
+    )
+  }
+
+  if (server.publicKeyBytes !== 65) {
+    throw new Error(
+      `Kunci VAPID di Supabase tidak valid (${server.publicKeyBytes ?? '?'} byte, seharusnya 65). Set ulang secrets.`,
+    )
+  }
+}
 
 async function getRegistration(): Promise<ServiceWorkerRegistration | null> {
   if (!isPushSupported()) return null
@@ -86,6 +124,7 @@ export async function enablePush(userId: string): Promise<void> {
   if (permission !== 'granted') throw new Error('Izin notifikasi ditolak.')
 
   const keyBytes = decodeVapidPublicKey(VAPID_PUBLIC_KEY)
+  await assertPushConfigAligned(VAPID_PUBLIC_KEY)
   const reg = await ensureServiceWorkerRegistration()
 
   let sub = await reg.pushManager.getSubscription()
