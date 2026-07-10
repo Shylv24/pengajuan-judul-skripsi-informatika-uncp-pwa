@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { urlBase64ToUint8Array } from '../push'
+import { urlBase64ToUint8Array } from '../vapid'
 
 describe('urlBase64ToUint8Array', () => {
   it('decodes a base64url VAPID key to bytes', () => {

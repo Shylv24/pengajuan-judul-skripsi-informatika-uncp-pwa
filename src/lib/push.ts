@@ -1,7 +1,12 @@
 import { removePushSubscription, savePushSubscription } from '@/lib/supabase/pushSubscriptions'
 import { ensureServiceWorkerRegistration } from '@/lib/swRegister'
+import {
+  decodeVapidPublicKey,
+  formatPushSubscribeError,
+  normalizeVapidPublicKey,
+} from '@/lib/vapid'
 
-const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY?.trim() ?? ''
+const VAPID_PUBLIC_KEY = normalizeVapidPublicKey(import.meta.env.VITE_VAPID_PUBLIC_KEY ?? '')
 
 /** True when a VAPID public key was provided at build time (server push possible). */
 export const isPushConfigured = Boolean(VAPID_PUBLIC_KEY)
@@ -23,16 +28,8 @@ export function pushPermission(): PushPermission {
   return Notification.permission
 }
 
-/** Convert a base64url VAPID key to the Uint8Array the Push API expects. */
-export function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
-  const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
-  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/')
-  const raw = atob(base64)
-  const buffer = new ArrayBuffer(raw.length)
-  const output = new Uint8Array(buffer)
-  for (let i = 0; i < raw.length; i += 1) output[i] = raw.charCodeAt(i)
-  return output
-}
+// Re-export for tests and callers that imported from push.ts before vapid.ts existed.
+export { normalizeVapidPublicKey, urlBase64ToUint8Array } from '@/lib/vapid'
 
 async function getRegistration(): Promise<ServiceWorkerRegistration | null> {
   if (!isPushSupported()) return null
@@ -50,6 +47,33 @@ export async function isPushEnabled(): Promise<boolean> {
   return Boolean(await reg.pushManager.getSubscription())
 }
 
+async function subscribeWithVapid(
+  reg: ServiceWorkerRegistration,
+  keyBytes: Uint8Array<ArrayBuffer>,
+): Promise<PushSubscription> {
+  try {
+    return await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: keyBytes,
+    })
+  } catch (err) {
+    const lower = (err instanceof Error ? err.message : String(err)).toLowerCase()
+    if (lower.includes('push service error')) {
+      const stale = await reg.pushManager.getSubscription()
+      if (stale) await stale.unsubscribe()
+      try {
+        return await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: keyBytes,
+        })
+      } catch (retryErr) {
+        throw formatPushSubscribeError(retryErr)
+      }
+    }
+    throw formatPushSubscribeError(err)
+  }
+}
+
 /**
  * Request permission, create a push subscription, and persist it. Throws a
  * user-facing (Bahasa Indonesia) error on any blocking condition.
@@ -61,14 +85,12 @@ export async function enablePush(userId: string): Promise<void> {
   const permission = await Notification.requestPermission()
   if (permission !== 'granted') throw new Error('Izin notifikasi ditolak.')
 
+  const keyBytes = decodeVapidPublicKey(VAPID_PUBLIC_KEY)
   const reg = await ensureServiceWorkerRegistration()
 
   let sub = await reg.pushManager.getSubscription()
   if (!sub) {
-    sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
-    })
+    sub = await subscribeWithVapid(reg, keyBytes)
   }
 
   const json = sub.toJSON()
