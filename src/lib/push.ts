@@ -1,4 +1,5 @@
 import { removePushSubscription, savePushSubscription } from '@/lib/supabase/pushSubscriptions'
+import { ensureServiceWorkerRegistration } from '@/lib/swRegister'
 
 const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY?.trim() ?? ''
 
@@ -35,9 +36,11 @@ export function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuf
 
 async function getRegistration(): Promise<ServiceWorkerRegistration | null> {
   if (!isPushSupported()) return null
-  const existing = await navigator.serviceWorker.getRegistration()
-  if (existing) return existing
-  return navigator.serviceWorker.ready
+  try {
+    return await ensureServiceWorkerRegistration()
+  } catch {
+    return null
+  }
 }
 
 /** Whether this device currently holds an active push subscription. */
@@ -58,8 +61,7 @@ export async function enablePush(userId: string): Promise<void> {
   const permission = await Notification.requestPermission()
   if (permission !== 'granted') throw new Error('Izin notifikasi ditolak.')
 
-  const reg = await getRegistration()
-  if (!reg) throw new Error('Service worker belum siap. Coba lagi setelah aplikasi dimuat penuh.')
+  const reg = await ensureServiceWorkerRegistration()
 
   let sub = await reg.pushManager.getSubscription()
   if (!sub) {
