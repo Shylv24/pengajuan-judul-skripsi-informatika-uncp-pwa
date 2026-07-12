@@ -23,10 +23,12 @@ import { loginRouteNameForRole } from '@/lib/staffPortal'
 import {
   disablePush,
   enablePush,
+  getBundledVapidFingerprint,
   isPushConfigured,
   isPushEnabled,
   isPushSupported,
 } from '@/lib/push'
+import { fetchPushServerConfig } from '@/lib/supabase/pushDiag'
 
 defineOptions({ name: 'ProfileView' })
 
@@ -62,6 +64,25 @@ const pushSupported = isPushSupported() && isPushConfigured
 const pushOn = ref(false)
 const pushBusy = ref(false)
 const pushError = ref('')
+const pushDiag = ref('')
+
+async function refreshPushDiag() {
+  if (!pushSupported) return
+  try {
+    const [appFp, server] = await Promise.all([
+      getBundledVapidFingerprint(),
+      fetchPushServerConfig(),
+    ])
+    if (!appFp || !server.ok || !server.fingerprint) {
+      pushDiag.value = ''
+      return
+    }
+    const match = appFp === server.fingerprint ? 'cocok' : 'TIDAK cocok'
+    pushDiag.value = `App: ${appFp} · Server: ${server.fingerprint} (${match})`
+  } catch {
+    pushDiag.value = ''
+  }
+}
 
 async function refreshPushState() {
   if (!pushSupported) return
@@ -83,6 +104,7 @@ async function togglePush(next: boolean) {
   } catch (e) {
     pushError.value = e instanceof Error ? e.message : 'Gagal memperbarui notifikasi.'
     pushOn.value = await isPushEnabled().catch(() => false)
+    await refreshPushDiag()
   } finally {
     pushBusy.value = false
   }
@@ -93,6 +115,7 @@ onMounted(() => {
     linkMsg.value = 'Gmail berhasil dihubungkan. Anda bisa masuk dengan Google ke depannya.'
   }
   void refreshPushState()
+  void refreshPushDiag()
 })
 
 onDeactivated(() => {
@@ -277,6 +300,7 @@ async function install() {
           />
         </div>
         <p v-if="pushError" class="mt-2 text-caption text-error" role="alert">{{ pushError }}</p>
+        <p v-if="pushDiag" class="mt-1 text-caption text-on-surface-variant">{{ pushDiag }}</p>
       </section>
 
       <!-- Settings menu -->

@@ -65,11 +65,31 @@ export function decodeVapidPublicKey(rawKey: string): Uint8Array<ArrayBuffer> {
   return bytes
 }
 
-export function formatPushSubscribeError(err: unknown): Error {
+export interface PushSubscribeErrorOptions {
+  /** True when app bundle fingerprint already matched Supabase before subscribe. */
+  configAligned?: boolean
+  browserHints?: string[]
+}
+
+export function formatPushSubscribeError(
+  err: unknown,
+  options: PushSubscribeErrorOptions = {},
+): Error {
   const raw = err instanceof Error ? err.message : String(err)
   const lower = raw.toLowerCase()
 
   if (lower.includes('push service error')) {
+    if (options.configAligned) {
+      const hints = options.browserHints?.length
+        ? options.browserHints.join(' ')
+        : 'Coba Chrome (bukan Brave), matikan VPN/firewall yang memblokir Google/FCM.'
+      return new Error(
+        'Konfigurasi VAPID sudah cocok (app = Supabase), tetapi FCM menolak langganan push. ' +
+          'Ini biasanya masalah browser atau jaringan, bukan kunci server. ' +
+          hints +
+          ' Setelah ubah env Vercel, wajib Redeploy lalu hapus data situs / hard refresh (Ctrl+Shift+R).',
+      )
+    }
     return new Error(
       'Layanan push (FCM) menolak kunci VAPID. Periksa: (1) `VITE_VAPID_PUBLIC_KEY` di Vercel = `VAPID_PUBLIC_KEY` di Supabase secrets — satu pasangan dari `bun run setup:push`; (2) tanpa tanda kutip/spasi; (3) Redeploy Vercel setelah ubah env. Brave: aktifkan "Use Google services for push messaging" di brave://settings/privacy.',
     )

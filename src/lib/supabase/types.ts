@@ -87,6 +87,7 @@ export interface Proposal {
   proposed_title: string
   problem_statement: string
   proposed_solution: string
+  extra_answers: Record<string, string>
   status: ProposalStatus
   submission_stage: string | null
   revision_notes: string | null
@@ -95,6 +96,37 @@ export interface Proposal {
   approved_by: string | null
   approved_at: string | null
   submitted_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type FormFieldType = 'short_text' | 'long_text' | 'select' | 'references'
+export type FormStorageKind = 'proposal_column' | 'extra'
+
+export type ProposalColumnKey =
+  | 'problem_statement'
+  | 'proposed_solution'
+  | 'proposed_title'
+  | 'research_theme'
+  | 'research_location'
+
+export interface FormField {
+  id: string
+  field_key: string
+  label: string
+  help_text: string
+  field_type: FormFieldType
+  storage_kind: FormStorageKind
+  proposal_column: ProposalColumnKey | null
+  min_words: number | null
+  min_count: number | null
+  required: boolean
+  sort_order: number
+  is_active: boolean
+  is_system: boolean
+  print_on_cover: boolean
+  print_on_attachment: boolean
+  options: Array<{ value: string; label: string }>
   created_at: string
   updated_at: string
 }

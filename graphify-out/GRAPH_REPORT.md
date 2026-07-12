@@ -1,16 +1,16 @@
-# Graph Report - My Web Skripsi PWA  (2026-07-09)
+# Graph Report - My Web Skripsi PWA  (2026-07-12)
 
 ## Corpus Check
-- 192 files · ~116,121 words
+- 222 files · ~128,275 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1784 nodes · 2345 edges · 159 communities (139 shown, 20 thin omitted)
+- 1986 nodes · 2787 edges · 171 communities (150 shown, 21 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c7f9142a`
+- Built from commit: `718a4919`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -161,39 +161,50 @@
 - [[_COMMUNITY_Community 150|Community 150]]
 - [[_COMMUNITY_Community 152|Community 152]]
 - [[_COMMUNITY_Community 153|Community 153]]
+- [[_COMMUNITY_Community 154|Community 154]]
 - [[_COMMUNITY_Community 155|Community 155]]
-- [[_COMMUNITY_Community 159|Community 159]]
+- [[_COMMUNITY_Community 156|Community 156]]
+- [[_COMMUNITY_Community 157|Community 157]]
+- [[_COMMUNITY_Community 158|Community 158]]
 - [[_COMMUNITY_Community 160|Community 160]]
+- [[_COMMUNITY_Community 162|Community 162]]
 - [[_COMMUNITY_Community 163|Community 163]]
+- [[_COMMUNITY_Community 164|Community 164]]
+- [[_COMMUNITY_Community 165|Community 165]]
+- [[_COMMUNITY_Community 166|Community 166]]
+- [[_COMMUNITY_Community 167|Community 167]]
+- [[_COMMUNITY_Community 168|Community 168]]
+- [[_COMMUNITY_Community 169|Community 169]]
+- [[_COMMUNITY_Community 170|Community 170]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `useAuthStore` - 22 edges
-2. `compilerOptions` - 18 edges
-3. `shadcn/ui Integration Skill` - 17 edges
-4. `shadcn/ui Component Catalog` - 16 edges
-5. `Stitch → Vue Autonomous Apply Workflow (Opus)` - 16 edges
-6. `formatSupabaseError()` - 15 edges
-7. `Stitch to Remotion Walkthrough Videos` - 15 edges
-8. `Remotion Composition Checklist` - 14 edges
-9. `Stitch MCP Setup — UNCP Skripsi Proposal PWA` - 14 edges
-10. `Proposal` - 13 edges
+2. `formatSupabaseError()` - 20 edges
+3. `Proposal` - 18 edges
+4. `compilerOptions` - 18 edges
+5. `shadcn/ui Integration Skill` - 17 edges
+6. `shadcn/ui Component Catalog` - 16 edges
+7. `Stitch → Vue Autonomous Apply Workflow (Opus)` - 16 edges
+8. `Profile` - 15 edges
+9. `CONCENTRATION_LABELS` - 15 edges
+10. `Stitch to Remotion Walkthrough Videos` - 15 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `StudentFabContext` --references--> `Proposal`  [EXTRACTED]
+  src/composables/studentFabContext.ts → src/lib/supabase/types.ts
 - `logout()` --calls--> `loginRouteNameForRole()`  [EXTRACTED]
   src/components/AppShell.vue → src/lib/staffPortal.ts
 - `dismissInstall()` --calls--> `snoozeInstallPrompt()`  [EXTRACTED]
   src/components/PwaPrompt.vue → src/lib/pwaInstall.ts
-- `StudentFabContext` --references--> `Proposal`  [EXTRACTED]
-  src/composables/studentFabContext.ts → src/lib/supabase/types.ts
 - `eligibilitySummary()` --calls--> `buildChecklist()`  [EXTRACTED]
   src/features/admin/AdminStudents.vue → src/composables/useEligibility.ts
 - `usePwaInstallPrompt()` --calls--> `useAuthStore`  [EXTRACTED]
   src/composables/usePwaInstallPrompt.ts → src/stores/auth.ts
 
 ## Import Cycles
-- None detected.
+- 1-file cycle: `src/features/proposals/LampiranSatu.vue -> src/features/proposals/LampiranSatu.vue`
 
-## Communities (159 total, 20 thin omitted)
+## Communities (171 total, 21 thin omitted)
 
 ### Community 0 - "Community 0"
 Cohesion: 0.22
@@ -205,7 +216,7 @@ Nodes (44): Advanced Capabilities, Example Use Case, File Structure, How It Work
 
 ### Community 2 - "Community 2"
 Cohesion: 0.04
-Nodes (44): dependencies, dexie, @headlessui/vue, lucide-vue-next, pinia, @supabase/supabase-js, vee-validate, @vee-validate/zod (+36 more)
+Nodes (48): dependencies, dexie, @headlessui/vue, lucide-vue-next, pinia, @supabase/supabase-js, vee-validate, @vee-validate/zod (+40 more)
 
 ### Community 3 - "Community 3"
 Cohesion: 0.25
@@ -225,7 +236,7 @@ Nodes (31): AllStats, autoDetectTailwind(), buildHead(), camelToKebab(), createL
 
 ### Community 7 - "Community 7"
 Cohesion: 0.06
-Nodes (34): ADR-001: Supabase over custom Node backend (Status: accepted, 2026-07-08), ADR-002: Background Sync as progressive enhancement (Status: accepted, 2026-07-08), ADR-003: Admin-managed eligibility flags over SIAKAD integration (Status: accepted, 2026-07-08), ADR-004: Defer §3 Rencana Software field (Status: accepted, 2026-07-08), ADR-005: Title submission only — no supervision quota (Status: accepted, 2026-07-08), ADR-006: One proposal pipeline per student per year (Status: accepted, 2026-07-08), ADR-007: Deferred PWA install prompt with platform-specific UX (Status: accepted, 2026-07-09), Architectural patterns (+26 more)
+Nodes (35): ADR-001: Supabase over custom Node backend (Status: accepted, 2026-07-08), ADR-002: Background Sync as progressive enhancement (Status: accepted, 2026-07-08), ADR-003: Admin-managed eligibility flags over SIAKAD integration (Status: accepted, 2026-07-08), ADR-004-old: Defer §3 Rencana Software field (Status: superseded, 2026-07-08), ADR-004: Rencana Software via dynamic form fields (Status: accepted, superseded 2026-07-12), ADR-005: Title submission only — no supervision quota (Status: accepted, 2026-07-08), ADR-006: One proposal pipeline per student per year (Status: accepted, 2026-07-08), ADR-007: Deferred PWA install prompt with platform-specific UX (Status: accepted, 2026-07-09) (+27 more)
 
 ### Community 8 - "Community 8"
 Cohesion: 0.06
@@ -244,12 +255,12 @@ Cohesion: 0.06
 Nodes (30): 1. Browse Available Components, 1. Theme Customization, 2. Component Installation, 2. Component Variants, 3. Extending Components, 3. Registry and Custom Registries, Accessibility, Blocks and Complex Components (+22 more)
 
 ### Community 12 - "Community 12"
-Cohesion: 0.11
-Nodes (18): STUDENT_FAB_KEY, StudentFabContext, activeStatuses, auth, canCreate, disabledHint, filter, filtered (+10 more)
+Cohesion: 0.12
+Nodes (15): activeStatuses, auth, canCreate, disabledHint, filter, filtered, filters, historyStatuses (+7 more)
 
 ### Community 13 - "Community 13"
-Cohesion: 0.15
-Nodes (14): all, approvalRate, doneCount, initials(), items, load(), loading, queue (+6 more)
+Cohesion: 0.09
+Nodes (19): emit, all, approvalRate, chrome, doneCount, initials(), items, load() (+11 more)
 
 ### Community 14 - "Community 14"
 Cohesion: 0.07
@@ -260,20 +271,20 @@ Cohesion: 0.07
 Nodes (26): 1. Visual Theme & Atmosphere, 2. Color Palette & Roles, 3. Typography Rules, 4. Component Stylings, 5. Layout Principles, 6. Design System Notes for Stitch Generation, Accent & Interactive, Alignment & Visual Balance (+18 more)
 
 ### Community 16 - "Community 16"
-Cohesion: 0.08
-Nodes (26): allChecksOk, applySharedProposals(), auth, canCreate, canRequestVerification, checklist, chrome, disabledHint (+18 more)
+Cohesion: 0.09
+Nodes (21): allChecksOk, auth, canCreate, canRequestVerification, checklist, chrome, disabledHint, firstName (+13 more)
 
 ### Community 17 - "Community 17"
-Cohesion: 0.05
-Nodes (55): add(), busy, items, load(), loading, name, nidn, toggle() (+47 more)
+Cohesion: 0.09
+Nodes (26): approve(), auth, busy, decide(), editable, error, id, loading (+18 more)
 
 ### Community 18 - "Community 18"
 Cohesion: 0.12
 Nodes (14): agree, auth, confirm, done, error, fullName, googleLoading, loading (+6 more)
 
 ### Community 19 - "Community 19"
-Cohesion: 0.09
-Nodes (29): auth, buildLocalDraft(), canSubmit, clientId, concentrationOptions, doSubmit(), editable, form (+21 more)
+Cohesion: 0.07
+Nodes (44): auth, buildLocalDraft(), canSubmit, clientId, concentrationOptions, doSubmit(), editable, form (+36 more)
 
 ### Community 20 - "Community 20"
 Cohesion: 0.09
@@ -284,12 +295,12 @@ Cohesion: 0.10
 Nodes (20): Accents, Adjective Palettes, Backgrounds, Calls to Action, Color Role Terminology, Component Keywords, Content Containers, Dark Mode (+12 more)
 
 ### Community 22 - "Community 22"
-Cohesion: 0.11
-Nodes (22): auth, cohortOptions, complete(), concentrationOptions, currentYear, Draft, draftFor(), drafts (+14 more)
+Cohesion: 0.12
+Nodes (21): auth, cohortOptions, complete(), concentrationOptions, currentYear, Draft, draftFor(), drafts (+13 more)
 
 ### Community 23 - "Community 23"
-Cohesion: 0.18
-Nodes (10): props, sizeClass, style, AcademicYear, EligibilityVerificationRequest, Profile, STATUS_LABELS, StudentStatus (+2 more)
+Cohesion: 0.15
+Nodes (9): available, concentrationKeys, data, id, loading, notFound, route, router (+1 more)
 
 ### Community 24 - "Community 24"
 Cohesion: 0.10
@@ -304,8 +315,8 @@ Cohesion: 0.10
 Nodes (18): `apply_design_system`, `create_design_system_from_design_md`, Design System Tool Schemas, Field Reference, Font Options, Optional Fields, Required Fields, `update_design_system` (+10 more)
 
 ### Community 27 - "Community 27"
-Cohesion: 0.10
-Nodes (20): 1. Executive Summary, 2. Verdict & Top Priorities, 3. Conformance to Contract, 4. Findings by Area, 5. Strengths, 6. Recommendations / Action Plan, 7. Addendum — 2026-07-09 (post-review polish), Architecture & Maintainability (+12 more)
+Cohesion: 0.11
+Nodes (18): 1. Executive Summary, 2. Verdict & Top Priorities, 3. Conformance to Contract, 4. Findings by Area, 5. Strengths, 6. Recommendations / Action Plan, 7. Files Touched (this session), Architecture & Maintainability (+10 more)
 
 ### Community 28 - "Community 28"
 Cohesion: 0.14
@@ -316,12 +327,12 @@ Cohesion: 0.11
 Nodes (18): 1. Define the Atmosphere, 2. Map the Color Palette, 3. Establish Typography Rules, 4. Define the Hero Section, 5. Describe Component Stylings, 6. Define Layout Principles, 7. Define Responsive Rules, 8. Encode Motion Philosophy (+10 more)
 
 ### Community 30 - "Community 30"
-Cohesion: 0.15
-Nodes (12): afterAuthRedirect(), auth, error, googleLoading, loading, nim, onSubmitStudent(), password (+4 more)
+Cohesion: 0.13
+Nodes (13): emit, afterAuthRedirect(), auth, error, googleLoading, loading, nim, onSubmitStudent() (+5 more)
 
 ### Community 31 - "Community 31"
 Cohesion: 0.06
-Nodes (31): logout(), auth, { canOfferInstall, installed, iosGuide }, confirmPwd, doLogout(), initials, linkBusy, linkError (+23 more)
+Nodes (53): auth, { canOfferInstall, installed, iosGuide }, confirmPwd, initials, linkBusy, linkError, linkMsg, navRole (+45 more)
 
 ### Community 32 - "Community 32"
 Cohesion: 0.11
@@ -340,8 +351,8 @@ Cohesion: 0.12
 Nodes (16): Appendix: Static Fallback (MockPage.jsx), Extract Static HTML, Framework Notes, MockPage.jsx Rules, Post-Processing, Prerequisites, Quick Reference, Script Flags (+8 more)
 
 ### Community 36 - "Community 36"
-Cohesion: 0.40
-Nodes (5): "Cannot find module '@/components/ui/button'", Components look broken, Styles not applying, Troubleshooting, TypeScript errors in components
+Cohesion: 0.26
+Nodes (11): add(), busy, items, load(), loading, name, nidn, toggle() (+3 more)
 
 ### Community 37 - "Community 37"
 Cohesion: 0.18
@@ -400,8 +411,8 @@ Cohesion: 0.18
 Nodes (10): Anti-patterns for Phase 1, Anti-patterns for Phase 2, Anti-patterns for Phase 3, Anti-patterns for Phase 4, Phase 1: Retrieval and networking, Phase 2: Style extraction, Phase 3: Architectural rules, Phase 4: Execution steps (+2 more)
 
 ### Community 51 - "Community 51"
-Cohesion: 0.08
-Nodes (31): loadStats(), onVerificationUpdated(), pendingCount, refreshPendingCount(), route, router, stats, statsLoading (+23 more)
+Cohesion: 0.07
+Nodes (36): adminNav, chrome, currentItem, loadStats(), nextLabel, nextTab, onVerificationUpdated(), prevLabel (+28 more)
 
 ### Community 52 - "Community 52"
 Cohesion: 0.20
@@ -424,12 +435,12 @@ Cohesion: 0.31
 Nodes (9): fail(), loadEnvLocal(), main(), pass(), results, Row, SKIP_SIGNUP, startDevServer() (+1 more)
 
 ### Community 57 - "Community 57"
-Cohesion: 0.11
-Nodes (17): auth, { canCreate, disabledHint }, contentWidth, enableStudentFab, { fab: studentFabState }, hasActions, hasNav, isStaffShell (+9 more)
+Cohesion: 0.08
+Nodes (24): auth, { canCreate, disabledHint }, contentWidth, enableStudentFab, { fab: studentFabState }, hasActions, hasNav, isStaffShell (+16 more)
 
 ### Community 58 - "Community 58"
-Cohesion: 0.67
-Nodes (3): Adding New Animations, Adjusting Existing Animations, Animation Customization
+Cohesion: 0.19
+Nodes (15): add(), busy, citation, emit, error, file, load(), props (+7 more)
 
 ### Community 59 - "Community 59"
 Cohesion: 0.20
@@ -440,8 +451,8 @@ Cohesion: 0.14
 Nodes (15): buildChecklist(), EligibilityCheckItem, useEligibility(), editing, eligibilitySummary(), filtered, load(), loading (+7 more)
 
 ### Community 61 - "Community 61"
-Cohesion: 0.31
-Nodes (7): AppDatabase, db, listDirtyDrafts(), LocalDraft, markSynced(), removeInvalidDrafts(), isUuid()
+Cohesion: 0.15
+Nodes (14): props, sizeClass, style, buildLampiranData(), isLampiranAvailable(), student, supervisors, AcademicYear (+6 more)
 
 ### Community 62 - "Community 62"
 Cohesion: 0.25
@@ -472,8 +483,8 @@ Cohesion: 0.29
 Nodes (7): CSS Scoping Behavior, File Discovery Order, Nuxt-Specific Patterns, Quasar / PrimeVue / Element Plus, Single-File Component (SFC) Patterns, Vue / Nuxt Extraction Patterns, Vuetify Theme Extraction
 
 ### Community 69 - "Community 69"
-Cohesion: 0.67
-Nodes (3): Dark Mode, Setting Up Dark Mode, Toggle Dark Mode
+Cohesion: 0.47
+Nodes (8): byteLength(), extractProductionVapidKey(), fetchWithRetry(), fingerprint(), listProductionBundles(), loadEnvLocal(), main(), normalize()
 
 ### Community 70 - "Community 70"
 Cohesion: 0.33
@@ -488,8 +499,8 @@ Cohesion: 0.33
 Nodes (6): Accordion, Card, Collapsible, Layout Components, Separator, Tabs
 
 ### Community 73 - "Community 73"
-Cohesion: 0.15
-Nodes (13): Autentikasi, Database (Supabase), Fitur utama, Lisensi, Membuat akun awal, Pengujian, Perintah, Prasyarat (+5 more)
+Cohesion: 0.14
+Nodes (14): Autentikasi, Database (Supabase), Deploy (Vercel), Fitur utama, Lisensi, Membuat akun awal, Pengujian, Perintah (+6 more)
 
 ### Community 75 - "Community 75"
 Cohesion: 0.33
@@ -524,8 +535,8 @@ Cohesion: 0.25
 Nodes (8): 1. Identify the Screen, 2. Formulate the Edit Prompt, 3. Apply the Edit, 4. Present AI Feedback, 5. Download Design Assets, 6. Update Project Metadata, 7. Verify and Repeat, Edit Flow (Modify Existing Screen)
 
 ### Community 83 - "Community 83"
-Cohesion: 0.15
-Nodes (14): BOOLEAN_KEYS, load(), loading, message, RULE_LABELS, rules, save(), savingKey (+6 more)
+Cohesion: 0.09
+Nodes (27): emit, props, toggle(), BOOLEAN_KEYS, load(), loading, message, RULE_LABELS (+19 more)
 
 ### Community 84 - "Community 84"
 Cohesion: 0.40
@@ -536,8 +547,8 @@ Cohesion: 0.70
 Nodes (4): api_get(), load_api_key(), main(), screen_id_from_source()
 
 ### Community 89 - "Community 89"
-Cohesion: 0.19
-Nodes (12): close(), cohortOptions, concentrationOptions, currentYear, draft, emit, error, props (+4 more)
+Cohesion: 0.21
+Nodes (11): close(), cohortOptions, concentrationOptions, currentYear, draft, emit, error, props (+3 more)
 
 ### Community 90 - "Community 90"
 Cohesion: 0.50
@@ -552,12 +563,12 @@ Cohesion: 0.50
 Nodes (4): Breadcrumb, Navigation, Navigation Menu, Pagination
 
 ### Community 93 - "Community 93"
-Cohesion: 0.17
-Nodes (8): classes, props, Size, Variant, emit, props, emit, router
+Cohesion: 0.20
+Nodes (7): classes, props, Size, Variant, emit, props, router
 
 ### Community 94 - "Community 94"
-Cohesion: 0.20
-Nodes (10): AGENTS.md — Skripsi Proposal PWA (UNCP Palopo), Always (do without asking), Architecture, Ask first, Boundaries, Code Style, Git, Never (+2 more)
+Cohesion: 0.28
+Nodes (6): UserRole, app, splashStart, RouteMeta, router, routes
 
 ### Community 95 - "Community 95"
 Cohesion: 0.50
@@ -584,28 +595,28 @@ Cohesion: 0.67
 Nodes (3): Advanced Components, Carousel, Drawer
 
 ### Community 104 - "Community 104"
-Cohesion: 0.18
-Nodes (10): { canInstall, iosGuide, promptVisible }, dismissInstall(), install(), installBody, installTitle, offlineDismissed, { offlineReady, needRefresh, updateServiceWorker }, pwa (+2 more)
+Cohesion: 0.25
+Nodes (7): buildCommand, framework, headers, installCommand, outputDirectory, rewrites, $schema
 
 ### Community 105 - "Community 105"
 Cohesion: 0.20
 Nodes (7): activeKey, { fab }, notifications, route, showFab, studentNav, { unreadCount }
 
 ### Community 106 - "Community 106"
-Cohesion: 0.36
-Nodes (10): onSubmit(), onSubmit(), isStaffLoginEmail(), isSyntheticStudentEmail(), isValidNim(), isValidPhone(), nimToAuthEmail(), normalizeNim() (+2 more)
+Cohesion: 0.17
+Nodes (18): auth, error, fullName, googleEmail, loading, nim, onSubmit(), phone (+10 more)
 
 ### Community 124 - "Community 124"
 Cohesion: 0.22
 Nodes (9): Component Library Integration, Component Scanning Strategy, CSS Custom Properties, CSS-in-JS Patterns (styled-components / Emotion), File Discovery Order, Next.js Font Patterns, React / Next.js / Tailwind Extraction Patterns, Responsive Patterns (+1 more)
 
 ### Community 125 - "Community 125"
-Cohesion: 0.31
-Nodes (7): completeGoogleStudentProfile(), getLinkedGoogleEmail(), getOAuthRedirectUrl(), linkGoogleIdentity(), signInWithGoogle(), syncGoogleEmailFromIdentity(), checkNimAvailable()
+Cohesion: 0.27
+Nodes (8): isSupabaseConfigured, supabase, completeGoogleStudentProfile(), getLinkedGoogleEmail(), getOAuthRedirectUrl(), linkGoogleIdentity(), signInWithGoogle(), syncGoogleEmailFromIdentity()
 
 ### Community 126 - "Community 126"
-Cohesion: 0.22
-Nodes (8): auth, error, fullName, googleEmail, loading, nim, phone, router
+Cohesion: 0.16
+Nodes (12): FALLBACK_FORM_FIELDS, buildLampiranSatuData(), isLampiranSatuAvailable(), LampiranSatuSection, fieldModel(), baseValues, getFieldValue(), ProposalFormValues (+4 more)
 
 ### Community 127 - "Community 127"
 Cohesion: 0.29
@@ -640,24 +651,24 @@ Cohesion: 0.33
 Nodes (6): Extract Design System from Frontend Code, Prerequisites, Quality Checklist, Tips for Better Extraction, When to Use, Why This Exists
 
 ### Community 135 - "Community 135"
-Cohesion: 0.20
-Nodes (10): Auth, Components, Eligibility checklist (`EligibilityChecklist`), Kartu pengajuan / admin, Offline bar, PWA install & update (`PwaPrompt.vue`), Segmented control (filter/tab konten), Status chip (`StatusChip`) (+2 more)
+Cohesion: 0.13
+Nodes (22): addCustom(), draft, error, fields, load(), loading, message, move() (+14 more)
 
 ### Community 136 - "Community 136"
 Cohesion: 0.70
 Nodes (4): fail(), loadEnv(), main(), pass()
 
 ### Community 137 - "Community 137"
-Cohesion: 0.21
-Nodes (11): active, activeCount, DAYS, load(), loading, saving, toggle(), yearId (+3 more)
+Cohesion: 0.17
+Nodes (13): load(), load(), concentrationKeys, data, id, load(), loading, notFound (+5 more)
 
 ### Community 138 - "Community 138"
 Cohesion: 0.29
 Nodes (7): Adjective Palettes, Dark Mode, Minimal / Clean, Organic / Natural, Playful / Fun, Premium / Luxury, Professional / Corporate
 
 ### Community 139 - "Community 139"
-Cohesion: 0.33
-Nodes (4): AdminRecentActivity, DecisionInput, ApprovalLog, ProposalStatus
+Cohesion: 0.73
+Nodes (5): byteLength(), fingerprint(), loadEnvLocal(), main(), normalize()
 
 ### Community 141 - "Community 141"
 Cohesion: 0.67
@@ -672,8 +683,8 @@ Cohesion: 0.23
 Nodes (8): ACTIVE_STATUSES, useStudentProposalFab(), useStudentProposalGate(), auth, router, useAuthStore, StudentNavFabState, useStudentNavStore
 
 ### Community 146 - "Community 146"
-Cohesion: 0.67
-Nodes (3): emit, props, toggle()
+Cohesion: 0.60
+Nodes (4): generateKeys(), main(), VapidKeys, writeLocalPublicKey()
 
 ### Community 147 - "Community 147"
 Cohesion: 0.29
@@ -692,47 +703,87 @@ Cohesion: 0.33
 Nodes (6): 1. Identify the Project, 2. Upload the Image, 3. Refine with Edit, 4. Present AI Feedback, 5. Download Design Assets, Generate from Image Flow (Image/Mockup → Design)
 
 ### Community 152 - "Community 152"
-Cohesion: 0.40
-Nodes (4): dateFmt, dateTimeFmt, formatDate(), relativeTime()
+Cohesion: 0.16
+Nodes (15): LampiranData, LampiranSatuData, AdminConcentrationStat, AdminMonthlyTrend, AdminRecentActivity, buildConcentrations(), buildMonthlyTrend(), fetchAdminDashboardStats() (+7 more)
 
 ### Community 153 - "Community 153"
+Cohesion: 0.18
+Nodes (10): { canInstall, iosGuide, promptVisible }, dismissInstall(), install(), installBody, installTitle, offlineDismissed, { offlineReady, needRefresh, updateServiceWorker }, pwa (+2 more)
+
+### Community 154 - "Community 154"
+Cohesion: 0.60
+Nodes (4): cors, fingerprint(), normalize(), publicKeyByteLength()
+
+### Community 155 - "Community 155"
+Cohesion: 0.20
+Nodes (10): AGENTS.md — Skripsi Proposal PWA (UNCP Palopo), Always (do without asking), Architecture, Ask first, Boundaries, Code Style, Git, Never (+2 more)
+
+### Community 156 - "Community 156"
+Cohesion: 0.20
+Nodes (10): 1. Import project di Vercel, 2. Environment variables, 3. Supabase Auth (wajib), 4. Deploy, 5. Domain kustom (opsional), 6. Verifikasi setelah deploy, 7. Yang tidak di-deploy Vercel, Deploy ke Vercel — `pengajuskripsiuncp` (+2 more)
+
+### Community 157 - "Community 157"
+Cohesion: 0.20
+Nodes (10): Auth, Components, Eligibility checklist (`EligibilityChecklist`), Kartu pengajuan / admin, Offline bar, PWA install & update (`PwaPrompt.vue`), Segmented control (filter/tab konten), Status chip (`StatusChip`) (+2 more)
+
+### Community 158 - "Community 158"
 Cohesion: 0.33
 Nodes (6): Desktop (`StudentSidebar.vue`, `lg+`), Filter pengajuan (`ProposalListView`), Form pengajuan (`ProposalForm.vue`), Hierarki & kartu, Mobile (`BottomNav.vue`), Navigation — Mahasiswa
 
-### Community 155 - "Community 155"
+### Community 160 - "Community 160"
+Cohesion: 0.40
+Nodes (4): dateFmt, dateTimeFmt, formatDate(), relativeTime()
+
+### Community 162 - "Community 162"
 Cohesion: 0.40
 Nodes (5): Changing Brand Colors, Color Customization, Creating a Color Scheme, Tools for Color Selection, Understanding the Color System
 
-### Community 159 - "Community 159"
+### Community 163 - "Community 163"
+Cohesion: 0.40
+Nodes (5): "Cannot find module '@/components/ui/button'", Components look broken, Styles not applying, Troubleshooting, TypeScript errors in components
+
+### Community 164 - "Community 164"
+Cohesion: 0.40
+Nodes (5): applySharedProposals(), load(), submitVerificationRequest(), getMyLatestVerificationRequest(), requestEligibilityVerification()
+
+### Community 165 - "Community 165"
 Cohesion: 0.50
 Nodes (4): Adding Custom Variants, Component Customization, Creating Composite Components, Using Variants
 
-### Community 160 - "Community 160"
+### Community 166 - "Community 166"
 Cohesion: 0.50
 Nodes (4): Draft offline, Instalasi aplikasi, Pembaruan versi, PWA & offline
 
-### Community 163 - "Community 163"
+### Community 167 - "Community 167"
+Cohesion: 0.67
+Nodes (3): Adding New Animations, Adjusting Existing Animations, Animation Customization
+
+### Community 168 - "Community 168"
+Cohesion: 0.67
+Nodes (3): Dark Mode, Setting Up Dark Mode, Toggle Dark Mode
+
+### Community 169 - "Community 169"
 Cohesion: 0.67
 Nodes (3): Font Family, Font Sizes, Typography Customization
 
 ## Knowledge Gaps
-- **1099 isolated node(s):** `ScreenSlideProps`, `download-stitch-asset.sh script`, `User`, `data`, `columns` (+1094 more)
+- **1176 isolated node(s):** `ScreenSlideProps`, `download-stitch-asset.sh script`, `User`, `data`, `columns` (+1171 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **20 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **21 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `vue` connect `Community 2` to `Community 28`?**
-  _High betweenness centrality (0.031) - this node is a cross-community bridge._
+  _High betweenness centrality (0.028) - this node is a cross-community bridge._
 - **Why does `Extract Design System from Frontend Code` connect `Community 134` to `Community 25`, `Community 140`?**
-  _High betweenness centrality (0.018) - this node is a cross-community bridge._
+  _High betweenness centrality (0.009) - this node is a cross-community bridge._
 - **What connects `ScreenSlideProps`, `download-stitch-asset.sh script`, `User` to the rest of the system?**
-  _1103 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _1180 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Community 1` be split into smaller, more focused modules?**
   _Cohesion score 0.043478260869565216 - nodes in this community are weakly interconnected._
 - **Should `Community 2` be split into smaller, more focused modules?**
-  _Cohesion score 0.044444444444444446 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.04081632653061224 - nodes in this community are weakly interconnected._
 - **Should `Community 5` be split into smaller, more focused modules?**
   _Cohesion score 0.13333333333333333 - nodes in this community are weakly interconnected._
 - **Should `Community 6` be split into smaller, more focused modules?**

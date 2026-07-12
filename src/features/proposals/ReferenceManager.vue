@@ -13,6 +13,8 @@ import type { ProposalReference } from '@/lib/supabase/types'
 
 const props = defineProps<{ proposalId: string | null; editable: boolean }>()
 
+const emit = defineEmits<{ updated: [] }>()
+
 const refs = ref<ProposalReference[]>([])
 const citation = ref('')
 const file = ref<File | null>(null)
@@ -22,6 +24,7 @@ const error = ref('')
 async function load() {
   if (!props.proposalId) return
   refs.value = await listReferences(props.proposalId)
+  emit('updated')
 }
 
 function onFile(e: Event) {
@@ -63,7 +66,7 @@ onMounted(load)
 <template>
   <div class="space-y-3">
     <div class="flex items-center justify-between">
-      <h3 class="text-headline-md text-primary">Referensi</h3>
+      <h3 class="sr-only">Daftar referensi</h3>
       <span
         class="rounded-full px-2.5 py-0.5 text-label-sm font-semibold"
         :class="refs.length >= 5 ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-container-high text-on-surface-variant'"

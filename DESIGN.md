@@ -134,10 +134,10 @@ Admin dan Kaprodi berbagi **TabShellLayout** dengan mahasiswa untuk tab Beranda 
 
 | Peran | Mobile | Desktop (`lg+`) |
 |-------|--------|-----------------|
-| **Admin** | Bottom nav 3-tab + segmented 3×2 (`AdminMobileTabs`) di konten | Sidebar kiri 224px + konten `max-w-7xl`; notif/profil di header |
-| **Kaprodi** | Bottom nav 3-tab + kartu proposal | Tabel review + stats 3 kolom, `max-w-5xl`; notif/profil di header |
+| **Admin** | Bottom nav 3-tab + tab strip scroll horizontal (`AdminMobileTabs`) + wayfinder prev/next di konten | Sidebar kiri 240px di `AppShell` (sama pola mahasiswa) + wayfinder; notif/profil di header |
+| **Kaprodi** | Bottom nav 3-tab + wayfinder Antrian/Semua + kartu proposal | Tabel review + stats 3 kolom, `max-w-5xl`; breadcrumb di detail review |
 
-Tab pengaturan admin disinkron ke URL: `/admin?tab=students`.
+Tab pengaturan admin disinkron ke URL: `/admin?tab=students` atau `/admin?tab=form`. Navigasi antar tab: sidebar desktop, strip horizontal mobile, dan **`SectionWayfinder`** (Sebelumnya / Selanjutnya). Tab **Formulir** mengelola `form_fields` (label, min kata, wajib, urutan, aktif).
 
 ### Admin — tab default `Ringkasan`
 

@@ -56,7 +56,7 @@ src/
 │   ├── auth/          # login, register, Google OAuth, session, role guards
 │   ├── proposals/     # form, draft, submit, status, studentNav config
 │   ├── kaprodi/       # review queue, approve, assign advisors
-│   ├── admin/         # schedules, eligibility, students, supervisors, stats
+│   ├── admin/         # schedules, eligibility, students, supervisors, stats, form fields
 │   ├── notifications/ # in-app notification center
 │   └── profile/       # account settings, install app entry
 ├── components/        # AppShell, BottomNav, StudentSidebar, PwaPrompt, …
@@ -77,7 +77,7 @@ supabase/
 
 **PWA flow:** `vite-plugin-pwa` registers SW → `PwaPrompt.vue` handles update/offline/install UI → `usePwaInstallPrompt` schedules install banner → `stores/pwa.ts` holds `beforeinstallprompt` deferred event.
 
-**Nav pattern:** Active tabs use `NavSlidingHighlight` + `data-nav-key` + `useSlidingHighlight`. Student nav config in `features/proposals/studentNav.ts`; admin tabs in `features/admin/adminNav.ts`.
+**Nav pattern:** Active tabs use `NavSlidingHighlight` + `data-nav-key` + `useSlidingHighlight`. Student nav config in `features/proposals/studentNav.ts`; admin tabs in `features/admin/adminNav.ts` (includes Formulir). Dynamic Lampiran fields: `form_fields` + `proposals.extra_answers`. Print routes: `/lampiran-1/:id`, `/lampiran/:id`.
 
 ## Code Style
 
@@ -124,6 +124,6 @@ supabase/
 - Use Supabase `service_role` key in client code
 - Bypass RLS with unchecked anon policies on proposals
 - Edit `dist/` or build output
-- Implement §3 "Rencana Software" field until PLANNING.md scope changes
+- Implement §3 "Rencana Software" as the only path without `form_fields` — use Admin Formulir / `extra_answers` instead
 - Rely on Background Sync as the only offline replay mechanism (iOS fallback required)
 - Add supervision quota, lecturer login, or bimbingan progress features (title submission only)

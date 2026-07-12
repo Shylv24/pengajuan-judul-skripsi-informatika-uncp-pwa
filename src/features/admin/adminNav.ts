@@ -6,6 +6,7 @@ import {
   SlidersHorizontal,
   Users,
   GraduationCap,
+  FormInput,
 } from 'lucide-vue-next'
 
 export type AdminTab =
@@ -13,6 +14,7 @@ export type AdminTab =
   | 'verification'
   | 'schedules'
   | 'rules'
+  | 'form'
   | 'students'
   | 'supervisors'
 
@@ -27,6 +29,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { id: 'verification', label: 'Verifikasi', icon: ClipboardCheck },
   { id: 'schedules', label: 'Jadwal', icon: CalendarDays },
   { id: 'rules', label: 'Kriteria', icon: SlidersHorizontal },
+  { id: 'form', label: 'Formulir', icon: FormInput },
   { id: 'students', label: 'Mahasiswa', icon: Users },
   { id: 'supervisors', label: 'Dosen', icon: GraduationCap },
 ]
@@ -36,4 +39,18 @@ const VALID_TABS = new Set<AdminTab>(ADMIN_NAV_ITEMS.map((i) => i.id))
 export function parseAdminTab(value: unknown): AdminTab | null {
   if (typeof value !== 'string') return null
   return VALID_TABS.has(value as AdminTab) ? (value as AdminTab) : null
+}
+
+export function adminTabIndex(tab: AdminTab): number {
+  return ADMIN_NAV_ITEMS.findIndex((item) => item.id === tab)
+}
+
+export function getAdminTabItem(tab: AdminTab): AdminNavItem {
+  return ADMIN_NAV_ITEMS[adminTabIndex(tab)] ?? ADMIN_NAV_ITEMS[0]
+}
+
+export function adjacentAdminTab(tab: AdminTab, direction: -1 | 1): AdminTab | null {
+  const next = adminTabIndex(tab) + direction
+  if (next < 0 || next >= ADMIN_NAV_ITEMS.length) return null
+  return ADMIN_NAV_ITEMS[next].id
 }

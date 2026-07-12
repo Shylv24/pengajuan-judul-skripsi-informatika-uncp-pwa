@@ -16,6 +16,7 @@
     "test:smoke": "bun run scripts/smoke-test.ts",
     "setup:push": "bun run scripts/setup-push.ts",
     "verify:push": "bun run scripts/verify-push-setup.ts",
+    "verify:production": "bun run scripts/check-production-vapid.ts",
     "deploy:vercel": "vercel --prod"
   },
   "dependencies": {

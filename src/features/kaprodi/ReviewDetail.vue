@@ -60,6 +60,11 @@ const editable = computed(
   () => proposal.value?.status === 'submitted' || proposal.value?.status === 'under_review',
 )
 
+const shellTitle = computed(() => {
+  if (student.value?.full_name) return `Tinjau: ${student.value.full_name}`
+  return 'Tinjau Pengajuan'
+})
+
 async function load() {
   loading.value = true
   try {
@@ -138,7 +143,7 @@ onMounted(load)
 </script>
 
 <template>
-  <AppShell title="Tinjau Pengajuan" back back-to="kaprodi-dashboard">
+  <AppShell :title="shellTitle" back back-to="kaprodi-dashboard">
     <div v-if="loading" class="space-y-4">
       <div
         v-for="i in 3"
@@ -148,6 +153,18 @@ onMounted(load)
     </div>
 
     <div v-else-if="proposal" class="space-y-5">
+      <nav class="flex flex-wrap items-center gap-1.5 text-caption text-on-surface-variant" aria-label="Jejak navigasi">
+        <button
+          type="button"
+          class="rounded-md px-1 py-0.5 transition-colors hover:bg-surface-container-low hover:text-primary"
+          @click="router.push({ name: 'kaprodi-dashboard' })"
+        >
+          Beranda Kaprodi
+        </button>
+        <span aria-hidden="true">/</span>
+        <span class="text-on-surface">Detail pengajuan</span>
+      </nav>
+
       <!-- Status row -->
       <div class="flex items-center justify-between">
         <span class="text-label-sm text-on-surface-variant">
@@ -226,6 +243,14 @@ onMounted(load)
               {{ proposal.proposed_solution }}
             </div>
           </div>
+          <div v-if="proposal.extra_answers?.software_plan">
+            <p class="mb-1 text-label-sm text-on-surface-variant">Rencana Software/Aplikasi</p>
+            <div
+              class="whitespace-pre-line rounded-xl border border-outline-variant bg-surface-container-low p-3 text-body-sm leading-relaxed text-on-surface"
+            >
+              {{ proposal.extra_answers.software_plan }}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -258,6 +283,34 @@ onMounted(load)
         <p v-else class="text-body-sm text-on-surface-variant">Tidak ada referensi terlampir.</p>
       </section>
 
+      <!-- Print exports -->
+      <section
+        v-if="proposal.status !== 'draft'"
+        class="rounded-2xl border border-secondary/30 bg-surface p-4"
+      >
+        <p class="text-body-md font-semibold text-primary">Cetak formulir</p>
+        <p class="mt-1 text-body-sm text-on-surface-variant">
+          Lampiran 1 mengikuti data pengajuan. Lampiran 2 (Form Judul) tersedia setelah disetujui.
+        </p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <AppButton
+            variant="ghost"
+            size="sm"
+            @click="router.push({ name: 'lampiran-satu', params: { id: proposal.id } })"
+          >
+            <FileDown class="h-4 w-4" :stroke-width="2" /> Cetak Lampiran 1
+          </AppButton>
+          <AppButton
+            v-if="proposal.status === 'approved' || proposal.status === 'completed'"
+            variant="tonal"
+            size="sm"
+            @click="router.push({ name: 'lampiran-form', params: { id: proposal.id } })"
+          >
+            <FileDown class="h-4 w-4" :stroke-width="2" /> Cetak Lampiran 2
+          </AppButton>
+        </div>
+      </section>
+
       <!-- Decision context -->
       <section
         v-if="proposal.status === 'approved' || proposal.status === 'completed'"
@@ -269,14 +322,6 @@ onMounted(load)
         <p class="mt-1 text-body-sm text-on-surface-variant">
           Tahap: {{ proposal.submission_stage || '—' }}
         </p>
-        <AppButton
-          variant="tonal"
-          size="sm"
-          class="mt-3"
-          @click="router.push({ name: 'lampiran-form', params: { id: proposal.id } })"
-        >
-          <FileDown class="h-4 w-4" :stroke-width="2" /> Lihat / Cetak Lampiran 2
-        </AppButton>
       </section>
 
       <section

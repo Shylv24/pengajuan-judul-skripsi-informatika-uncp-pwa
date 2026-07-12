@@ -26,6 +26,7 @@ export const useSyncStore = defineStore('sync', () => {
       proposed_title: d.proposed_title,
       problem_statement: d.problem_statement,
       proposed_solution: d.proposed_solution,
+      extra_answers: d.extra_answers ?? {},
       status: d.status,
     }
   }

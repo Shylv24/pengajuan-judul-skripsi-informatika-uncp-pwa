@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import BottomNav from './BottomNav.vue'
 import StudentSidebar from './StudentSidebar.vue'
+import AdminSidebar from '@/features/admin/AdminSidebar.vue'
 import StaffHeaderActions from './StaffHeaderActions.vue'
 import type { UserRole } from '@/lib/supabase/types'
 import type { Proposal } from '@/lib/supabase/types'
@@ -79,9 +80,14 @@ const mainPadding = computed(() => {
 
 const contentWidth = computed(() => {
   if (isStudentShell.value) return 'max-w-3xl lg:max-w-4xl'
-  if (props.nav === 'admin') return 'max-w-3xl lg:max-w-7xl'
+  if (props.nav === 'admin') return 'max-w-3xl lg:max-w-none'
   if (props.nav === 'kaprodi') return 'max-w-3xl lg:max-w-5xl'
   return 'max-w-3xl'
+})
+
+const mainHorizontalPad = computed(() => {
+  if (props.nav === 'admin') return 'px-4 lg:px-6 xl:px-8'
+  return 'px-4'
 })
 
 function goBack() {
@@ -104,6 +110,7 @@ async function logout() {
 <template>
   <div class="flex min-h-dvh overflow-x-hidden bg-background">
     <StudentSidebar v-if="isStudentShell" />
+    <AdminSidebar v-if="nav === 'admin'" />
 
     <div class="flex min-w-0 flex-1 flex-col">
       <header
@@ -151,7 +158,7 @@ async function logout() {
         </div>
       </header>
 
-      <main class="mx-auto w-full flex-1 px-4 py-5" :class="[contentWidth, mainPadding]">
+      <main class="mx-auto w-full flex-1 py-5" :class="[contentWidth, mainPadding, mainHorizontalPad]">
         <slot />
       </main>
 

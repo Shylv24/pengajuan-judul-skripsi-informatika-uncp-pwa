@@ -17,7 +17,9 @@ export interface LampiranData {
   studentName: string
   nim: string
   concentration: string
+  concentrationKey: string | null
   phone: string
+  email: string
   title: string
   theme: string
   location: string
@@ -45,7 +47,9 @@ export function buildLampiranData(input: {
     studentName: student?.full_name || DASH,
     nim: student?.nim || DASH,
     concentration: CONCENTRATION_LABELS[proposal.concentration] ?? DASH,
+    concentrationKey: proposal.concentration ?? null,
     phone: student?.phone || DASH,
+    email: student?.email || student?.google_email || DASH,
     title: proposal.proposed_title || DASH,
     theme: proposal.research_theme || DASH,
     location: proposal.research_location || DASH,

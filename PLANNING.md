@@ -31,7 +31,7 @@ This PWA replaces the paper workflow with a structured digital form aligned to t
 - Student signup/login via **NIM** (synthetic `{nim}@student.uncp.ac.id` for Supabase Auth; no campus email required)
 - Optional **Google OAuth** for students (1 NIM ↔ 1 Gmail); staff (kaprodi/admin) use registered email + password only
 - Manual eligibility verification queue: student requests → admin cross-checks → fills SKS/semester/PDK/registrasi/konsentrasi/angkatan
-- Digital form mirroring official Lampiran 1 fields (excluding §3 Rencana Software — deferred)
+- [x] Digital form mirroring official Lampiran 1 fields (including Rencana Software via dynamic `form_fields` / `extra_answers`)
 - Eligibility gate before submit (SKS, semester, PDK, registration)
 - Admin-configurable submission days (day-of-week)
 - Proposal workflow: draft → submit → Kaprodi review → approve / revise / reject
@@ -44,7 +44,7 @@ This PWA replaces the paper workflow with a structured digital form aligned to t
 
 ### Non-goals (explicit)
 
-- §3 "Rencana Software/Aplikasi" field — discuss after core features are fixed
+- §3 "Rencana Software/Aplikasi" as a hard-coded-only field — now admin-configurable via Formulir tab
 - SIAKAD / campus ERP integration (v1 uses admin-managed profile flags)
 - Native mobile apps (App Store / Play Store)
 - Real-time chat between student and supervisor
@@ -213,10 +213,13 @@ Student fills form → save draft to IndexedDB (always)
 - **Decision:** `profiles` table holds `total_sks`, `current_semester`, `pdk_completed`, `is_registered_current_semester`; admin updates each semester.
 - **Consequences:** Fast to build; manual data entry burden on admin; CSV import as future improvement.
 
-#### ADR-004: Defer §3 Rencana Software field (Status: accepted, 2026-07-08)
-- **Context:** Product owner will define after core features stabilize.
-- **Decision:** Exclude from v1 schema and UI.
-- **Consequences:** Digital form is subset of paper Lampiran 1; document gap in thesis.
+#### ADR-004: Rencana Software via dynamic form fields (Status: accepted, superseded 2026-07-12)
+- **Context:** Official Lampiran 1 includes §3 "Rencana Software/Aplikasi"; campus may add fields later.
+- **Decision:** Store custom answers in `proposals.extra_answers` (jsonb). Field definitions live in `form_fields` (admin-editable labels, min words, required, order). Core columns (`problem_statement`, `proposed_solution`, `proposed_title`, `research_theme`, `research_location`) remain for Kaprodi/Lampiran 2.
+- **Consequences:** Seed includes `software_plan`; admin tab **Formulir** manages fields without schema migrations per new question.
+
+#### ADR-004-old: Defer §3 Rencana Software field (Status: superseded, 2026-07-08)
+- Replaced by dynamic `form_fields` + `extra_answers` (2026-07-12).
 
 #### ADR-005: Title submission only — no supervision quota (Status: accepted, 2026-07-08)
 - **Context:** Research scope limits the system to thesis **title proposal** submission, not full bimbingan management.
@@ -254,14 +257,19 @@ proposals
   id, client_id (UUID, unique, offline idempotency)
   student_id, academic_year_id
   concentration, research_theme, research_location, proposed_title
-  problem_statement       -- min 300 words
-  proposed_solution       -- min 200 words
+  problem_statement       -- min words from form_fields
+  proposed_solution       -- min words from form_fields
+  extra_answers (jsonb)   -- custom fields e.g. software_plan
   status [draft|submitted|under_review|revision_required|approved|rejected|completed]
   submission_stage        -- filled by Kaprodi on approval
   revision_notes, approved_at, approved_by
   supervisor_1_id, supervisor_2_id (nullable FK → supervisors; Kaprodi fills after approval)
-  sync_status [synced|pending|conflict]
   created_at, updated_at, submitted_at
+
+form_fields (admin-configurable Lampiran sections)
+  field_key, label, field_type [short_text|long_text|select|references]
+  storage_kind [proposal_column|extra], proposal_column, min_words, min_count
+  required, sort_order, is_active, is_system, print_on_cover, print_on_attachment
 
 proposal_references
   proposal_id, citation_text, sort_order, file_path (Storage)
@@ -323,7 +331,7 @@ push_subscriptions
 | Debt | Why | Payoff plan |
 |---|---|---|
 | No SIAKAD integration | No API v1 | CSV bulk import |
-| No §3 Rencana Software | Deferred by owner | Add field + migration when spec ready |
+| Dynamic form field versioning | Soft deactivate only | Snapshot answers at submit if campus needs audit of old form versions |
 
 ## Open Questions & Decision Changelog
 
@@ -346,3 +354,4 @@ push_subscriptions
 | 2026-07-09 | PWA install prompt with snooze + iOS guide (ADR-007) | Install UX without blocking auth |
 | 2026-07-09 | Dokumentasi README / AGENTS / PLANNING / DESIGN diperbarui | Reflect current codebase |
 | 2026-07-10 | Phase 5: Web Push (subscribe + SW + role targeting), Lampiran 2 export, toggle notifikasi | Push & polish milestone |
+| 2026-07-12 | Dynamic form_fields + extra_answers; Lampiran 1 print; lock edit after submit | Campus-flexible Lampiran + PDF parity |

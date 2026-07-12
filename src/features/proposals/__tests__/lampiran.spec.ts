@@ -14,6 +14,7 @@ function makeProposal(overrides: Partial<Proposal> = {}): Proposal {
     proposed_title: 'Judul Skripsi',
     problem_statement: '',
     proposed_solution: '',
+    extra_answers: {},
     status: 'approved',
     submission_stage: 'Tahap 1',
     revision_notes: null,

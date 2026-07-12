@@ -15,6 +15,7 @@ export interface LocalDraft {
   proposed_title: string
   problem_statement: string
   proposed_solution: string
+  extra_answers: Record<string, string>
   status: ProposalStatus
   dirty: boolean
   updated_at: string
@@ -26,6 +27,10 @@ class AppDatabase extends Dexie {
   constructor() {
     super('skripsi-proposal-pwa')
     this.version(1).stores({
+      drafts: 'client_id, student_id, dirty, updated_at',
+    })
+    // v2: optional extra_answers on draft objects (no index changes).
+    this.version(2).stores({
       drafts: 'client_id, student_id, dirty, updated_at',
     })
   }

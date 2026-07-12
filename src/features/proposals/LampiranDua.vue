@@ -7,6 +7,7 @@ import { getAcademicYearLabel, getProposal } from '@/lib/supabase/proposals'
 import { getProfile } from '@/lib/supabase/profiles'
 import { listSupervisors } from '@/lib/supabase/supervisors'
 import { formatDate } from '@/lib/format'
+import { CONCENTRATION_LABELS, type Concentration } from '@/lib/supabase/types'
 import { buildLampiranData, isLampiranAvailable, type LampiranData } from './lampiran'
 
 defineOptions({ name: 'LampiranDua' })
@@ -21,6 +22,7 @@ const available = ref(false)
 const notFound = ref(false)
 
 const today = computed(() => formatDate(new Date().toISOString()))
+const concentrationKeys = Object.keys(CONCENTRATION_LABELS) as Concentration[]
 
 async function load() {
   loading.value = true
@@ -53,12 +55,15 @@ function goBack() {
   else router.push({ name: 'home-redirect' })
 }
 
+function mark(active: boolean): string {
+  return active ? '☑' : '☐'
+}
+
 onMounted(load)
 </script>
 
 <template>
   <div class="min-h-dvh bg-surface-container-low">
-    <!-- Action bar (hidden when printing) -->
     <header
       class="no-print sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-outline-variant bg-surface px-4 py-3"
     >
@@ -99,97 +104,77 @@ onMounted(load)
         </p>
       </div>
 
-      <!-- Printable sheet -->
       <article
         v-else-if="data"
         class="lampiran-sheet rounded-2xl border border-outline-variant bg-white p-6 text-on-surface sm:p-10"
       >
-        <div class="mb-6 border-b-2 border-primary pb-4 text-center">
-          <p class="text-label-sm tracking-wide text-on-surface-variant">
-            UNIVERSITAS COKROAMINOTO PALOPO
-          </p>
-          <p class="text-label-sm tracking-wide text-on-surface-variant">
-            PROGRAM STUDI INFORMATIKA
-          </p>
-          <h1 class="mt-3 text-headline-md font-bold text-primary">
-            Formulir Pengajuan Judul Skripsi
-          </h1>
-          <p class="text-caption text-on-surface-variant">Lampiran 2 — Form Judul</p>
+        <header class="mb-6 border-b border-primary pb-3 text-center text-sm leading-snug">
+          <p class="font-semibold tracking-wide">FORM JUDUL</p>
+          <p class="mt-1 font-semibold">PROGRAM STUDI INFORMATIKA</p>
+          <p class="font-semibold">FAKULTAS TEKNIK KOMPUTER</p>
+          <p class="font-semibold">UNIVERSITAS COKROAMINOTO PALOPO</p>
+        </header>
+
+        <p class="mb-1 text-sm">Kepada Yth,</p>
+        <p class="mb-4 text-sm font-semibold">Ketua Program Studi Informatika</p>
+
+        <p class="mb-2 text-sm font-medium">Konsentrasi: RPL/JAR/WEB/SIG/MUL</p>
+        <p class="mb-1 text-xs text-on-surface-variant">Centang salah satu konsentrasi!</p>
+        <div class="mb-5 grid gap-1 text-sm sm:grid-cols-2">
+          <div v-for="(key, i) in concentrationKeys" :key="key">
+            {{ mark(data.concentrationKey === key) }}
+            {{ i + 1 }}. {{ CONCENTRATION_LABELS[key] }}
+          </div>
         </div>
 
-        <section class="mb-6">
-          <h2 class="mb-2 text-body-md font-semibold text-primary">A. Identitas Mahasiswa</h2>
-          <table class="w-full text-body-sm">
-            <tbody>
-              <tr class="align-top">
-                <td class="w-40 py-1 text-on-surface-variant">Nama</td>
-                <td class="py-1 font-medium">: {{ data.studentName }}</td>
-              </tr>
-              <tr class="align-top">
-                <td class="py-1 text-on-surface-variant">NIM</td>
-                <td class="py-1 font-medium">: {{ data.nim }}</td>
-              </tr>
-              <tr class="align-top">
-                <td class="py-1 text-on-surface-variant">Konsentrasi</td>
-                <td class="py-1 font-medium">: {{ data.concentration }}</td>
-              </tr>
-              <tr class="align-top">
-                <td class="py-1 text-on-surface-variant">No. Handphone</td>
-                <td class="py-1 font-medium">: {{ data.phone }}</td>
-              </tr>
-              <tr class="align-top">
-                <td class="py-1 text-on-surface-variant">Tahun Akademik</td>
-                <td class="py-1 font-medium">: {{ data.academicYear }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </section>
+        <p class="mb-3 text-sm">Yang bertanda tangan di bawah ini:</p>
+        <table class="mb-6 w-full text-sm">
+          <tbody>
+            <tr class="align-top">
+              <td class="w-40 py-1.5">Nama</td>
+              <td class="py-1.5">: {{ data.studentName }}</td>
+            </tr>
+            <tr class="align-top">
+              <td class="py-1.5">NIM</td>
+              <td class="py-1.5">: {{ data.nim }}</td>
+            </tr>
+            <tr class="align-top">
+              <td class="py-1.5">No. HP</td>
+              <td class="py-1.5">: {{ data.phone }}</td>
+            </tr>
+            <tr class="align-top">
+              <td class="py-1.5">Alamat E-mail</td>
+              <td class="py-1.5">: {{ data.email }}</td>
+            </tr>
+            <tr class="align-top">
+              <td class="py-1.5">Tema</td>
+              <td class="py-1.5">: {{ data.theme }}</td>
+            </tr>
+            <tr class="align-top">
+              <td class="py-1.5">Tempat Penelitian</td>
+              <td class="py-1.5">: {{ data.location }}</td>
+            </tr>
+            <tr class="align-top">
+              <td class="py-1.5">Judul Penelitian</td>
+              <td class="py-1.5 font-semibold">: {{ data.title }}</td>
+            </tr>
+          </tbody>
+        </table>
 
-        <section class="mb-6">
-          <h2 class="mb-2 text-body-md font-semibold text-primary">B. Usulan Judul</h2>
-          <table class="w-full text-body-sm">
-            <tbody>
-              <tr class="align-top">
-                <td class="w-40 py-1 text-on-surface-variant">Judul Disetujui</td>
-                <td class="py-1 font-semibold">: {{ data.title }}</td>
-              </tr>
-              <tr class="align-top">
-                <td class="py-1 text-on-surface-variant">Tema Penelitian</td>
-                <td class="py-1 font-medium">: {{ data.theme }}</td>
-              </tr>
-              <tr class="align-top">
-                <td class="py-1 text-on-surface-variant">Lokasi Penelitian</td>
-                <td class="py-1 font-medium">: {{ data.location }}</td>
-              </tr>
-              <tr class="align-top">
-                <td class="py-1 text-on-surface-variant">Tahap</td>
-                <td class="py-1 font-medium">: {{ data.stage }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </section>
-
-        <section class="mb-8">
-          <h2 class="mb-2 text-body-md font-semibold text-primary">C. Dosen Pembimbing</h2>
-          <table class="w-full text-body-sm">
-            <tbody>
-              <tr class="align-top">
-                <td class="w-40 py-1 text-on-surface-variant">Pembimbing I</td>
-                <td class="py-1 font-medium">: {{ data.supervisor1 }}</td>
-              </tr>
-              <tr class="align-top">
-                <td class="py-1 text-on-surface-variant">Pembimbing II</td>
-                <td class="py-1 font-medium">: {{ data.supervisor2 }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </section>
-
-        <div class="mt-10 flex justify-end">
-          <div class="text-center text-body-sm">
+        <div class="mt-10 grid grid-cols-1 gap-8 text-center text-sm sm:grid-cols-3">
+          <div>
+            <p class="mb-16">Pembimbing I,</p>
+            <p class="font-semibold underline">{{ data.supervisor1 }}</p>
+          </div>
+          <div>
             <p>Palopo, {{ data.approvedAt ? formatDate(data.approvedAt) : today }}</p>
-            <p class="mb-16 mt-1">Kepala Program Studi Informatika</p>
-            <p class="font-semibold underline">Kaprodi Informatika</p>
+            <p class="mb-16 mt-1">Mahasiswa,</p>
+            <p class="font-semibold underline">{{ data.studentName }}</p>
+            <p>NIM. {{ data.nim }}</p>
+          </div>
+          <div>
+            <p class="mb-16">Pembimbing II,</p>
+            <p class="font-semibold underline">{{ data.supervisor2 }}</p>
           </div>
         </div>
       </article>

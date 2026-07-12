@@ -1,15 +1,25 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onActivated, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import AdminSidebar from './AdminSidebar.vue'
+import { storeToRefs } from 'pinia'
+import SectionWayfinder from '@/components/SectionWayfinder.vue'
 import AdminMobileTabs from './AdminMobileTabs.vue'
 import AdminStatsOverview from './AdminStatsOverview.vue'
 import AdminVerification from './AdminVerification.vue'
 import AdminSchedules from './AdminSchedules.vue'
 import AdminRules from './AdminRules.vue'
+import AdminFormFields from './AdminFormFields.vue'
 import AdminStudents from './AdminStudents.vue'
 import AdminSupervisors from './AdminSupervisors.vue'
-import { parseAdminTab, type AdminTab } from './adminNav'
+import {
+  adjacentAdminTab,
+  getAdminTabItem,
+  parseAdminTab,
+  type AdminTab,
+  ADMIN_NAV_ITEMS,
+} from './adminNav'
+import { useShellChrome } from '@/composables/useShellChrome'
+import { useAdminNavStore } from '@/stores/adminNav'
 import { countPendingVerificationRequests } from '@/lib/supabase/verification'
 import { loadAdminDashboardStats, type AdminDashboardStats } from '@/lib/supabase/adminStats'
 
@@ -17,11 +27,27 @@ defineOptions({ name: 'AdminDashboard' })
 
 const router = useRouter()
 const route = useRoute()
+const chrome = useShellChrome()
+const adminNav = useAdminNavStore()
+const { tab, pendingCount } = storeToRefs(adminNav)
 
-const tab = ref<AdminTab>(parseAdminTab(route.query.tab) ?? 'overview')
-const pendingCount = ref(0)
 const stats = ref<AdminDashboardStats | null>(null)
 const statsLoading = ref(true)
+
+const currentItem = computed(() => getAdminTabItem(tab.value))
+const tabIndex = computed(() => ADMIN_NAV_ITEMS.findIndex((item) => item.id === tab.value) + 1)
+const prevTab = computed(() => adjacentAdminTab(tab.value, -1))
+const nextTab = computed(() => adjacentAdminTab(tab.value, 1))
+const prevLabel = computed(() => (prevTab.value ? getAdminTabItem(prevTab.value).label : null))
+const nextLabel = computed(() => (nextTab.value ? getAdminTabItem(nextTab.value).label : null))
+
+function syncChrome() {
+  chrome.setChrome({
+    title: currentItem.value.label,
+    subtitle: 'Panel Admin · pengaturan sistem pengajuan',
+    showLogout: true,
+  })
+}
 
 async function refreshPendingCount() {
   try {
@@ -54,17 +80,30 @@ function onVerificationUpdated() {
 }
 
 function navigateFromStats(target: AdminTab) {
-  tab.value = target
+  adminNav.setTab(target)
+}
+
+function goPrev() {
+  if (prevTab.value) adminNav.setTab(prevTab.value)
+}
+
+function goNext() {
+  if (nextTab.value) adminNav.setTab(nextTab.value)
 }
 
 onMounted(() => {
-  syncTabToUrl(tab.value)
+  const parsed = parseAdminTab(route.query.tab)
+  if (parsed) adminNav.setTab(parsed)
+  else syncTabToUrl(tab.value)
   void refreshPendingCount()
   void loadStats()
 })
 
+onActivated(syncChrome)
+
 watch(tab, (t) => {
   syncTabToUrl(t)
+  syncChrome()
   if (t === 'verification') void refreshPendingCount()
   if (t === 'overview') void loadStats()
 })
@@ -73,36 +112,44 @@ watch(
   () => route.query.tab,
   (q) => {
     const parsed = parseAdminTab(q)
-    if (parsed && parsed !== tab.value) tab.value = parsed
+    if (parsed && parsed !== tab.value) adminNav.setTab(parsed)
   },
 )
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-col gap-4 lg:-mx-4 lg:flex-row lg:gap-0 xl:-mx-8">
-    <AdminSidebar v-model:tab="tab" :pending-count="pendingCount" />
+  <div class="mx-auto w-full max-w-6xl space-y-4 xl:max-w-7xl">
+    <AdminMobileTabs :pending-count="pendingCount" />
 
-    <div class="min-w-0 flex-1 space-y-4 lg:px-4 xl:px-8">
-      <AdminMobileTabs v-model:tab="tab" :pending-count="pendingCount" />
+    <SectionWayfinder
+      :section="'Panel Admin'"
+      :title="currentItem.label"
+      :index="tabIndex"
+      :total="ADMIN_NAV_ITEMS.length"
+      :prev-label="prevLabel"
+      :next-label="nextLabel"
+      @prev="goPrev"
+      @next="goNext"
+    />
 
-      <Transition name="shell-content-fade" mode="out-in">
-        <AdminStatsOverview
-          v-if="tab === 'overview'"
-          key="overview"
-          :stats="stats"
-          :loading="statsLoading"
-          @navigate="navigateFromStats"
-        />
-        <AdminVerification
-          v-else-if="tab === 'verification'"
-          key="verification"
-          @updated="onVerificationUpdated"
-        />
-        <AdminSchedules v-else-if="tab === 'schedules'" key="schedules" />
-        <AdminRules v-else-if="tab === 'rules'" key="rules" />
-        <AdminStudents v-else-if="tab === 'students'" key="students" />
-        <AdminSupervisors v-else key="supervisors" />
-      </Transition>
-    </div>
+    <Transition name="shell-content-fade" mode="out-in">
+      <AdminStatsOverview
+        v-if="tab === 'overview'"
+        key="overview"
+        :stats="stats"
+        :loading="statsLoading"
+        @navigate="navigateFromStats"
+      />
+      <AdminVerification
+        v-else-if="tab === 'verification'"
+        key="verification"
+        @updated="onVerificationUpdated"
+      />
+      <AdminSchedules v-else-if="tab === 'schedules'" key="schedules" />
+      <AdminRules v-else-if="tab === 'rules'" key="rules" />
+      <AdminFormFields v-else-if="tab === 'form'" key="form" />
+      <AdminStudents v-else-if="tab === 'students'" key="students" />
+      <AdminSupervisors v-else key="supervisors" />
+    </Transition>
   </div>
 </template>

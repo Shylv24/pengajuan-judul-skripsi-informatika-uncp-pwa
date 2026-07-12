@@ -92,7 +92,8 @@ async function main() {
   console.log(`Server public key: ${server.publicKeyChars} chars, ${server.publicKeyBytes} bytes, fingerprint ${server.fingerprint}`)
 
   if (server.fingerprint === fp) {
-    console.log('\nOK: Vercel/.env.local dan Supabase memakai public key yang SAMA.')
+    console.log('\nOK: .env.local dan Supabase memakai public key yang SAMA.')
+    console.log('Catatan: ini TIDAK memeriksa bundle production Vercel — jalankan `bun run verify:production`.')
     console.log('Jika push masih gagal di browser: coba Chrome (bukan Brave), pastikan akses ke Google/FCM tidak diblokir VPN/firewall.')
   } else {
     console.error('\nFAIL: Fingerprint TIDAK cocok!')

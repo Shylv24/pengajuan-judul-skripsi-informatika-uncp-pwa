@@ -132,6 +132,12 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true },
   },
   {
+    path: '/lampiran-1/:id',
+    name: 'lampiran-satu',
+    component: () => import('@/features/proposals/LampiranSatu.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
     component: () => import('@/features/auth/NotFound.vue'),

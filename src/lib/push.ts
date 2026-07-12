@@ -1,3 +1,4 @@
+import { detectPushEnvironment } from '@/lib/pushEnv'
 import { removePushSubscription, savePushSubscription } from '@/lib/supabase/pushSubscriptions'
 import { fetchPushServerConfig } from '@/lib/supabase/pushDiag'
 import { ensureServiceWorkerRegistration } from '@/lib/swRegister'
@@ -78,6 +79,12 @@ async function getRegistration(): Promise<ServiceWorkerRegistration | null> {
   }
 }
 
+/** Fingerprint of the VAPID public key baked into this build (for diagnostics). */
+export async function getBundledVapidFingerprint(): Promise<string | null> {
+  if (!VAPID_PUBLIC_KEY) return null
+  return vapidFingerprint(VAPID_PUBLIC_KEY)
+}
+
 /** Whether this device currently holds an active push subscription. */
 export async function isPushEnabled(): Promise<boolean> {
   const reg = await getRegistration()
@@ -88,7 +95,16 @@ export async function isPushEnabled(): Promise<boolean> {
 async function subscribeWithVapid(
   reg: ServiceWorkerRegistration,
   keyBytes: Uint8Array<ArrayBuffer>,
+  configAligned: boolean,
 ): Promise<PushSubscription> {
+  const env = configAligned ? await detectPushEnvironment() : null
+
+  const formatErr = (e: unknown) =>
+    formatPushSubscribeError(e, {
+      configAligned,
+      browserHints: env?.hints,
+    })
+
   try {
     return await reg.pushManager.subscribe({
       userVisibleOnly: true,
@@ -105,10 +121,10 @@ async function subscribeWithVapid(
           applicationServerKey: keyBytes,
         })
       } catch (retryErr) {
-        throw formatPushSubscribeError(retryErr)
+        throw formatErr(retryErr)
       }
     }
-    throw formatPushSubscribeError(err)
+    throw formatErr(err)
   }
 }
 
@@ -129,7 +145,7 @@ export async function enablePush(userId: string): Promise<void> {
 
   let sub = await reg.pushManager.getSubscription()
   if (!sub) {
-    sub = await subscribeWithVapid(reg, keyBytes)
+    sub = await subscribeWithVapid(reg, keyBytes, true)
   }
 
   const json = sub.toJSON()

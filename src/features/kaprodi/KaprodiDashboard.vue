@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onActivated, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Hourglass, CheckCheck, Inbox, Calendar } from 'lucide-vue-next'
 import NavSlidingHighlight from '@/components/NavSlidingHighlight.vue'
+import SectionWayfinder from '@/components/SectionWayfinder.vue'
 import StatusChip from '@/components/StatusChip.vue'
+import { useShellChrome } from '@/composables/useShellChrome'
 import { listAllProposals, listReviewQueue } from '@/lib/supabase/proposals'
 import { listStudents } from '@/lib/supabase/profiles'
 import { CONCENTRATION_LABELS, type Profile, type Proposal } from '@/lib/supabase/types'
@@ -12,6 +14,7 @@ import { formatDate } from '@/lib/format'
 defineOptions({ name: 'KaprodiDashboard' })
 
 const router = useRouter()
+const chrome = useShellChrome()
 const tab = ref<'queue' | 'all'>('queue')
 const queue = ref<Proposal[]>([])
 const all = ref<Proposal[]>([])
@@ -65,11 +68,35 @@ function open(p: Proposal) {
   router.push({ name: 'kaprodi-review', params: { id: p.id } })
 }
 
+const tabTitle = computed(() => (tab.value === 'queue' ? 'Antrian' : 'Semua pengajuan'))
+const tabIndex = computed(() => (tab.value === 'queue' ? 1 : 2))
+
+function syncChrome() {
+  chrome.setChrome({
+    title: 'Dashboard Kaprodi',
+    subtitle: tab.value === 'queue' ? 'Antrian peninjauan judul' : 'Riwayat semua pengajuan',
+    showLogout: true,
+  })
+}
+
 onMounted(load)
+onActivated(syncChrome)
+watch(tab, syncChrome)
 </script>
 
 <template>
   <div class="space-y-6">
+      <SectionWayfinder
+        section="Kaprodi"
+        :title="tabTitle"
+        :index="tabIndex"
+        :total="2"
+        :prev-label="tab === 'all' ? 'Antrian' : null"
+        :next-label="tab === 'queue' ? 'Semua' : null"
+        @prev="tab = 'queue'"
+        @next="tab = 'all'"
+      />
+
       <section class="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <div
           class="flex h-28 flex-col justify-between rounded-2xl border border-secondary/20 bg-primary p-4 text-on-primary lg:h-auto lg:min-h-[7.5rem]"
