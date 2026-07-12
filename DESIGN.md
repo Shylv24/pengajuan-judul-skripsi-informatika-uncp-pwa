@@ -77,7 +77,7 @@ Palette: [Color Hunt #FFBF00 #FFF78D #467235 #283F24](https://colorhunt.co/palet
 | Breakpoint | Mahasiswa | Staf (Kaprodi/Admin) |
 |------------|-----------|----------------------|
 | `< lg` (< 1024px) | Bottom nav 5-slot (2 + FAB + 2), `pb-[5.75rem]` pada main | Bottom nav 3-tab (Beranda · Notifikasi · Profil) + sliding highlight; Admin: segmented 3×2 di konten |
-| `≥ lg` | Sidebar kiri 240px + konten `max-w-4xl`; CTA penuh di footer sidebar | Admin: sidebar 224px; Kaprodi: `max-w-5xl`; bottom nav disembunyikan; notif/profil di header |
+| `≥ lg` | Sidebar kiri rail ikon (~76px), expand ke 240px saat hover/`focus-within`; konten `max-w-4xl` | Admin: pola sama; Kaprodi: `max-w-5xl`; bottom nav disembunyikan; notif/profil di header |
 
 - Padding horizontal konten: `16px` (`px-4`).
 - Jarak antar section: `20–24px` (`space-y-5` / `space-y-6`).
@@ -167,10 +167,12 @@ Konfigurasi nav terpusat: `src/features/proposals/studentNav.ts` (`STUDENT_NAV_I
 - Item aktif: sliding pill `secondary` + teks putih (`text-on-secondary`), label bold.
 - Tinggi bar: `4.75rem` + `pb-safe`; main `pb-[6.5rem]` saat FAB aktif.
 
-### Desktop (`StudentSidebar.vue`, `lg+`)
+### Desktop (`StudentSidebar.vue` / `AdminSidebar.vue`, `lg+`)
 
-- Sidebar sticky `w-60`, sliding highlight vertikal (`min-h-0 flex-1` pada container nav).
-- **Ajukan Judul Baru**: `AppButton` block di footer; hint disabled di atas tombol.
+- **Fixed** `inset-y-0 left-0` full viewport height (tetap terlihat saat scroll).
+- Layout: spacer `w-[4.75rem]` di `AppShell`; sidebar expand ke `15rem` sebagai overlay + shadow (konten tidak bergeser).
+- Brand row `h-16` sejajar header; footer CTA `mt-auto` menyatu ke bawah (safe-area).
+- Hover / `focus-within`: width + label fade ~380ms.
 
 ### Filter pengajuan (`ProposalListView`)
 

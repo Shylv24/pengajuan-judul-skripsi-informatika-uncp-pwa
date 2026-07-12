@@ -108,11 +108,18 @@ async function logout() {
 </script>
 
 <template>
-  <div class="flex min-h-dvh overflow-x-hidden bg-background">
+  <div class="flex min-h-dvh bg-background">
+    <!-- Reserve collapsed rail width; actual sidebar is fixed so it stays while scrolling -->
+    <div
+      v-if="isStudentShell || nav === 'admin'"
+      class="hidden w-[4.75rem] shrink-0 lg:block"
+      aria-hidden="true"
+    />
+
     <StudentSidebar v-if="isStudentShell" />
     <AdminSidebar v-if="nav === 'admin'" />
 
-    <div class="flex min-w-0 flex-1 flex-col">
+    <div class="flex min-w-0 flex-1 flex-col overflow-x-hidden">
       <header
         class="sticky top-0 z-30 border-b border-secondary/50 bg-surface/95 backdrop-blur-md"
       >

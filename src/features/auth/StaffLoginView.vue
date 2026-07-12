@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Lock, Mail, Shield } from 'lucide-vue-next'
+import { Lock, Mail, Shield, Eye, EyeOff } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
 import AppButton from '@/components/AppButton.vue'
 
@@ -13,6 +13,7 @@ const staffEmail = ref('')
 const password = ref('')
 const error = ref('')
 const loading = ref(false)
+const showPassword = ref(false)
 
 const previousTitle = document.title
 let robotsMeta: HTMLMetaElement | null = null
@@ -99,12 +100,21 @@ async function onSubmit() {
             <input
               id="staff-password"
               v-model="password"
-              type="password"
+              :type="showPassword ? 'text' : 'password'"
               required
               autocomplete="current-password"
-              class="block h-11 w-full rounded-xl border border-outline-variant bg-surface pl-11 pr-3 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary"
+              class="block h-11 w-full rounded-xl border border-outline-variant bg-surface pl-11 pr-11 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary"
               placeholder="••••••••"
             />
+            <button
+              type="button"
+              class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-outline hover:text-primary"
+              :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+              @click="showPassword = !showPassword"
+            >
+              <EyeOff v-if="showPassword" class="h-5 w-5" :stroke-width="1.75" />
+              <Eye v-else class="h-5 w-5" :stroke-width="1.75" />
+            </button>
           </div>
         </div>
 

@@ -10,6 +10,8 @@ import {
   ShieldCheck,
   Smartphone,
   Bell,
+  Eye,
+  EyeOff,
 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import ConfirmModal from '@/components/ConfirmModal.vue'
@@ -140,6 +142,8 @@ async function linkGoogle() {
 const showPwd = ref(false)
 const newPwd = ref('')
 const confirmPwd = ref('')
+const showNewPwd = ref(false)
+const showConfirmPwd = ref(false)
 const pwdBusy = ref(false)
 const pwdError = ref('')
 const pwdDone = ref(false)
@@ -386,21 +390,43 @@ async function install() {
       <div class="space-y-3 text-left">
         <div class="space-y-1">
           <label class="text-label-sm text-primary">Kata Sandi Baru</label>
-          <input
-            v-model="newPwd"
-            type="password"
-            placeholder="Min. 8 karakter"
-            class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 text-body-sm focus:border-secondary focus:ring-2 focus:ring-secondary"
-          />
+          <div class="relative">
+            <input
+              v-model="newPwd"
+              :type="showNewPwd ? 'text' : 'password'"
+              placeholder="Min. 8 karakter"
+              class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 pr-11 text-body-sm focus:border-secondary focus:ring-2 focus:ring-secondary"
+            >
+            <button
+              type="button"
+              class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-outline hover:text-primary"
+              :aria-label="showNewPwd ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+              @click="showNewPwd = !showNewPwd"
+            >
+              <EyeOff v-if="showNewPwd" class="h-5 w-5" :stroke-width="1.75" />
+              <Eye v-else class="h-5 w-5" :stroke-width="1.75" />
+            </button>
+          </div>
         </div>
         <div class="space-y-1">
           <label class="text-label-sm text-primary">Konfirmasi Kata Sandi</label>
-          <input
-            v-model="confirmPwd"
-            type="password"
-            placeholder="Ulangi kata sandi"
-            class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 text-body-sm focus:border-secondary focus:ring-2 focus:ring-secondary"
-          />
+          <div class="relative">
+            <input
+              v-model="confirmPwd"
+              :type="showConfirmPwd ? 'text' : 'password'"
+              placeholder="Ulangi kata sandi"
+              class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 pr-11 text-body-sm focus:border-secondary focus:ring-2 focus:ring-secondary"
+            >
+            <button
+              type="button"
+              class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-outline hover:text-primary"
+              :aria-label="showConfirmPwd ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+              @click="showConfirmPwd = !showConfirmPwd"
+            >
+              <EyeOff v-if="showConfirmPwd" class="h-5 w-5" :stroke-width="1.75" />
+              <Eye v-else class="h-5 w-5" :stroke-width="1.75" />
+            </button>
+          </div>
         </div>
         <p v-if="pwdError" class="text-caption text-error">{{ pwdError }}</p>
         <p v-if="pwdDone" class="text-caption font-medium text-success">Kata sandi diperbarui.</p>

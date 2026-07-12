@@ -5,7 +5,6 @@ import { GraduationCap, PlusCircle } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { useNotificationStore } from '@/stores/notifications'
 import { useStudentNavStore } from '@/stores/studentNav'
-import AppButton from '@/components/AppButton.vue'
 import NavSlidingHighlight from '@/components/NavSlidingHighlight.vue'
 import { resolveStudentNavKey, STUDENT_NAV_ITEMS } from '@/features/proposals/studentNav'
 
@@ -30,32 +29,35 @@ function onFabClick() {
 
 <template>
   <aside
-    class="nav-chrome-stable sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-secondary/25 bg-surface lg:flex"
+    class="desktop-sidebar group/sidebar nav-chrome-stable"
     aria-label="Navigasi mahasiswa"
   >
-    <div class="flex items-center gap-3 border-b border-secondary/20 px-5 py-5">
-      <span
-        class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-container text-on-primary"
-      >
+    <div class="desktop-sidebar__brand">
+      <span class="desktop-sidebar__brand-icon">
         <GraduationCap class="h-5 w-5" :stroke-width="1.75" />
       </span>
-      <div class="min-w-0">
-        <p class="truncate text-body-sm font-semibold text-primary">UNCP Skripsi</p>
-        <p class="truncate text-caption text-on-surface-variant">Portal Mahasiswa</p>
+      <div class="desktop-sidebar__label-block">
+        <p class="truncate whitespace-nowrap text-body-sm font-semibold text-primary">
+          UNCP Skripsi
+        </p>
+        <p class="truncate whitespace-nowrap text-caption text-on-surface-variant">
+          Portal Mahasiswa
+        </p>
       </div>
     </div>
 
     <NavSlidingHighlight
       :active-key="activeKey"
       variant="secondary"
-      class="flex min-h-0 flex-1 flex-col gap-1 p-3"
+      class="desktop-sidebar__nav"
     >
       <RouterLink
         v-for="item in STUDENT_NAV_ITEMS"
         :key="item.routeName"
         :data-nav-key="item.routeName"
         :to="{ name: item.routeName }"
-        class="relative z-10 flex items-center gap-3 rounded-xl px-3 py-2.5 text-body-sm transition-colors duration-150"
+        :title="item.label"
+        class="desktop-sidebar__item"
         :class="
           isActive(item.routeName)
             ? 'font-semibold text-on-secondary'
@@ -75,23 +77,34 @@ function onFabClick() {
             {{ unreadCount > 9 ? '9+' : unreadCount }}
           </span>
         </span>
-        <span class="min-w-0 truncate">{{ item.label }}</span>
+        <span class="desktop-sidebar__item-label">{{ item.label }}</span>
       </RouterLink>
     </NavSlidingHighlight>
 
-    <div v-if="showFab" class="border-t border-secondary/20 p-4">
-      <p v-if="fab.disabled && fab.hint" class="mb-2 text-caption text-on-surface-variant">
-        {{ fab.hint }}
-      </p>
-      <AppButton
-        size="lg"
-        block
-        :variant="fab.disabled ? 'ghost' : 'primary'"
-        @click="onFabClick"
-      >
-        <PlusCircle class="h-5 w-5" :stroke-width="2" />
-        Ajukan Judul Baru
-      </AppButton>
+    <div class="desktop-sidebar__footer" :class="showFab ? '' : 'desktop-sidebar__footer--empty'">
+      <template v-if="showFab">
+        <p
+          v-if="fab.disabled && fab.hint"
+          class="desktop-sidebar__hint"
+        >
+          {{ fab.hint }}
+        </p>
+        <button
+          type="button"
+          class="desktop-sidebar__cta"
+          :class="
+            fab.disabled
+              ? 'border border-secondary text-secondary'
+              : 'bg-primary text-on-primary shadow-sm'
+          "
+          :title="fab.disabled ? fab.hint || 'Ajukan Judul Baru' : 'Ajukan Judul Baru'"
+          :disabled="fab.disabled"
+          @click="onFabClick"
+        >
+          <PlusCircle class="h-5 w-5 shrink-0" :stroke-width="2" />
+          <span class="desktop-sidebar__item-label">Ajukan Judul Baru</span>
+        </button>
+      </template>
     </div>
   </aside>
 </template>
