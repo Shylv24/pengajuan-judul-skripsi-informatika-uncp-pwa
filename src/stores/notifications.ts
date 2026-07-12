@@ -1,5 +1,11 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import {
+  listMyAnnouncementReadIds,
+  listMyAnnouncements,
+  markAnnouncementRead,
+  markAnnouncementsRead,
+} from '@/lib/supabase/announcements'
 import { listMyProposals, listReviewQueue } from '@/lib/supabase/proposals'
 import { STATUS_LABELS, type Proposal, type UserRole } from '@/lib/supabase/types'
 
@@ -14,6 +20,8 @@ export interface NotificationItem {
   read: boolean
   routeName?: string
   routeParams?: Record<string, string>
+  /** When set, mark-read also writes announcement_reads. */
+  announcementId?: string
 }
 
 const READ_KEY = 'uncp-notif-read'
@@ -84,16 +92,21 @@ export const useNotificationStore = defineStore('notifications', () => {
   const items = ref<NotificationItem[]>([])
   const loading = ref(false)
   const readIds = ref<Set<string>>(loadReadIds())
+  const currentUserId = ref<string | null>(null)
 
   const unreadCount = computed(() => items.value.filter((n) => !n.read).length)
 
-  function applyReadState(list: NotificationItem[]): NotificationItem[] {
+  function applyLocalReadState(list: NotificationItem[]): NotificationItem[] {
     return list
-      .map((n) => ({ ...n, read: readIds.value.has(n.id) }))
+      .map((n) => ({
+        ...n,
+        read: n.read || readIds.value.has(n.id),
+      }))
       .sort((a, b) => (a.time < b.time ? 1 : -1))
   }
 
   async function refresh(role: UserRole | null, userId: string | null) {
+    currentUserId.value = userId
     if (!role || !userId) {
       items.value = []
       return
@@ -102,10 +115,28 @@ export const useNotificationStore = defineStore('notifications', () => {
     try {
       let built: NotificationItem[] = []
       if (role === 'student') {
-        const proposals = await listMyProposals(userId)
-        built = proposals
+        const [proposals, announcements, announcementReads] = await Promise.all([
+          listMyProposals(userId),
+          listMyAnnouncements().catch(() => []),
+          listMyAnnouncementReadIds().catch(() => new Set<string>()),
+        ])
+
+        const fromProposals = proposals
           .map(studentNotification)
           .filter((n): n is NotificationItem => n !== null)
+
+        const fromAnnouncements: NotificationItem[] = announcements.map((a) => ({
+          id: `ann-${a.id}`,
+          kind: 'info' as const,
+          title: a.title,
+          body: a.body,
+          time: a.sent_at ?? a.created_at,
+          read: announcementReads.has(a.id),
+          routeName: 'notifications',
+          announcementId: a.id,
+        }))
+
+        built = [...fromProposals, ...fromAnnouncements]
       } else {
         const queue = await listReviewQueue()
         built = queue.map((p) => ({
@@ -119,9 +150,8 @@ export const useNotificationStore = defineStore('notifications', () => {
           routeParams: { id: p.id },
         }))
       }
-      items.value = applyReadState(built)
+      items.value = applyLocalReadState(built)
     } catch (err) {
-      // Offline or RLS error — keep whatever we already have.
       console.warn('Notification refresh failed:', err)
     } finally {
       loading.value = false
@@ -129,16 +159,28 @@ export const useNotificationStore = defineStore('notifications', () => {
   }
 
   function markAllRead() {
-    for (const n of items.value) readIds.value.add(n.id)
+    const announcementIds: string[] = []
+    for (const n of items.value) {
+      readIds.value.add(n.id)
+      if (n.announcementId) announcementIds.push(n.announcementId)
+    }
     persistReadIds(readIds.value)
     items.value = items.value.map((n) => ({ ...n, read: true }))
+    if (currentUserId.value && announcementIds.length) {
+      void markAnnouncementsRead(announcementIds, currentUserId.value)
+    }
   }
 
   function markRead(id: string) {
     readIds.value.add(id)
     persistReadIds(readIds.value)
     const target = items.value.find((n) => n.id === id)
-    if (target) target.read = true
+    if (target) {
+      target.read = true
+      if (target.announcementId && currentUserId.value) {
+        void markAnnouncementRead(target.announcementId, currentUserId.value)
+      }
+    }
   }
 
   return { items, loading, unreadCount, refresh, markAllRead, markRead }

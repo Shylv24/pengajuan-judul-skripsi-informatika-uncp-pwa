@@ -42,9 +42,31 @@ Di **Project → Settings → Environment Variables**, tambahkan untuk **Product
 ```bash
 supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:admin@uncp.ac.id
 supabase functions deploy push-notify
+supabase functions deploy notification-dispatch
 ```
 
 Tanpa VAPID, toggle **Notifikasi Push** disembunyikan dan status pengajuan tetap tampil di Notifikasi in-app.
+
+### Pengumuman & notifikasi otomatis
+
+1. Jalankan migrasi `0009_announcements.sql` di SQL Editor (jika `db push` belum aman).
+2. Deploy `notification-dispatch` (lihat di atas).
+3. Set secret cron (opsional tapi disarankan untuk jadwal server):
+
+```bash
+supabase secrets set NOTIFICATION_CRON_SECRET=…  # string acak panjang
+```
+
+4. Jadwalkan pemanggilan berkala (tiap 15–60 menit), misalnya lewat [Supabase Cron](https://supabase.com/docs/guides/functions/schedule-functions) atau cron eksternal:
+
+```bash
+curl -X POST "$SUPABASE_URL/functions/v1/notification-dispatch" \
+  -H "Content-Type: application/json" \
+  -H "x-cron-secret: $NOTIFICATION_CRON_SECRET" \
+  -d '{"mode":"cron"}'
+```
+
+Admin juga bisa **Kirim sekarang** / **Jalankan sekarang** dari `/admin?tab=notifications` tanpa menunggu cron. Pengumuman terjadwal diproses saat cron (atau tombol jalankan) berjalan.
 
 ## 3. Supabase Auth (wajib)
 

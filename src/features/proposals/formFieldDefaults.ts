@@ -67,7 +67,7 @@ export const FALLBACK_FORM_FIELDS: FormField[] = [
     field_key: 'research_theme',
     label: 'Tema Pokok Penelitian',
     help_text: 'Berdasarkan edaran tema skripsi prodi.',
-    field_type: 'short_text',
+    field_type: 'theme_select',
     storage_kind: 'proposal_column',
     proposal_column: 'research_theme',
     min_words: null,

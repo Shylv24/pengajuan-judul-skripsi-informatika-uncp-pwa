@@ -33,11 +33,13 @@ VITE_STAFF_LOGIN_PATH=portal-staf
 VITE_VAPID_PUBLIC_KEY=
 ```
 
-**Web Push (Phase 5):** client subscribes via `src/lib/push.ts` → row in `push_subscriptions`; `push-notify` Edge Function dispatches by `user_id` or `role`. SW display/click handlers live in `public/push-sw.js` (imported into the generated SW via `workbox.importScripts`). Edge Function secrets:
+**Web Push (Phase 5):** client subscribes via `src/lib/push.ts` → row in `push_subscriptions`; `push-notify` Edge Function dispatches by `user_id` or `role` (role=`student`/`admin` = admin JWT only). `notification-dispatch` handles admin announcements + scheduled automation rules (`announcements`, `notification_rules`). SW display/click handlers live in `public/push-sw.js` (imported into the generated SW via `workbox.importScripts`). Edge Function secrets:
 
 ```bash
 supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:admin@uncp.ac.id
+supabase secrets set NOTIFICATION_CRON_SECRET=…   # optional, for cron header
 supabase functions deploy push-notify
+supabase functions deploy notification-dispatch
 ```
 
 Supabase local (when initialized):
@@ -70,7 +72,7 @@ src/
 
 supabase/
 ├── migrations/        # SQL schema + RLS policies
-└── functions/         # Edge Functions (push-notify)
+└── functions/         # Edge Functions (push-notify, notification-dispatch)
 ```
 
 **Data flow:** View → Pinia/composable → `lib/supabase` service → Supabase (RLS enforced). Offline drafts → Dexie → sync queue → replay on `online`.

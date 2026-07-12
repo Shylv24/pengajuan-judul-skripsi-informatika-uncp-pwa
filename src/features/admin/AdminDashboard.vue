@@ -9,6 +9,7 @@ import AdminVerification from './AdminVerification.vue'
 import AdminSchedules from './AdminSchedules.vue'
 import AdminRules from './AdminRules.vue'
 import AdminFormFields from './AdminFormFields.vue'
+import AdminNotifications from './AdminNotifications.vue'
 import AdminStudents from './AdminStudents.vue'
 import AdminSupervisors from './AdminSupervisors.vue'
 import {
@@ -148,6 +149,7 @@ watch(
       <AdminSchedules v-else-if="tab === 'schedules'" key="schedules" />
       <AdminRules v-else-if="tab === 'rules'" key="rules" />
       <AdminFormFields v-else-if="tab === 'form'" key="form" />
+      <AdminNotifications v-else-if="tab === 'notifications'" key="notifications" />
       <AdminStudents v-else-if="tab === 'students'" key="students" />
       <AdminSupervisors v-else key="supervisors" />
     </Transition>

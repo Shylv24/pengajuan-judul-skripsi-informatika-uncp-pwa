@@ -1,13 +1,15 @@
 // Supabase Edge Function (Deno) — Web Push dispatcher.
-// Invoked server-side when a proposal status changes. Sends a Web Push
-// notification to every subscription registered for the target user.
+// Invoked when a proposal status changes or staff notify a user.
 //
-// Required secrets (set via `supabase secrets set`):
+// Required secrets:
 //   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:...)
-//   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (provided automatically)
+//   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY
 //
 // Request body: { user_id?: string, role?: 'kaprodi'|'admin'|'student', title: string, body: string, url?: string }
-//   Provide either `user_id` (single recipient) or `role` (all users of that role).
+// Auth: Bearer JWT required.
+//   - role=student broadcast: admin only
+//   - role=admin broadcast: admin only
+//   - role=kaprodi / user_id: any authenticated user (existing submit/review flows)
 
 import webpush from 'npm:web-push@3.6.7'
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -25,6 +27,25 @@ webpush.setVapidDetails(
 
 Deno.serve(async (req) => {
   try {
+    const authHeader = req.headers.get('Authorization')
+    if (!authHeader?.startsWith('Bearer ')) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+
+    const anon = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+      global: { headers: { Authorization: authHeader } },
+    })
+    const { data: userData, error: userErr } = await anon.auth.getUser()
+    if (userErr || !userData.user) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+
     const { user_id, role, title, body, url } = await req.json()
     if ((!user_id && !role) || !title) {
       return new Response(JSON.stringify({ error: 'title and (user_id or role) required' }), {
@@ -33,7 +54,20 @@ Deno.serve(async (req) => {
       })
     }
 
-    // Resolve the set of recipient user ids.
+    if (role === 'student' || role === 'admin') {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', userData.user.id)
+        .maybeSingle()
+      if (profile?.role !== 'admin') {
+        return new Response(JSON.stringify({ error: 'Admin only for this broadcast' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
+    }
+
     let userIds: string[] = []
     if (user_id) {
       userIds = [user_id]
@@ -73,7 +107,6 @@ Deno.serve(async (req) => {
       ),
     )
 
-    // Clean up expired subscriptions (410 Gone).
     await Promise.all(
       results.map(async (r, i) => {
         if (

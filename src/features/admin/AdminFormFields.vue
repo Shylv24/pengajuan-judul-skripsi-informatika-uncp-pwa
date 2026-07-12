@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
-import { ArrowDown, ArrowUp, Plus } from 'lucide-vue-next'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { GripVertical, Plus, Trash2 } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
 import AppToggle from '@/components/AppToggle.vue'
+import AdminResearchThemes from './AdminResearchThemes.vue'
 import { formatSupabaseError } from '@/lib/supabase/errors'
 import {
   createCustomFormField,
@@ -12,27 +13,43 @@ import {
 } from '@/lib/supabase/formFields'
 import type { FormField, FormFieldType } from '@/lib/supabase/types'
 
+type Panel = 'questions' | 'themes'
+
+const panel = ref<Panel>('questions')
 const fields = ref<FormField[]>([])
 const loading = ref(true)
 const savingId = ref<string | null>(null)
 const message = ref('')
 const error = ref('')
+const dragFrom = ref<number | null>(null)
+const dragOver = ref<number | null>(null)
+const expandedId = ref<string | null>(null)
 
 const showAdd = ref(false)
 const draft = reactive({
-  field_key: '',
   label: '',
   help_text: '',
-  field_type: 'long_text' as Exclude<FormFieldType, 'references'>,
+  field_type: 'long_text' as Exclude<FormFieldType, 'references' | 'theme_select'>,
   min_words: null as number | null,
   required: true,
 })
+
+const TYPE_LABELS: Record<FormFieldType, string> = {
+  short_text: 'Jawaban singkat',
+  long_text: 'Paragraf',
+  select: 'Pilihan',
+  references: 'Referensi',
+  theme_select: 'Tema edaran (dropdown)',
+}
+
+const activeCount = computed(() => fields.value.filter((f) => f.is_active).length)
 
 async function load() {
   loading.value = true
   error.value = ''
   try {
     fields.value = await listFormFields(true)
+    if (!expandedId.value && fields.value[0]) expandedId.value = fields.value[0].id
   } catch (e) {
     error.value = formatSupabaseError(e)
   } finally {
@@ -57,7 +74,7 @@ async function saveField(field: FormField) {
     })
     const idx = fields.value.findIndex((f) => f.id === field.id)
     if (idx >= 0) fields.value[idx] = updated
-    message.value = 'Field tersimpan.'
+    message.value = 'Pertanyaan tersimpan.'
   } catch (e) {
     error.value = formatSupabaseError(e)
   } finally {
@@ -65,15 +82,10 @@ async function saveField(field: FormField) {
   }
 }
 
-async function move(index: number, direction: -1 | 1) {
-  const next = index + direction
-  if (next < 0 || next >= fields.value.length) return
-  const copy = [...fields.value]
-  const [item] = copy.splice(index, 1)
-  copy.splice(next, 0, item)
-  fields.value = copy
+async function persistOrder(next: FormField[]) {
+  fields.value = next
   try {
-    await reorderFormFields(copy.map((f) => f.id))
+    await reorderFormFields(next.map((f) => f.id))
     message.value = 'Urutan diperbarui.'
   } catch (e) {
     error.value = formatSupabaseError(e)
@@ -81,18 +93,42 @@ async function move(index: number, direction: -1 | 1) {
   }
 }
 
+function onDragStart(index: number, e: DragEvent) {
+  dragFrom.value = index
+  e.dataTransfer?.setData('text/plain', String(index))
+  if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
+}
+
+function onDragOver(index: number, e: DragEvent) {
+  e.preventDefault()
+  dragOver.value = index
+}
+
+function onDrop(index: number, e: DragEvent) {
+  e.preventDefault()
+  const from = dragFrom.value
+  dragFrom.value = null
+  dragOver.value = null
+  if (from === null || from === index) return
+  const copy = [...fields.value]
+  const [item] = copy.splice(from, 1)
+  copy.splice(index, 0, item)
+  void persistOrder(copy)
+}
+
+function onDragEnd() {
+  dragFrom.value = null
+  dragOver.value = null
+}
+
 async function addCustom() {
   error.value = ''
   message.value = ''
-  const key = draft.field_key.trim().toLowerCase().replace(/\s+/g, '_')
-  if (!/^[a-z][a-z0-9_]{1,40}$/.test(key)) {
-    error.value = 'Kunci field harus diawali huruf, hanya a-z, 0-9, underscore.'
-    return
-  }
   if (!draft.label.trim()) {
-    error.value = 'Label wajib diisi.'
+    error.value = 'Judul pertanyaan wajib diisi.'
     return
   }
+  const key = `custom_${Date.now().toString(36)}`
   try {
     await createCustomFormField({
       field_key: key,
@@ -104,17 +140,26 @@ async function addCustom() {
       sort_order: (fields.value.length + 1) * 10,
     })
     showAdd.value = false
-    draft.field_key = ''
     draft.label = ''
     draft.help_text = ''
     draft.field_type = 'long_text'
     draft.min_words = null
     draft.required = true
-    message.value = 'Field baru ditambahkan.'
+    message.value = 'Pertanyaan ditambahkan.'
     await load()
   } catch (e) {
     error.value = formatSupabaseError(e)
   }
+}
+
+async function deactivate(field: FormField) {
+  if (field.is_system) {
+    field.is_active = false
+    await saveField(field)
+    return
+  }
+  field.is_active = false
+  await saveField(field)
 }
 
 onMounted(load)
@@ -122,16 +167,46 @@ onMounted(load)
 
 <template>
   <div class="space-y-4">
-    <header class="flex flex-wrap items-start justify-between gap-3">
+    <header class="space-y-3">
       <div>
-        <h2 class="text-headline-md text-primary">Formulir pengajuan</h2>
+        <h2 class="text-headline-md text-primary">Penyusun formulir</h2>
         <p class="mt-1 text-body-sm text-on-surface-variant">
-          Atur field Lampiran, syarat (min kata / wajib), dan urutan tampil untuk mahasiswa.
+          Susun pertanyaan seperti Google Form — seret kartu untuk mengubah urutan. Kelola juga tema
+          edaran skripsi per konsentrasi.
         </p>
       </div>
-      <AppButton size="sm" @click="showAdd = !showAdd">
-        <Plus class="h-4 w-4" :stroke-width="2" /> Tambah field
-      </AppButton>
+
+      <div
+        class="inline-flex rounded-xl border border-outline-variant bg-surface-container-low p-1"
+        role="tablist"
+      >
+        <button
+          type="button"
+          role="tab"
+          class="rounded-lg px-4 py-2 text-label-sm transition-colors"
+          :class="
+            panel === 'questions'
+              ? 'bg-surface font-semibold text-primary shadow-sm'
+              : 'text-on-surface-variant hover:text-on-surface'
+          "
+          @click="panel = 'questions'"
+        >
+          Pertanyaan ({{ activeCount }})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="rounded-lg px-4 py-2 text-label-sm transition-colors"
+          :class="
+            panel === 'themes'
+              ? 'bg-surface font-semibold text-primary shadow-sm'
+              : 'text-on-surface-variant hover:text-on-surface'
+          "
+          @click="panel = 'themes'"
+        >
+          Tema penelitian
+        </button>
+      </div>
     </header>
 
     <p
@@ -149,183 +224,186 @@ onMounted(load)
       {{ error }}
     </p>
 
-    <section
-      v-if="showAdd"
-      class="space-y-3 rounded-2xl border border-secondary/30 bg-surface p-4"
-    >
-      <h3 class="text-body-md font-semibold text-primary">Field kustom baru</h3>
-      <div class="grid gap-3 sm:grid-cols-2">
-        <div class="space-y-1">
-          <label class="text-label-sm text-primary">Kunci (sistem)</label>
-          <input
-            v-model="draft.field_key"
-            type="text"
-            placeholder="contoh: methodology_notes"
-            class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 text-body-sm"
-          />
-        </div>
-        <div class="space-y-1">
-          <label class="text-label-sm text-primary">Label</label>
-          <input
-            v-model="draft.label"
-            type="text"
-            placeholder="Judul yang dilihat mahasiswa"
-            class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 text-body-sm"
-          />
-        </div>
-        <div class="space-y-1">
-          <label class="text-label-sm text-primary">Tipe</label>
-          <select
-            v-model="draft.field_type"
-            class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 text-body-sm"
-          >
-            <option value="long_text">Teks panjang</option>
-            <option value="short_text">Teks singkat</option>
-          </select>
-        </div>
-        <div v-if="draft.field_type === 'long_text'" class="space-y-1">
-          <label class="text-label-sm text-primary">Min. kata</label>
-          <input
-            v-model.number="draft.min_words"
-            type="number"
-            min="0"
-            class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 text-body-sm"
-          />
-        </div>
+    <AdminResearchThemes v-if="panel === 'themes'" />
+
+    <template v-else>
+      <div class="flex justify-end">
+        <AppButton size="sm" @click="showAdd = !showAdd">
+          <Plus class="h-4 w-4" :stroke-width="2" /> Tambah pertanyaan
+        </AppButton>
       </div>
-      <div class="space-y-1">
-        <label class="text-label-sm text-primary">Petunjuk</label>
+
+      <section
+        v-if="showAdd"
+        class="space-y-3 rounded-2xl border-2 border-secondary/40 bg-surface p-4 shadow-sm"
+      >
+        <p class="text-body-md font-semibold text-primary">Pertanyaan baru</p>
+        <input
+          v-model="draft.label"
+          type="text"
+          placeholder="Judul pertanyaan"
+          class="h-12 w-full border-0 border-b border-outline-variant bg-transparent px-1 text-body-md focus:border-secondary focus:ring-0"
+        />
         <input
           v-model="draft.help_text"
           type="text"
-          class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 text-body-sm"
+          placeholder="Deskripsi (opsional)"
+          class="h-10 w-full border-0 border-b border-outline-variant/60 bg-transparent px-1 text-body-sm text-on-surface-variant focus:border-secondary focus:ring-0"
+        />
+        <div class="grid gap-3 sm:grid-cols-2">
+          <select
+            v-model="draft.field_type"
+            class="h-11 rounded-xl border border-secondary bg-surface px-3 text-body-sm"
+          >
+            <option value="long_text">Paragraf</option>
+            <option value="short_text">Jawaban singkat</option>
+          </select>
+          <input
+            v-if="draft.field_type === 'long_text'"
+            v-model.number="draft.min_words"
+            type="number"
+            min="0"
+            placeholder="Min. kata"
+            class="h-11 rounded-xl border border-secondary bg-surface px-3 text-body-sm"
+          />
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-body-sm">Wajib</span>
+          <AppToggle :model-value="draft.required" @update:model-value="draft.required = $event" />
+        </div>
+        <div class="flex gap-2">
+          <AppButton variant="ghost" block @click="showAdd = false">Batal</AppButton>
+          <AppButton block @click="addCustom">Tambahkan</AppButton>
+        </div>
+      </section>
+
+      <div v-if="loading" class="space-y-3">
+        <div
+          v-for="i in 4"
+          :key="i"
+          class="h-24 animate-pulse rounded-2xl border border-secondary/20 bg-surface"
         />
       </div>
-      <div class="flex items-center justify-between gap-3">
-        <label class="text-body-sm text-on-surface">Wajib diisi</label>
-        <AppToggle :model-value="draft.required" @update:model-value="draft.required = $event" />
-      </div>
-      <div class="flex gap-2">
-        <AppButton variant="ghost" block @click="showAdd = false">Batal</AppButton>
-        <AppButton block @click="addCustom">Simpan field</AppButton>
-      </div>
-    </section>
 
-    <div v-if="loading" class="space-y-2">
-      <div
-        v-for="i in 4"
-        :key="i"
-        class="h-28 animate-pulse rounded-xl border border-secondary/20 bg-surface"
-      />
-    </div>
-
-    <ul v-else class="space-y-3">
-      <li
-        v-for="(field, index) in fields"
-        :key="field.id"
-        class="rounded-2xl border border-secondary/25 bg-surface p-4"
-      >
-        <div class="mb-3 flex items-start justify-between gap-2">
-          <div class="min-w-0">
-            <p class="text-body-md font-semibold text-primary">{{ field.label }}</p>
-            <p class="text-caption text-on-surface-variant">
-              {{ field.field_key }} · {{ field.field_type }}
-              <span v-if="field.is_system"> · sistem</span>
-            </p>
-          </div>
-          <div class="flex shrink-0 gap-1">
+      <ul v-else class="space-y-3">
+        <li
+          v-for="(field, index) in fields"
+          :key="field.id"
+          draggable="true"
+          class="rounded-2xl border bg-surface shadow-sm transition-all"
+          :class="[
+            dragOver === index ? 'border-secondary ring-2 ring-secondary/30' : 'border-secondary/25',
+            dragFrom === index ? 'opacity-60' : '',
+            !field.is_active ? 'opacity-55' : '',
+            expandedId === field.id ? 'border-l-4 border-l-primary' : '',
+          ]"
+          @dragstart="onDragStart(index, $event)"
+          @dragover="onDragOver(index, $event)"
+          @drop="onDrop(index, $event)"
+          @dragend="onDragEnd"
+        >
+          <div class="flex items-start gap-2 p-3 sm:p-4">
             <button
               type="button"
-              class="flex h-9 w-9 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-low"
-              :disabled="index === 0"
-              aria-label="Naikkan urutan"
-              @click="move(index, -1)"
+              class="mt-1 cursor-grab touch-none rounded-lg p-1.5 text-on-surface-variant hover:bg-surface-container-low active:cursor-grabbing"
+              aria-label="Seret untuk mengubah urutan"
+              @click.stop
             >
-              <ArrowUp class="h-4 w-4" :stroke-width="2" />
+              <GripVertical class="h-5 w-5" :stroke-width="2" />
             </button>
-            <button
-              type="button"
-              class="flex h-9 w-9 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-low"
-              :disabled="index === fields.length - 1"
-              aria-label="Turunkan urutan"
-              @click="move(index, 1)"
-            >
-              <ArrowDown class="h-4 w-4" :stroke-width="2" />
-            </button>
-          </div>
-        </div>
 
-        <div class="grid gap-3 sm:grid-cols-2">
-          <div class="space-y-1 sm:col-span-2">
-            <label class="text-label-sm text-primary">Label</label>
-            <input
-              v-model="field.label"
-              type="text"
-              class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 text-body-sm"
-            />
-          </div>
-          <div class="space-y-1 sm:col-span-2">
-            <label class="text-label-sm text-primary">Petunjuk</label>
-            <input
-              v-model="field.help_text"
-              type="text"
-              class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 text-body-sm"
-            />
-          </div>
-          <div v-if="field.field_type === 'long_text'" class="space-y-1">
-            <label class="text-label-sm text-primary">Min. kata</label>
-            <input
-              v-model.number="field.min_words"
-              type="number"
-              min="0"
-              class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 text-body-sm"
-            />
-          </div>
-          <div v-if="field.field_type === 'references'" class="space-y-1">
-            <label class="text-label-sm text-primary">Min. jumlah</label>
-            <input
-              v-model.number="field.min_count"
-              type="number"
-              min="0"
-              class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 text-body-sm"
-            />
-          </div>
-        </div>
+            <div class="min-w-0 flex-1 space-y-2">
+              <button
+                type="button"
+                class="w-full text-left"
+                @click="expandedId = expandedId === field.id ? null : field.id"
+              >
+                <p class="text-body-md font-semibold text-primary">
+                  {{ field.label }}
+                  <span v-if="field.required" class="text-error">*</span>
+                </p>
+                <p class="text-caption text-on-surface-variant">
+                  {{ TYPE_LABELS[field.field_type] }}
+                  <span v-if="!field.is_active"> · nonaktif</span>
+                </p>
+              </button>
 
-        <div class="mt-3 flex flex-wrap items-center gap-4">
-          <div class="flex items-center gap-2">
-            <span class="text-body-sm text-on-surface">Wajib</span>
-            <AppToggle
-              :model-value="field.required"
-              @update:model-value="field.required = $event"
-            />
+              <div
+                v-if="expandedId === field.id"
+                class="space-y-3 border-t border-outline-variant/50 pt-3"
+              >
+                <div class="space-y-1">
+                  <label class="text-label-sm text-on-surface-variant">Judul pertanyaan</label>
+                  <input
+                    v-model="field.label"
+                    type="text"
+                    class="h-11 w-full border-0 border-b border-outline-variant bg-transparent px-0 text-body-md focus:border-secondary focus:ring-0"
+                  />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-label-sm text-on-surface-variant">Deskripsi</label>
+                  <input
+                    v-model="field.help_text"
+                    type="text"
+                    class="h-10 w-full border-0 border-b border-outline-variant/70 bg-transparent px-0 text-body-sm focus:border-secondary focus:ring-0"
+                  />
+                </div>
+                <div v-if="field.field_type === 'long_text'" class="space-y-1">
+                  <label class="text-label-sm text-on-surface-variant">Minimal kata</label>
+                  <input
+                    v-model.number="field.min_words"
+                    type="number"
+                    min="0"
+                    class="h-10 w-32 rounded-lg border border-secondary bg-surface px-3 text-body-sm"
+                  />
+                </div>
+                <div v-if="field.field_type === 'references'" class="space-y-1">
+                  <label class="text-label-sm text-on-surface-variant">Minimal jumlah</label>
+                  <input
+                    v-model.number="field.min_count"
+                    type="number"
+                    min="0"
+                    class="h-10 w-32 rounded-lg border border-secondary bg-surface px-3 text-body-sm"
+                  />
+                </div>
+                <div class="flex flex-wrap items-center gap-4">
+                  <div class="flex items-center gap-2">
+                    <span class="text-body-sm">Wajib</span>
+                    <AppToggle
+                      :model-value="field.required"
+                      @update:model-value="field.required = $event"
+                    />
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-body-sm">Aktif</span>
+                    <AppToggle
+                      :model-value="field.is_active"
+                      @update:model-value="field.is_active = $event"
+                    />
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <AppButton size="sm" :loading="savingId === field.id" @click="saveField(field)">
+                    Simpan
+                  </AppButton>
+                  <AppButton
+                    v-if="field.is_active"
+                    size="sm"
+                    variant="ghost"
+                    @click="deactivate(field)"
+                  >
+                    <Trash2 class="h-4 w-4" :stroke-width="2" /> Nonaktifkan
+                  </AppButton>
+                </div>
+                <p v-if="field.field_type === 'theme_select'" class="text-caption text-on-surface-variant">
+                  Opsi dropdown diambil dari tab <strong>Tema penelitian</strong> menurut konsentrasi
+                  mahasiswa dan tahun akademik berjalan.
+                </p>
+              </div>
+            </div>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="text-body-sm text-on-surface">Aktif</span>
-            <AppToggle
-              :model-value="field.is_active"
-              @update:model-value="field.is_active = $event"
-            />
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="text-body-sm text-on-surface">Cetak lampiran</span>
-            <AppToggle
-              :model-value="field.print_on_attachment"
-              @update:model-value="field.print_on_attachment = $event"
-            />
-          </div>
-        </div>
-
-        <div class="mt-3">
-          <AppButton
-            size="sm"
-            :loading="savingId === field.id"
-            @click="saveField(field)"
-          >
-            Simpan perubahan
-          </AppButton>
-        </div>
-      </li>
-    </ul>
+        </li>
+      </ul>
+    </template>
   </div>
 </template>

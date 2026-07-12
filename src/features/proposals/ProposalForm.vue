@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Save, Send, ChevronDown, Info } from 'lucide-vue-next'
 import AppShell from '@/components/AppShell.vue'
@@ -24,6 +24,7 @@ import {
   upsertProposal,
 } from '@/lib/supabase/proposals'
 import { listActiveFormFields } from '@/lib/supabase/formFields'
+import { listResearchThemes } from '@/lib/supabase/researchThemes'
 import { listReferences } from '@/lib/supabase/references'
 import { formatSupabaseError } from '@/lib/supabase/errors'
 import { sendPushToRole } from '@/lib/supabase/notify'
@@ -40,6 +41,7 @@ import {
   type FormField,
   type Proposal,
   type ProposalStatus,
+  type ResearchTheme,
 } from '@/lib/supabase/types'
 import { wordCount } from '@/lib/wordCount'
 import { isUuid } from '@/lib/uuid'
@@ -60,6 +62,9 @@ const messageType = ref<'error' | 'success'>('error')
 const showSubmit = ref(false)
 const formFields = ref<FormField[]>([])
 const referenceCount = ref(0)
+const academicYearId = ref<string | null>(null)
+const themeOptions = ref<ResearchTheme[]>([])
+const themesLoading = ref(false)
 
 const form = reactive<ProposalFormValues>({
   concentration: null,
@@ -75,12 +80,55 @@ const editable = computed(() => status.value === 'draft' || status.value === 're
 const concentrationOptions = Object.entries(CONCENTRATION_LABELS) as [Concentration, string][]
 const inputFields = computed(() => formFields.value.filter((f) => f.field_type !== 'references'))
 const referencesField = computed(() => formFields.value.find((f) => f.field_type === 'references'))
+const themeTitles = computed(() => themeOptions.value.map((t) => t.title))
+const themeStillValid = computed(
+  () => !form.research_theme || themeTitles.value.includes(form.research_theme),
+)
 
 const canSubmit = computed(
   () =>
     editable.value &&
     validateFormFields(formFields.value, form, referenceCount.value) === null,
 )
+
+async function refreshThemes() {
+  if (!form.concentration) {
+    themeOptions.value = []
+    return
+  }
+  themesLoading.value = true
+  try {
+    const yearId = academicYearId.value ?? (await getCurrentAcademicYearId())
+    academicYearId.value = yearId
+    if (!yearId) {
+      themeOptions.value = []
+      return
+    }
+    themeOptions.value = await listResearchThemes({
+      academicYearId: yearId,
+      concentration: form.concentration,
+      activeOnly: true,
+    })
+    if (form.research_theme && !themeTitles.value.includes(form.research_theme)) {
+      // Keep legacy free-text value visible as selected option until student changes it.
+    }
+  } catch {
+    themeOptions.value = []
+  } finally {
+    themesLoading.value = false
+  }
+}
+
+function onConcentrationChange() {
+  if (form.research_theme && !themeTitles.value.includes(form.research_theme)) {
+    form.research_theme = ''
+  }
+  void refreshThemes().then(() => {
+    if (form.research_theme && !themeTitles.value.includes(form.research_theme)) {
+      form.research_theme = ''
+    }
+  })
+}
 
 function hydrate(p: Proposal) {
   serverId.value = p.id
@@ -159,6 +207,11 @@ async function load() {
     }
 
     await refreshReferenceCount()
+    if (!form.concentration && auth.profile?.concentration) {
+      form.concentration = auth.profile.concentration
+    }
+    academicYearId.value = await getCurrentAcademicYearId().catch(() => null)
+    await refreshThemes()
   } finally {
     loading.value = false
   }
@@ -297,6 +350,13 @@ function onFieldInput(field: FormField, value: string) {
 const inputClass =
   'h-12 w-full rounded-xl border border-secondary bg-surface px-4 text-body-sm text-on-surface transition-all placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary disabled:cursor-not-allowed disabled:bg-surface-container-low disabled:opacity-70'
 
+watch(
+  () => form.concentration,
+  () => {
+    void refreshThemes()
+  },
+)
+
 onMounted(load)
 </script>
 
@@ -350,6 +410,7 @@ onMounted(load)
             v-model="form.concentration"
             :disabled="!editable"
             class="h-12 w-full appearance-none rounded-xl border border-secondary bg-surface px-4 pr-11 text-body-sm text-on-surface transition-all focus:border-secondary focus:ring-2 focus:ring-secondary disabled:cursor-not-allowed disabled:opacity-70"
+            @change="onConcentrationChange"
           >
             <option :value="null" disabled>Pilih konsentrasi</option>
             <option v-for="[val, label] in concentrationOptions" :key="val" :value="val">
@@ -391,6 +452,53 @@ onMounted(load)
           />
           <p v-if="field.help_text" class="text-caption italic text-on-surface-variant">
             {{ field.help_text }}
+          </p>
+        </div>
+
+        <div v-else-if="field.field_type === 'theme_select'" class="space-y-1.5">
+          <label class="flex items-center gap-1 text-label-sm text-primary">
+            {{ field.label }}
+            <span v-if="field.required" class="text-error">*</span>
+          </label>
+          <div class="relative">
+            <select
+              :value="fieldModel(field)"
+              :disabled="!editable || !form.concentration || themesLoading"
+              :class="inputClass + ' appearance-none pr-11'"
+              @change="onFieldInput(field, ($event.target as HTMLSelectElement).value)"
+            >
+              <option value="" disabled>
+                {{
+                  !form.concentration
+                    ? 'Pilih konsentrasi terlebih dahulu'
+                    : themesLoading
+                      ? 'Memuat tema…'
+                      : 'Pilih tema pokok penelitian'
+                }}
+              </option>
+              <option
+                v-if="fieldModel(field) && !themeStillValid"
+                :value="fieldModel(field)"
+              >
+                {{ fieldModel(field) }} (tema lama)
+              </option>
+              <option v-for="theme in themeOptions" :key="theme.id" :value="theme.title">
+                {{ theme.title }}
+              </option>
+            </select>
+            <ChevronDown
+              class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-secondary"
+              :stroke-width="2"
+            />
+          </div>
+          <p class="text-caption text-on-surface-variant">
+            {{ field.help_text || 'Berdasarkan edaran tema skripsi prodi untuk konsentrasi Anda.' }}
+          </p>
+          <p
+            v-if="form.concentration && !themesLoading && themeOptions.length === 0"
+            class="text-caption text-error"
+          >
+            Belum ada tema aktif untuk konsentrasi ini. Hubungi admin prodi.
           </p>
         </div>
 

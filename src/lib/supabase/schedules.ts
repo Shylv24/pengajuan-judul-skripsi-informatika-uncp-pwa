@@ -1,5 +1,14 @@
 import { supabase } from './client'
-import type { EligibilityRule, SubmissionSchedule } from './types'
+import type { AcademicYear, EligibilityRule, SubmissionSchedule } from './types'
+
+export async function listAcademicYears(): Promise<AcademicYear[]> {
+  const { data, error } = await supabase
+    .from('academic_years')
+    .select('*')
+    .order('label', { ascending: false })
+  if (error) throw error
+  return (data ?? []) as AcademicYear[]
+}
 
 export async function listSchedules(academicYearId: string): Promise<SubmissionSchedule[]> {
   const { data, error } = await supabase

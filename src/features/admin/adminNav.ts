@@ -7,6 +7,7 @@ import {
   Users,
   GraduationCap,
   FormInput,
+  Bell,
 } from 'lucide-vue-next'
 
 export type AdminTab =
@@ -15,6 +16,7 @@ export type AdminTab =
   | 'schedules'
   | 'rules'
   | 'form'
+  | 'notifications'
   | 'students'
   | 'supervisors'
 
@@ -30,6 +32,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { id: 'schedules', label: 'Jadwal', icon: CalendarDays },
   { id: 'rules', label: 'Kriteria', icon: SlidersHorizontal },
   { id: 'form', label: 'Formulir', icon: FormInput },
+  { id: 'notifications', label: 'Notifikasi', icon: Bell },
   { id: 'students', label: 'Mahasiswa', icon: Users },
   { id: 'supervisors', label: 'Dosen', icon: GraduationCap },
 ]

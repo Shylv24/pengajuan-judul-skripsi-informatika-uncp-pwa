@@ -46,7 +46,7 @@ export async function createCustomFormField(input: {
   field_key: string
   label: string
   help_text?: string
-  field_type: Exclude<FormField['field_type'], 'references'>
+  field_type: Exclude<FormField['field_type'], 'references' | 'theme_select'>
   min_words?: number | null
   required?: boolean
   sort_order?: number

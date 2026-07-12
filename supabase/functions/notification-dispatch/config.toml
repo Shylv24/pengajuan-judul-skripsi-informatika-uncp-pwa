@@ -1,0 +1,3 @@
+# Disable JWT gate so cron can call with x-cron-secret only.
+# Admin calls still authenticate inside the function.
+verify_jwt = false

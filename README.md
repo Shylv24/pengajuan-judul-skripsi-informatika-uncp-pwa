@@ -83,7 +83,7 @@ Setelah login, `/beranda` mengarahkan ke dashboard sesuai role.
 | `/mahasiswa/pengajuan` | Mahasiswa | Daftar pengajuan |
 | `/mahasiswa/proposal/:clientId` | Mahasiswa | Formulir pengajuan (mode fokus, tanpa bottom nav) |
 | `/kaprodi` | Kaprodi, Admin | Antrian review |
-| `/admin` | Admin | Panel pengaturan (`?tab=` termasuk `form` untuk Formulir) |
+| `/admin` | Admin | Panel pengaturan (`?tab=` termasuk `form` Formulir, `notifications` Notifikasi mahasiswa) |
 | `/notifikasi` | Semua (auth) | Pusat notifikasi |
 | `/profil` | Semua (auth) | Profil & pengaturan akun |
 | `/lampiran-1/:id` | Auth | Cetak Lampiran 1 (setelah diajukan) |

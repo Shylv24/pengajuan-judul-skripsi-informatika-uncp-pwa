@@ -100,7 +100,7 @@ export interface Proposal {
   updated_at: string
 }
 
-export type FormFieldType = 'short_text' | 'long_text' | 'select' | 'references'
+export type FormFieldType = 'short_text' | 'long_text' | 'select' | 'references' | 'theme_select'
 export type FormStorageKind = 'proposal_column' | 'extra'
 
 export type ProposalColumnKey =
@@ -131,6 +131,18 @@ export interface FormField {
   updated_at: string
 }
 
+export interface ResearchTheme {
+  id: string
+  academic_year_id: string
+  concentration: Concentration
+  title: string
+  description: string
+  sort_order: number
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
 export interface ProposalReference {
   id: string
   proposal_id: string
@@ -152,6 +164,45 @@ export interface ApprovalLog {
 export interface EligibilityResult {
   ok: boolean
   reason: string
+}
+
+export type AnnouncementSource = 'manual' | 'automation'
+export type NotificationRuleKey =
+  | 'submission_open'
+  | 'submission_closed'
+  | 'verified_not_submitted'
+  | 'custom'
+
+export interface Announcement {
+  id: string
+  title: string
+  body: string
+  audience: 'student'
+  source: AnnouncementSource
+  rule_id: string | null
+  target_user_id: string | null
+  scheduled_at: string | null
+  sent_at: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface NotificationRule {
+  id: string
+  rule_key: NotificationRuleKey
+  label: string
+  description: string
+  is_enabled: boolean
+  title_template: string
+  body_template: string
+  /** HH:MM:SS from Postgres time */
+  send_time: string
+  timezone: string
+  interval_days: number | null
+  last_run_at: string | null
+  created_at: string
+  updated_at: string
 }
 
 export const CONCENTRATION_LABELS: Record<Concentration, string> = {
