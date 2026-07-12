@@ -6,6 +6,7 @@ import { useAuthStore } from '@/stores/auth'
 import { usePwaStore } from '@/stores/pwa'
 import { useNotificationStore } from '@/stores/notifications'
 import { isSupabaseConfigured } from '@/lib/supabase/client'
+import { ensurePushAfterLogin } from '@/lib/push'
 import OfflineBar from '@/components/OfflineBar.vue'
 import PwaPrompt from '@/components/PwaPrompt.vue'
 
@@ -24,6 +25,19 @@ watch(
   () => [auth.role, auth.userId] as const,
   ([role, userId]) => {
     void notifications.refresh(role, userId)
+  },
+  { immediate: true },
+)
+
+// Ask for Web Push once after login; Profil toggle reflects subscription state.
+watch(
+  () => [auth.userId, auth.loading] as const,
+  ([userId, loading]) => {
+    if (!userId || loading) return
+    // Defer so login navigation + SW registration settle first.
+    window.setTimeout(() => {
+      void ensurePushAfterLogin(userId)
+    }, 1200)
   },
   { immediate: true },
 )

@@ -168,3 +168,39 @@ export async function disablePush(): Promise<void> {
   })
   await sub.unsubscribe()
 }
+
+const AUTO_PUSH_SESSION_KEY = 'uncp-push-auto-prompt'
+
+/**
+ * After login: request notification permission once (per browser session / user)
+ * and subscribe when granted. Denied → no throw; user can enable later from Profil.
+ * VAPID alignment check still runs inside enablePush (not shown in UI).
+ */
+export async function ensurePushAfterLogin(userId: string): Promise<'enabled' | 'skipped' | 'denied' | 'failed'> {
+  if (!userId || !isPushConfigured || !isPushSupported()) return 'skipped'
+
+  try {
+    if (await isPushEnabled()) return 'enabled'
+  } catch {
+    // Continue — may still be able to subscribe.
+  }
+
+  if ((Notification.permission as NotificationPermission) === 'denied') return 'denied'
+
+  const sessionKey = `${AUTO_PUSH_SESSION_KEY}:${userId}`
+  try {
+    if (sessionStorage.getItem(sessionKey) === '1' && Notification.permission === 'default') {
+      return 'skipped'
+    }
+    sessionStorage.setItem(sessionKey, '1')
+  } catch {
+    // Private mode — still attempt once.
+  }
+
+  try {
+    await enablePush(userId)
+    return 'enabled'
+  } catch {
+    return (Notification.permission as NotificationPermission) === 'denied' ? 'denied' : 'failed'
+  }
+}
