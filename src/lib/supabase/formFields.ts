@@ -32,14 +32,20 @@ export async function updateFormField(
 }
 
 export async function reorderFormFields(orderedIds: string[]): Promise<void> {
-  await Promise.all(
-    orderedIds.map((id, index) =>
-      supabase
-        .from('form_fields')
-        .update({ sort_order: (index + 1) * 10, updated_at: new Date().toISOString() })
-        .eq('id', id),
-    ),
-  )
+  const { error } = await supabase.rpc('reorder_form_fields', {
+    p_ordered_ids: orderedIds,
+  })
+  if (error) {
+    // Fallback for DBs that have not applied migration 0010 yet.
+    await Promise.all(
+      orderedIds.map((id, index) =>
+        supabase
+          .from('form_fields')
+          .update({ sort_order: (index + 1) * 10, updated_at: new Date().toISOString() })
+          .eq('id', id),
+      ),
+    )
+  }
 }
 
 export async function createCustomFormField(input: {

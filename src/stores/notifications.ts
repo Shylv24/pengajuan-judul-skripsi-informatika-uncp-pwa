@@ -6,7 +6,8 @@ import {
   markAnnouncementRead,
   markAnnouncementsRead,
 } from '@/lib/supabase/announcements'
-import { listMyProposals, listReviewQueue } from '@/lib/supabase/proposals'
+import { listReviewQueue } from '@/lib/supabase/proposals'
+import { useStudentProposalsStore } from '@/stores/studentProposals'
 import { STATUS_LABELS, type Proposal, type UserRole } from '@/lib/supabase/types'
 
 export type NotificationKind = 'success' | 'revision' | 'error' | 'info'
@@ -115,8 +116,9 @@ export const useNotificationStore = defineStore('notifications', () => {
     try {
       let built: NotificationItem[] = []
       if (role === 'student') {
+        const studentProposals = useStudentProposalsStore()
         const [proposals, announcements, announcementReads] = await Promise.all([
-          listMyProposals(userId),
+          studentProposals.load(userId),
           listMyAnnouncements().catch(() => []),
           listMyAnnouncementReadIds().catch(() => new Set<string>()),
         ])

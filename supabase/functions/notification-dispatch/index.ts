@@ -131,29 +131,34 @@ async function pushToUserIds(userIds: string[], title: string, body: string, url
   if (!subs?.length) return 0
 
   const payload = JSON.stringify({ title, body, url })
-  const results = await Promise.allSettled(
-    subs.map((s) =>
-      webpush.sendNotification(
-        {
-          endpoint: s.endpoint,
-          keys: { p256dh: s.p256dh, auth: s.auth_key },
-        },
-        payload,
+  const CHUNK = 40
+  let fulfilled = 0
+  for (let i = 0; i < subs.length; i += CHUNK) {
+    const slice = subs.slice(i, i + CHUNK)
+    const results = await Promise.allSettled(
+      slice.map((s) =>
+        webpush.sendNotification(
+          {
+            endpoint: s.endpoint,
+            keys: { p256dh: s.p256dh, auth: s.auth_key },
+          },
+          payload,
+        ),
       ),
-    ),
-  )
-
-  await Promise.all(
-    results.map(async (r, i) => {
-      if (
-        r.status === 'rejected' &&
-        (r.reason?.statusCode === 404 || r.reason?.statusCode === 410)
-      ) {
-        await supabase.from('push_subscriptions').delete().eq('endpoint', subs[i].endpoint)
-      }
-    }),
-  )
-  return results.filter((r) => r.status === 'fulfilled').length
+    )
+    fulfilled += results.filter((r) => r.status === 'fulfilled').length
+    await Promise.all(
+      results.map(async (r, j) => {
+        if (
+          r.status === 'rejected' &&
+          (r.reason?.statusCode === 404 || r.reason?.statusCode === 410)
+        ) {
+          await supabase.from('push_subscriptions').delete().eq('endpoint', slice[j].endpoint)
+        }
+      }),
+    )
+  }
+  return fulfilled
 }
 
 async function pushToRole(role: string, title: string, body: string, url: string) {
@@ -323,7 +328,9 @@ async function runVerifiedNotSubmitted(
     .from('notification_rule_deliveries')
     .select('user_id, delivery_date')
     .eq('rule_id', rule.id)
+    .in('user_id', studentIds)
     .order('delivery_date', { ascending: false })
+    .limit(Math.min(studentIds.length * 2, 5000))
 
   const lastByUser = new Map<string, string>()
   for (const d of recentDeliveries ?? []) {

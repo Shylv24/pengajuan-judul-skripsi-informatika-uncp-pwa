@@ -1,17 +1,18 @@
 <script setup lang="ts">
-import { computed, onActivated, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onActivated, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import SectionWayfinder from '@/components/SectionWayfinder.vue'
 import AdminMobileTabs from './AdminMobileTabs.vue'
 import AdminStatsOverview from './AdminStatsOverview.vue'
-import AdminVerification from './AdminVerification.vue'
-import AdminSchedules from './AdminSchedules.vue'
-import AdminRules from './AdminRules.vue'
-import AdminFormFields from './AdminFormFields.vue'
-import AdminNotifications from './AdminNotifications.vue'
-import AdminStudents from './AdminStudents.vue'
-import AdminSupervisors from './AdminSupervisors.vue'
+
+const AdminVerification = defineAsyncComponent(() => import('./AdminVerification.vue'))
+const AdminSchedules = defineAsyncComponent(() => import('./AdminSchedules.vue'))
+const AdminRules = defineAsyncComponent(() => import('./AdminRules.vue'))
+const AdminFormFields = defineAsyncComponent(() => import('./AdminFormFields.vue'))
+const AdminNotifications = defineAsyncComponent(() => import('./AdminNotifications.vue'))
+const AdminStudents = defineAsyncComponent(() => import('./AdminStudents.vue'))
+const AdminSupervisors = defineAsyncComponent(() => import('./AdminSupervisors.vue'))
 import {
   adjacentAdminTab,
   getAdminTabItem,

@@ -13,7 +13,7 @@ const message = computed(() => {
 })
 const tone = computed(() =>
   !sync.online
-    ? 'bg-tertiary-fixed-dim text-on-tertiary-container'
+    ? 'bg-tertiary-fixed-dim text-on-tertiary-fixed'
     : 'bg-primary text-on-primary',
 )
 </script>

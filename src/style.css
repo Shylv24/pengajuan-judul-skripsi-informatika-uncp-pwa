@@ -191,7 +191,7 @@
 html {
   font-family: var(--font-sans);
   -webkit-text-size-adjust: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -205,7 +205,7 @@ body {
   background-color: var(--color-background);
   color: var(--color-on-surface);
   min-height: 100dvh;
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   scrollbar-width: none;
@@ -485,6 +485,12 @@ body::-webkit-scrollbar {
   min-height: 1rem;
   border-top-color: transparent;
   padding-block: 0.5rem;
+}
+
+.desktop-sidebar__account {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
 .desktop-sidebar__hint {

@@ -3,13 +3,14 @@ version: beta
 name: UNCP Skripsi Proposal
 description: Mobile-first academic PWA for thesis title submission at UNCP Palopo Informatics.
 source_palette: "https://colorhunt.co/palette/ffbf00fff78d467235283f24"
-last_updated: 2026-07-09
+last_updated: 2026-07-13
 colors:
   primary: "#132910"
   primary_container: "#283F24"
   secondary: "#3D692D"
   secondary_container: "#BEF1A5"
   tertiary_fixed_dim: "#FBBC00"
+  on_tertiary_fixed: "#261A00"
   background: "#FFFADE"
   surface: "#FFFFFF"
   error: "#B91C1C"
@@ -61,11 +62,14 @@ Palette: [Color Hunt #FFBF00 #FFF78D #467235 #283F24](https://colorhunt.co/palet
 | `--color-secondary` | `#3D692D` | Link, border, sukses, toggle aktif |
 | `--color-secondary-container` | `#BEF1A5` | Chip aktif nav, tonal button |
 | `--color-tertiary-fixed-dim` | `#FBBC00` | Revisi, highlight tunggal, halo FAB |
+| `--color-on-tertiary-fixed` | `#261A00` | Teks/ikon di atas amber (`accent`, chip Revisi) |
+| `--color-on-tertiary-container` | `#CF9B00` | Aksen pada surface gelap/kontainer — **bukan** di atas `tertiary-fixed-dim` |
 | `--color-background` | `#FFFADE` | Latar halaman (krem hangat) |
 | `--color-surface` | `#FFFFFF` | Kartu, form, modal |
 | `--color-error` | `#B91C1C` | Ditolak, validasi gagal |
 
 - Teks body di `background` atau `surface`: `--color-on-surface` (`#1E1C00`) — WCAG AA.
+- Tombol/chip amber: selalu `text-on-tertiary-fixed` di atas `bg-tertiary-fixed-dim` (kontras gelap di kuning).
 - Jangan pakai indigo/violet default AI; jangan full-page emas.
 
 ## Typography
@@ -77,12 +81,21 @@ Palette: [Color Hunt #FFBF00 #FFF78D #467235 #283F24](https://colorhunt.co/palet
 | Breakpoint | Mahasiswa | Staf (Kaprodi/Admin) |
 |------------|-----------|----------------------|
 | `< lg` (< 1024px) | Bottom nav 5-slot (2 + FAB + 2), `pb-[5.75rem]` pada main | Bottom nav 3-tab (Beranda · Notifikasi · Profil) + sliding highlight; Admin: segmented 3×2 di konten |
-| `≥ lg` | Sidebar kiri rail ikon (~76px), expand ke 240px saat hover/`focus-within`; konten `max-w-4xl` | Admin: pola sama; Kaprodi: `max-w-5xl`; bottom nav disembunyikan; notif/profil di header |
+| `≥ lg` | Sidebar kiri rail ikon (~76px), expand ke 240px saat hover/`focus-within`; konten `max-w-4xl` | Admin: pola sama; Kaprodi: `max-w-5xl`; bottom nav disembunyikan; Notifikasi / Profil / Keluar di **footer sidebar** |
 
 - Padding horizontal konten: `16px` (`px-4`).
 - Jarak antar section: `20–24px` (`space-y-5` / `space-y-6`).
 - Form pengajuan: **tanpa** bottom nav (mode fokus); action bar tetap di atas safe area.
-- **Overflow horizontal**: `overflow-x-hidden` pada root (`App.vue`, `AppShell`, `AdminDashboard`) — cegah geser samping tak sengaja.
+- **Overflow horizontal**: `overflow-x: clip` pada `html` / `body` / root `App.vue`; `overflow-x-clip` pada `main` di `AppShell`. **Jangan** `overflow-x-hidden` pada ancestor header sticky (memutus `position: sticky`).
+
+### Header sticky
+
+| Aturan | Implementasi |
+|--------|----------------|
+| Chrome halaman | `AppShell` `<header class="sticky top-0 z-30 …">` — tetap di atas saat scroll (mahasiswa, admin, kaprodi, halaman tinjau) |
+| Latar header | `bg-surface` solid (+ `supports-[backdrop-filter]:bg-surface/95` blur opsional) agar konten tidak tembus |
+| Cetak Lampiran | Toolbar `LampiranSatu` / `LampiranDua`: `sticky top-0 z-30 shrink-0` |
+| Isi header | Judul + tombol kembali (jika `back`) + slot `header-actions` opsional — **bukan** Notifikasi/Profil/Keluar |
 
 ### Scroll & scrollbar
 
@@ -91,7 +104,7 @@ Palette: [Color Hunt #FFBF00 #FFF78D #467235 #283F24](https://colorhunt.co/palet
 | Scrollbar global | Disembunyikan di `html` / `body` (`scrollbar-width: none`) |
 | Area scroll lokal | Kelas `scrollbar-hide` pada tabel, modal, textarea panjang |
 | Scroll tetap aktif | Touch swipe, mouse wheel, keyboard — hanya UI bar yang hilang |
-| Jangan | Scrollbar default OS pada tab nav; panah scroll Windows pada strip horizontal |
+| Jangan | Scrollbar default OS pada tab nav; panah scroll Windows pada strip horizontal; `overflow-x-hidden` di parent sticky header |
 
 ```html
 <!-- Contoh: tabel lebar desktop -->
@@ -119,8 +132,9 @@ Semua nav dengan state aktif memakai **`NavSlidingHighlight`** + atribut `data-n
 | `BottomNav.vue` | Horizontal grid 5-col (mahasiswa) / 3-col (staf) | `secondary` (hijau solid), sel penuh `rounded-2xl` |
 | `StudentSidebar.vue` | Vertikal | `secondary`, `rounded-xl` |
 | `AdminSidebar.vue` | Vertikal | `secondary-container` |
+| `KaprodiSidebar.vue` | Vertikal | `secondary` |
+| `SidebarAccountNav.vue` | Vertikal (footer) | `secondary-container` |
 | `AdminMobileTabs.vue` | Grid 3×2 di area konten | `secondary` (hijau solid) |
-| `StaffHeaderActions.vue` | Horizontal | `secondary-container`, `rounded-full` |
 | Segmented filter (Kaprodi, Pengajuan) | Horizontal | `primary` |
 
 - Item aktif: **hanya** ubah warna teks + font-weight; background dari indikator mengambang.
@@ -134,8 +148,8 @@ Admin dan Kaprodi berbagi **TabShellLayout** dengan mahasiswa untuk tab Beranda 
 
 | Peran | Mobile | Desktop (`lg+`) |
 |-------|--------|-----------------|
-| **Admin** | Bottom nav 3-tab + tab strip scroll horizontal (`AdminMobileTabs`) + wayfinder prev/next di konten | Sidebar kiri 240px di `AppShell` (sama pola mahasiswa) + wayfinder; notif/profil di header |
-| **Kaprodi** | Bottom nav 3-tab + wayfinder Antrian/Semua + kartu proposal | Tabel review + stats 3 kolom, `max-w-5xl`; breadcrumb di detail review |
+| **Admin** | Bottom nav 3-tab + tab strip scroll horizontal (`AdminMobileTabs`) + wayfinder prev/next di konten | Sidebar kiri (tab admin + Notifikasi / Profil / Keluar di footer); header hanya judul |
+| **Kaprodi** | Bottom nav 3-tab + wayfinder Antrian/Semua + kartu proposal | Sidebar kiri (Antrian + Notifikasi / Profil / Keluar); header hanya judul; konten `max-w-5xl` |
 
 Tab pengaturan admin disinkron ke URL: `/admin?tab=students` atau `/admin?tab=form`. Navigasi antar tab: sidebar desktop, strip horizontal mobile, dan **`SectionWayfinder`** (Sebelumnya / Selanjutnya). Tab **Formulir** mengelola `form_fields` (label, min kata, wajib, urutan drag-and-drop ala Google Form, aktif) dan **Tema penelitian** (`research_themes` per tahun akademik + konsentrasi). Mahasiswa memilih tema lewat dropdown `theme_select`. Tab **Notifikasi** mengirim pengumuman manual ke mahasiswa dan mengatur aturan otomatis (hari pengajuan buka/tutup, pengingat verifikasi tanpa pengajuan) dengan on/off, jam, dan interval.
 
@@ -167,11 +181,12 @@ Konfigurasi nav terpusat: `src/features/proposals/studentNav.ts` (`STUDENT_NAV_I
 - Item aktif: sliding pill `secondary` + teks putih (`text-on-secondary`), label bold.
 - Tinggi bar: `4.75rem` + `pb-safe`; main `pb-[6.5rem]` saat FAB aktif.
 
-### Desktop (`StudentSidebar.vue` / `AdminSidebar.vue`, `lg+`)
+### Desktop (`StudentSidebar.vue` / `AdminSidebar.vue` / `KaprodiSidebar.vue`, `lg+`)
 
 - **Fixed** `inset-y-0 left-0` full viewport height (tetap terlihat saat scroll).
 - Layout: spacer `w-[4.75rem]` di `AppShell`; sidebar expand ke `15rem` sebagai overlay + shadow (konten tidak bergeser).
-- Brand row `h-16` sejajar header; footer CTA `mt-auto` menyatu ke bawah (safe-area).
+- Brand row `h-16` sejajar header; footer akun (`SidebarAccountNav`: Notifikasi / Profil / Keluar) di bawah — **bukan** di header.
+- Mahasiswa: Notifikasi & Profil tetap di nav utama; footer hanya **Keluar** (+ FAB jika ada).
 - Hover / `focus-within`: width + label fade ~380ms.
 
 ### Filter pengajuan (`ProposalListView`)
@@ -195,8 +210,17 @@ State FAB: `AppShell` + `useStudentProposalFab`.
 
 Varian: `primary`, `tonal`, `accent`, `danger`, `ghost`. Ukuran: `sm` (min-h-9), `md` (min-h-11), `lg` (min-h-12). Radius `rounded-xl`.
 
+| Varian | Fill | Teks |
+|--------|------|------|
+| `primary` | `bg-primary` | `text-on-primary` |
+| `tonal` | `bg-secondary-container` | `text-on-secondary-container` |
+| `accent` | `bg-tertiary-fixed-dim` | `text-on-tertiary-fixed` (cokelat gelap — wajib untuk Revisi Kaprodi) |
+| `danger` | `bg-error` | `text-on-error` |
+| `ghost` | border `secondary` | `text-secondary` |
+
 - Gunakan `sm` untuk aksi dalam baris list (mis. Aktifkan/Nonaktifkan dosen).
 - Jangan pakai teks link polos untuk aksi destruktif — gunakan `danger` atau `ghost` dengan border.
+- **Jangan** `accent` dengan `text-on-tertiary-container` — kuning di kuning, label “nyaru”.
 
 ### Toggle (`AppToggle`)
 
@@ -207,7 +231,7 @@ Varian: `primary`, `tonal`, `accent`, `danger`, `ghost`. Ukuran: `sm` (min-h-9),
 
 ### Status chip (`StatusChip`)
 
-`Draft`, `Sedang Ditinjau`, `Revisi` (emas), `Disetujui` (hijau), `Ditolak` (merah). Radius `rounded-full`.
+`Draft`, `Sedang Ditinjau`, `Revisi` (`bg-tertiary-fixed-dim` + `text-on-tertiary-fixed`), `Disetujui` (hijau), `Ditolak` (merah). Radius `rounded-full`.
 
 ### Segmented control (filter/tab konten)
 
@@ -283,25 +307,31 @@ Banner fixed di bawah layar, di atas bottom nav pada mobile (`max-lg:bottom-[5.7
 - Scrollbar terlihat pada nav atau halaman utama.
 - Toggle atau tombol yang terpotong di tepi kartu (kurang `gap` / `shrink-0`).
 - Teks link polos untuk aksi penting yang mudah "nyaru" dengan label.
+- `text-on-tertiary-container` di atas `bg-tertiary-fixed-dim` (tombol Revisi / chip).
+- `overflow-x-hidden` pada ancestor header sticky.
 - Emoji di status/error; sidebar penuh di mobile mahasiswa.
 
 ## File referensi
 
 | File | Isi |
 |------|-----|
-| `src/style.css` | Token `@theme`, animasi, `pb-safe`, `scrollbar-hide`, reduced motion |
+| `src/style.css` | Token `@theme`, animasi, `pb-safe`, `scrollbar-hide`, sidebar desktop, reduced motion |
 | `src/components/NavSlidingHighlight.vue` | Floating indicator wrapper |
 | `src/composables/useSlidingHighlight.ts` | Posisi indikator nav |
-| `src/components/AppShell.vue` | Layout responsive, provide FAB context |
+| `src/components/AppShell.vue` | Layout responsive, sticky header, provide FAB context |
+| `src/components/AppButton.vue` | Varian tombol termasuk `accent` (revisi) |
 | `src/components/BottomNav.vue` | Nav mobile + FAB |
 | `src/components/StudentSidebar.vue` | Nav desktop mahasiswa |
+| `src/components/KaprodiSidebar.vue` | Nav desktop Kaprodi |
+| `src/features/admin/AdminSidebar.vue` | Nav desktop admin + sync tab ke route |
+| `src/components/SidebarAccountNav.vue` | Footer Notifikasi / Profil / Keluar |
 | `src/components/AppToggle.vue` | Switch on/off konsisten |
 | `src/features/proposals/studentNav.ts` | Konfigurasi nav mahasiswa |
 | `src/components/NavSubmitFab.vue` | FAB lingkaran tengah |
 | `src/components/PwaPrompt.vue` | Banner install / update / offline-ready |
 | `src/composables/usePwaInstallPrompt.ts` | Penjadwalan popup install |
 | `src/lib/pwaInstall.ts` | Snooze, deteksi iOS/standalone |
-| `src/layouts/TabShellLayout.vue` | Shell persisten mahasiswa + notifikasi + profil |
+| `src/layouts/TabShellLayout.vue` | Shell persisten + keep-alive tab |
 | `src/composables/useShellChrome.ts` | Judul/header dinamis di tab shell |
 | `src/stores/pwa.ts` | State `beforeinstallprompt` & visibility |
 | `DESIGN.md` | Dokumen ini |

@@ -44,7 +44,7 @@ watch(
 </script>
 
 <template>
-  <div class="min-h-dvh overflow-x-hidden bg-background text-on-surface">
+  <div class="min-h-dvh overflow-x-clip bg-background text-on-surface">
     <div
       v-if="!isSupabaseConfigured"
       class="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-6 text-center"

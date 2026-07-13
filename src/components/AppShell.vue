@@ -1,17 +1,15 @@
 <script setup lang="ts">
-import { computed, ref, provide, useSlots, watch } from 'vue'
-import { ArrowLeft, GraduationCap, LogOut } from 'lucide-vue-next'
+import { computed, provide, useSlots, watch } from 'vue'
+import { ArrowLeft, GraduationCap } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import BottomNav from './BottomNav.vue'
 import StudentSidebar from './StudentSidebar.vue'
+import KaprodiSidebar from './KaprodiSidebar.vue'
 import AdminSidebar from '@/features/admin/AdminSidebar.vue'
-import StaffHeaderActions from './StaffHeaderActions.vue'
 import type { UserRole } from '@/lib/supabase/types'
-import type { Proposal } from '@/lib/supabase/types'
-import { loginRouteNameForRole } from '@/lib/staffPortal'
-import { listMyProposals } from '@/lib/supabase/proposals'
 import { useStudentProposalFab } from '@/composables/useStudentProposalFab'
+import { useStudentProposalsStore } from '@/stores/studentProposals'
 import { STUDENT_FAB_KEY } from '@/composables/studentFabContext'
 import { useStudentNavStore } from '@/stores/studentNav'
 import { storeToRefs } from 'pinia'
@@ -35,12 +33,15 @@ const studentNav = useStudentNavStore()
 const { fab: studentFabState } = storeToRefs(studentNav)
 
 const isStudentShell = computed(() => props.nav === 'student')
-const isStaffShell = computed(() => props.nav === 'kaprodi' || props.nav === 'admin')
+const hasDesktopSidebar = computed(
+  () => isStudentShell.value || props.nav === 'admin' || props.nav === 'kaprodi',
+)
 const hasActions = computed(() => Boolean(slots.actions))
 const hasNav = computed(() => Boolean(props.nav))
 
-const studentProposals = ref<Proposal[]>([])
-const studentProposalsLoading = ref(false)
+const studentProposalsStore = useStudentProposalsStore()
+const { proposals: studentProposals, loading: studentProposalsLoading } =
+  storeToRefs(studentProposalsStore)
 const enableStudentFab = computed(() => props.nav === 'student')
 const { canCreate, disabledHint } = useStudentProposalFab(studentProposals, enableStudentFab)
 const proposalsReady = computed(() => !studentProposalsLoading.value)
@@ -51,16 +52,10 @@ watch(
   () => [auth.userId, props.nav] as const,
   async ([userId, nav]) => {
     if (nav !== 'student' || !userId) {
-      studentProposals.value = []
-      studentProposalsLoading.value = false
+      studentProposalsStore.clear()
       return
     }
-    studentProposalsLoading.value = true
-    try {
-      studentProposals.value = await listMyProposals(userId)
-    } finally {
-      studentProposalsLoading.value = false
-    }
+    await studentProposalsStore.load(userId)
   },
   { immediate: true },
 )
@@ -99,29 +94,24 @@ function goBack() {
     router.push('/beranda')
   }
 }
-
-async function logout() {
-  const role = auth.role
-  await auth.signOut()
-  router.push({ name: loginRouteNameForRole(role) })
-}
 </script>
 
 <template>
   <div class="flex min-h-dvh bg-background">
     <!-- Reserve collapsed rail width; actual sidebar is fixed so it stays while scrolling -->
     <div
-      v-if="isStudentShell || nav === 'admin'"
+      v-if="hasDesktopSidebar"
       class="hidden w-[4.75rem] shrink-0 lg:block"
       aria-hidden="true"
     />
 
     <StudentSidebar v-if="isStudentShell" />
+    <KaprodiSidebar v-if="nav === 'kaprodi'" />
     <AdminSidebar v-if="nav === 'admin'" />
 
-    <div class="flex min-w-0 flex-1 flex-col overflow-x-hidden">
+    <div class="flex min-w-0 flex-1 flex-col">
       <header
-        class="sticky top-0 z-30 border-b border-secondary/50 bg-surface/95 backdrop-blur-md"
+        class="sticky top-0 z-30 shrink-0 border-b border-secondary/50 bg-surface shadow-sm supports-[backdrop-filter]:bg-surface/95 supports-[backdrop-filter]:backdrop-blur-md"
       >
         <div
           class="mx-auto flex h-16 items-center justify-between gap-3 px-4"
@@ -150,22 +140,17 @@ async function logout() {
             </div>
           </div>
 
+          <!-- Page-specific actions only; Notifikasi / Profil / Keluar live in the sidebar (lg+) -->
           <div id="shell-header-actions" class="flex shrink-0 items-center gap-1">
-            <StaffHeaderActions v-if="isStaffShell" class="hidden lg:flex" />
             <slot name="header-actions" />
-            <button
-              v-if="showLogout"
-              class="flex h-10 w-10 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-variant/60 active:scale-95"
-              aria-label="Keluar"
-              @click="logout"
-            >
-              <LogOut class="h-5 w-5" :stroke-width="1.75" />
-            </button>
           </div>
         </div>
       </header>
 
-      <main class="mx-auto w-full flex-1 py-5" :class="[contentWidth, mainPadding, mainHorizontalPad]">
+      <main
+        class="mx-auto w-full min-w-0 flex-1 overflow-x-clip py-5"
+        :class="[contentWidth, mainPadding, mainHorizontalPad]"
+      >
         <slot />
       </main>
 

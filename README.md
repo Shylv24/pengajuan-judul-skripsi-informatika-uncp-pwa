@@ -108,25 +108,29 @@ Setelah login, `/beranda` mengarahkan ke dashboard sesuai role.
 src/
 ├── features/
 │   ├── auth/           # login, register, callback Google, role redirect
-│   ├── proposals/      # dashboard, form, daftar, studentNav
+│   ├── proposals/      # dashboard, form, daftar, studentNav, Lampiran cetak
 │   ├── kaprodi/        # antrian & detail review
 │   ├── admin/          # panel admin, tab, statistik
 │   ├── notifications/  # pusat notifikasi
 │   └── profile/        # profil & akun
-├── components/         # AppShell, BottomNav, PwaPrompt, NavSlidingHighlight, …
-├── composables/      # useEligibility, useOfflineSync, usePwaInstallPrompt, …
-├── stores/           # auth, pwa, sync, notifications, studentNav
+├── layouts/            # TabShellLayout (shell + keep-alive)
+├── components/         # AppShell, BottomNav, sidebars, SidebarAccountNav, PwaPrompt, …
+├── composables/        # useEligibility, useOfflineSync, usePwaInstallPrompt, useShellChrome, …
+├── stores/             # auth, pwa, sync, notifications, studentNav, studentProposals
 ├── lib/
-│   ├── supabase/     # satu-satunya pintu ke Supabase dari UI
-│   ├── db.ts         # Dexie (draft offline)
-│   └── pwaInstall.ts # logika snooze & deteksi platform install
-└── router/           # Vue Router + role guards
+│   ├── supabase/       # satu-satunya pintu ke Supabase dari UI
+│   ├── db.ts           # Dexie (draft offline)
+│   └── pwaInstall.ts   # logika snooze & deteksi platform install
+└── router/             # Vue Router + role guards
 supabase/
-├── migrations/       # skema + RLS + seed
-└── functions/        # Edge Functions (push-notify)
-scripts/              # smoke test, e2e, provisioning agent
+├── migrations/         # skema + RLS + indeks performa (0010)
+└── functions/          # Edge Functions (push-notify, notification-dispatch)
+scripts/                # smoke test, e2e, provisioning agent
 ```
 
+**Navigasi desktop:** sidebar rail (mahasiswa / Kaprodi / admin) dengan Notifikasi · Profil · Keluar di footer (`SidebarAccountNav`). Header atas sticky — hanya judul (dan tombol kembali di halaman detail).
+
+**Skala data staf:** statistik admin memakai RPC `admin_dashboard_stats()`; daftar proposal/mahasiswa memakai select kolom lean + pagination. Setelah pull migration baru, jalankan `bunx supabase db push` agar indeks + RPC `0010` aktif di remote.
 ## PWA & offline
 
 ### Draft offline

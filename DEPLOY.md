@@ -68,6 +68,15 @@ curl -X POST "$SUPABASE_URL/functions/v1/notification-dispatch" \
 
 Admin juga bisa **Kirim sekarang** / **Jalankan sekarang** dari `/admin?tab=notifications` tanpa menunggu cron. Pengumuman terjadwal diproses saat cron (atau tombol jalankan) berjalan.
 
+### Performa dashboard staf (migration `0010`)
+
+Jalankan `supabase db push` (atau SQL Editor untuk `0010_perf_indexes_and_stats.sql`) agar:
+
+- indeks pada `proposals` / `profiles` / `push_subscriptions` aktif
+- RPC `admin_dashboard_stats()` tersedia (statistik admin tanpa unduh tabel penuh)
+
+Tanpa migrasi ini, UI tetap jalan lewat fallback client-side, tetapi lebih lambat pada data besar.
+
 ## 3. Supabase Auth (wajib)
 
 Di [Supabase Dashboard](https://supabase.com/dashboard) → project Anda → **Authentication → URL Configuration**:

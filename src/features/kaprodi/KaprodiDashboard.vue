@@ -6,9 +6,13 @@ import NavSlidingHighlight from '@/components/NavSlidingHighlight.vue'
 import SectionWayfinder from '@/components/SectionWayfinder.vue'
 import StatusChip from '@/components/StatusChip.vue'
 import { useShellChrome } from '@/composables/useShellChrome'
-import { listAllProposals, listReviewQueue } from '@/lib/supabase/proposals'
-import { listStudents } from '@/lib/supabase/profiles'
-import { CONCENTRATION_LABELS, type Profile, type Proposal } from '@/lib/supabase/types'
+import {
+  countProposalsByStatuses,
+  listAllProposals,
+  listReviewQueue,
+  type ProposalWithStudent,
+} from '@/lib/supabase/proposals'
+import { CONCENTRATION_LABELS, type Proposal } from '@/lib/supabase/types'
 import { formatDate } from '@/lib/format'
 
 defineOptions({ name: 'KaprodiDashboard' })
@@ -16,32 +20,20 @@ defineOptions({ name: 'KaprodiDashboard' })
 const router = useRouter()
 const chrome = useShellChrome()
 const tab = ref<'queue' | 'all'>('queue')
-const queue = ref<Proposal[]>([])
-const all = ref<Proposal[]>([])
-const students = ref<Record<string, Profile>>({})
+const queue = ref<ProposalWithStudent[]>([])
+const all = ref<ProposalWithStudent[]>([])
+const doneCount = ref(0)
+const approvalRate = ref(0)
 const loading = ref(true)
 
 const items = computed(() => (tab.value === 'queue' ? queue.value : all.value))
-const doneCount = computed(
-  () =>
-    all.value.filter((p) => ['approved', 'rejected', 'completed'].includes(p.status)).length,
-)
-const approvalRate = computed(() => {
-  const decided = all.value.filter((p) =>
-    ['approved', 'rejected', 'completed'].includes(p.status),
-  ).length
-  if (!decided) return 0
-  const approved = all.value.filter((p) => p.status === 'approved' || p.status === 'completed').length
-  return Math.round((approved / decided) * 100)
-})
 
-function studentName(id: string): string {
-  return students.value[id]?.full_name || 'Mahasiswa'
+function studentName(p: ProposalWithStudent): string {
+  return p.student?.full_name || 'Mahasiswa'
 }
 
-function initials(id: string): string {
-  const name = studentName(id)
-  return name
+function initials(p: ProposalWithStudent): string {
+  return studentName(p)
     .split(' ')
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? '')
@@ -51,14 +43,22 @@ function initials(id: string): string {
 async function load() {
   loading.value = true
   try {
-    const [q, a, list] = await Promise.all([
-      listReviewQueue(),
-      listAllProposals(),
-      listStudents().catch(() => [] as Profile[]),
+    // Single list fetch + count RPCs — no redundant queue + full roster download.
+    const [rows, decided, approved] = await Promise.all([
+      listAllProposals({ limit: 200 }),
+      countProposalsByStatuses(['approved', 'rejected', 'completed']).catch(() => 0),
+      countProposalsByStatuses(['approved', 'completed']).catch(() => 0),
     ])
-    queue.value = q
-    all.value = a
-    students.value = Object.fromEntries(list.map((s) => [s.id, s]))
+    all.value = rows
+    queue.value = rows
+      .filter((p) => p.status === 'submitted' || p.status === 'under_review')
+      .sort((a, b) => String(a.submitted_at ?? '').localeCompare(String(b.submitted_at ?? '')))
+    // If recent page missed queue items (older than page window), top up from queue API.
+    if (queue.value.length === 0) {
+      queue.value = await listReviewQueue().catch(() => [])
+    }
+    doneCount.value = decided
+    approvalRate.value = decided > 0 ? Math.round((approved / decided) * 100) : 0
   } finally {
     loading.value = false
   }
@@ -80,7 +80,10 @@ function syncChrome() {
 }
 
 onMounted(load)
-onActivated(syncChrome)
+onActivated(() => {
+  syncChrome()
+  void load()
+})
 watch(tab, syncChrome)
 </script>
 
@@ -190,7 +193,7 @@ watch(tab, syncChrome)
               :key="p.id"
               class="hover:bg-surface-container-lowest/80"
             >
-              <td class="px-4 py-3 font-semibold text-primary">{{ studentName(p.student_id) }}</td>
+              <td class="px-4 py-3 font-semibold text-primary">{{ studentName(p) }}</td>
               <td class="max-w-xs truncate px-4 py-3 text-on-surface">
                 {{ p.proposed_title || 'Tanpa judul' }}
               </td>
@@ -227,10 +230,10 @@ watch(tab, syncChrome)
               <span
                 class="flex h-8 w-8 items-center justify-center rounded-full bg-secondary-container text-xs font-bold text-on-secondary-container"
               >
-                {{ initials(p.student_id) }}
+                {{ initials(p) }}
               </span>
               <span class="text-label-sm font-semibold text-on-surface">
-                {{ studentName(p.student_id) }}
+                {{ studentName(p) }}
               </span>
             </div>
             <StatusChip :status="p.status" size="sm" />

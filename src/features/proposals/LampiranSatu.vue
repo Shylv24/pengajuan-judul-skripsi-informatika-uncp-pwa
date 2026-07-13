@@ -70,7 +70,7 @@ onMounted(load)
 <template>
   <div class="min-h-dvh bg-surface-container-low">
     <header
-      class="no-print sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-outline-variant bg-surface px-4 py-3"
+      class="no-print sticky top-0 z-30 shrink-0 flex items-center justify-between gap-3 border-b border-outline-variant bg-surface px-4 py-3 shadow-sm"
     >
       <button
         type="button"

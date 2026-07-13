@@ -6,6 +6,7 @@ import { storeToRefs } from 'pinia'
 import { useNotificationStore } from '@/stores/notifications'
 import { useStudentNavStore } from '@/stores/studentNav'
 import NavSlidingHighlight from '@/components/NavSlidingHighlight.vue'
+import SidebarAccountNav from '@/components/SidebarAccountNav.vue'
 import { resolveStudentNavKey, STUDENT_NAV_ITEMS } from '@/features/proposals/studentNav'
 
 const route = useRoute()
@@ -32,7 +33,11 @@ function onFabClick() {
     class="desktop-sidebar group/sidebar nav-chrome-stable"
     aria-label="Navigasi mahasiswa"
   >
-    <div class="desktop-sidebar__brand">
+    <RouterLink
+      :to="{ name: 'student-dashboard' }"
+      class="desktop-sidebar__brand"
+      title="Beranda"
+    >
       <span class="desktop-sidebar__brand-icon">
         <GraduationCap class="h-5 w-5" :stroke-width="1.75" />
       </span>
@@ -44,7 +49,7 @@ function onFabClick() {
           Portal Mahasiswa
         </p>
       </div>
-    </div>
+    </RouterLink>
 
     <NavSlidingHighlight
       :active-key="activeKey"
@@ -81,7 +86,7 @@ function onFabClick() {
       </RouterLink>
     </NavSlidingHighlight>
 
-    <div class="desktop-sidebar__footer" :class="showFab ? '' : 'desktop-sidebar__footer--empty'">
+    <div class="desktop-sidebar__footer">
       <template v-if="showFab">
         <p
           v-if="fab.disabled && fab.hint"
@@ -91,7 +96,7 @@ function onFabClick() {
         </p>
         <button
           type="button"
-          class="desktop-sidebar__cta"
+          class="desktop-sidebar__cta mb-2"
           :class="
             fab.disabled
               ? 'border border-secondary text-secondary'
@@ -105,6 +110,8 @@ function onFabClick() {
           <span class="desktop-sidebar__item-label">Ajukan Judul Baru</span>
         </button>
       </template>
+      <!-- Notifikasi/Profil already in main nav; only Keluar moves out of the header. -->
+      <SidebarAccountNav :show-links="false" />
     </div>
   </aside>
 </template>

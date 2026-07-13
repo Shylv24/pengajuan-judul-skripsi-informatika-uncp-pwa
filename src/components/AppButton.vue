@@ -34,7 +34,7 @@ const classes = computed(() => {
   const variants: Record<Variant, string> = {
     primary: 'bg-primary text-on-primary shadow-sm hover:brightness-125',
     tonal: 'bg-secondary-container text-on-secondary-container hover:brightness-95',
-    accent: 'bg-tertiary-fixed-dim text-on-tertiary-container shadow-sm hover:brightness-95',
+    accent: 'bg-tertiary-fixed-dim text-on-tertiary-fixed shadow-sm hover:brightness-95',
     danger: 'bg-error text-on-error shadow-sm hover:brightness-110',
     ghost: 'border border-secondary text-secondary hover:bg-secondary-container',
   }

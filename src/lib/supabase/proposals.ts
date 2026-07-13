@@ -1,6 +1,20 @@
 import { supabase } from './client'
 import type { ApprovalLog, Proposal, ProposalStatus } from './types'
 
+/** List/dashboard columns — excludes long text blobs (problem/solution/extra). */
+export const PROPOSAL_LIST_COLUMNS =
+  'id, client_id, student_id, academic_year_id, concentration, research_theme, research_location, proposed_title, status, submission_stage, revision_notes, supervisor_1_id, supervisor_2_id, approved_by, approved_at, submitted_at, created_at, updated_at' as const
+
+/** Lean student notification columns. */
+export const PROPOSAL_NOTIFY_COLUMNS =
+  'id, proposed_title, status, revision_notes, updated_at, submitted_at' as const
+
+export type ProposalListItem = Proposal
+
+export type ProposalWithStudent = Proposal & {
+  student?: { id: string; full_name: string } | null
+}
+
 export async function getAcademicYearLabel(id: string): Promise<string> {
   const { data, error } = await supabase
     .from('academic_years')
@@ -24,17 +38,17 @@ export async function getCurrentAcademicYearId(): Promise<string | null> {
 export async function listMyProposals(studentId: string): Promise<Proposal[]> {
   const { data, error } = await supabase
     .from('proposals')
-    .select('*')
+    .select(PROPOSAL_LIST_COLUMNS)
     .eq('student_id', studentId)
     .order('created_at', { ascending: false })
   if (error) throw error
-  return (data ?? []) as Proposal[]
+  return (data ?? []).map(normalizeListRow)
 }
 
 export async function getProposal(id: string): Promise<Proposal | null> {
   const { data, error } = await supabase.from('proposals').select('*').eq('id', id).maybeSingle()
   if (error) throw error
-  return (data as Proposal) ?? null
+  return data ? normalizeFullRow(data) : null
 }
 
 export async function getProposalByClientId(clientId: string): Promise<Proposal | null> {
@@ -44,7 +58,7 @@ export async function getProposalByClientId(clientId: string): Promise<Proposal 
     .eq('client_id', clientId)
     .maybeSingle()
   if (error) throw error
-  return (data as Proposal) ?? null
+  return data ? normalizeFullRow(data) : null
 }
 
 // Upsert by client_id keeps offline replays idempotent.
@@ -55,7 +69,7 @@ export async function upsertProposal(payload: Partial<Proposal>): Promise<Propos
     .select('*')
     .single()
   if (error) throw error
-  return data as Proposal
+  return normalizeFullRow(data)
 }
 
 export async function submitProposal(id: string): Promise<Proposal> {
@@ -66,7 +80,7 @@ export async function submitProposal(id: string): Promise<Proposal> {
     .select('*')
     .single()
   if (error) throw error
-  return data as Proposal
+  return normalizeFullRow(data)
 }
 
 export async function deleteProposal(id: string): Promise<void> {
@@ -75,23 +89,40 @@ export async function deleteProposal(id: string): Promise<void> {
 }
 
 // ---- Kaprodi review queue ------------------------------------------
-export async function listReviewQueue(): Promise<Proposal[]> {
+export async function listReviewQueue(): Promise<ProposalWithStudent[]> {
   const { data, error } = await supabase
     .from('proposals')
-    .select('*')
+    .select(`${PROPOSAL_LIST_COLUMNS}, student:profiles!proposals_student_id_fkey(id, full_name)`)
     .in('status', ['submitted', 'under_review'])
     .order('submitted_at', { ascending: true })
   if (error) throw error
-  return (data ?? []) as Proposal[]
+  return (data ?? []).map((row) => normalizeStaffRow(row))
 }
 
-export async function listAllProposals(): Promise<Proposal[]> {
+export async function listAllProposals(opts?: {
+  limit?: number
+  offset?: number
+}): Promise<ProposalWithStudent[]> {
+  const limit = opts?.limit ?? 200
+  const offset = opts?.offset ?? 0
   const { data, error } = await supabase
     .from('proposals')
-    .select('*')
+    .select(`${PROPOSAL_LIST_COLUMNS}, student:profiles!proposals_student_id_fkey(id, full_name)`)
     .order('created_at', { ascending: false })
+    .range(offset, offset + limit - 1)
   if (error) throw error
-  return (data ?? []) as Proposal[]
+  return (data ?? []).map((row) => normalizeStaffRow(row))
+}
+
+export async function countProposalsByStatuses(
+  statuses: ProposalStatus[],
+): Promise<number> {
+  const { count, error } = await supabase
+    .from('proposals')
+    .select('id', { count: 'exact', head: true })
+    .in('status', statuses)
+  if (error) throw error
+  return count ?? 0
 }
 
 interface DecisionInput {
@@ -131,7 +162,7 @@ export async function decideProposal(input: DecisionInput): Promise<Proposal> {
     action: input.status,
     notes: input.notes ?? null,
   })
-  return data as Proposal
+  return normalizeFullRow(data)
 }
 
 export async function addLog(entry: {
@@ -152,4 +183,40 @@ export async function listLogs(proposalId: string): Promise<ApprovalLog[]> {
     .order('created_at', { ascending: false })
   if (error) throw error
   return (data ?? []) as ApprovalLog[]
+}
+
+function emptyExtras(): Pick<Proposal, 'problem_statement' | 'proposed_solution' | 'extra_answers'> {
+  return { problem_statement: '', proposed_solution: '', extra_answers: {} }
+}
+
+function normalizeListRow(row: Record<string, unknown>): Proposal {
+  const base = row as unknown as Proposal
+  return {
+    ...base,
+    problem_statement:
+      typeof row.problem_statement === 'string' ? row.problem_statement : '',
+    proposed_solution:
+      typeof row.proposed_solution === 'string' ? row.proposed_solution : '',
+    extra_answers:
+      row.extra_answers && typeof row.extra_answers === 'object'
+        ? (row.extra_answers as Record<string, string>)
+        : {},
+  }
+}
+
+function normalizeFullRow(row: Record<string, unknown>): Proposal {
+  return {
+    ...emptyExtras(),
+    ...(row as unknown as Proposal),
+    extra_answers:
+      row.extra_answers && typeof row.extra_answers === 'object'
+        ? (row.extra_answers as Record<string, string>)
+        : {},
+  }
+}
+
+function normalizeStaffRow(row: Record<string, unknown>): ProposalWithStudent {
+  const student = row.student as { id: string; full_name: string } | null | undefined
+  const base = normalizeListRow(row)
+  return { ...base, student: student ?? null }
 }

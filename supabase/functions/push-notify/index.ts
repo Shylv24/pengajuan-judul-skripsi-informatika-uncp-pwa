@@ -95,28 +95,34 @@ Deno.serve(async (req) => {
 
     const payload = JSON.stringify({ title, body, url: url ?? '/' })
 
-    const results = await Promise.allSettled(
-      (subs ?? []).map((s) =>
-        webpush.sendNotification(
-          {
-            endpoint: s.endpoint,
-            keys: { p256dh: s.p256dh, auth: s.auth_key },
-          },
-          payload,
+    // Chunk fan-out to avoid Edge memory/timeout spikes under large subscriber sets.
+    const CHUNK = 40
+    const results: PromiseSettledResult<unknown>[] = []
+    for (let i = 0; i < (subs ?? []).length; i += CHUNK) {
+      const slice = (subs ?? []).slice(i, i + CHUNK)
+      const chunkResults = await Promise.allSettled(
+        slice.map((s) =>
+          webpush.sendNotification(
+            {
+              endpoint: s.endpoint,
+              keys: { p256dh: s.p256dh, auth: s.auth_key },
+            },
+            payload,
+          ),
         ),
-      ),
-    )
-
-    await Promise.all(
-      results.map(async (r, i) => {
-        if (
-          r.status === 'rejected' &&
-          (r.reason?.statusCode === 404 || r.reason?.statusCode === 410)
-        ) {
-          await supabase.from('push_subscriptions').delete().eq('endpoint', subs![i].endpoint)
-        }
-      }),
-    )
+      )
+      results.push(...chunkResults)
+      await Promise.all(
+        chunkResults.map(async (r, j) => {
+          if (
+            r.status === 'rejected' &&
+            (r.reason?.statusCode === 404 || r.reason?.statusCode === 410)
+          ) {
+            await supabase.from('push_subscriptions').delete().eq('endpoint', slice[j].endpoint)
+          }
+        }),
+      )
+    }
 
     return new Response(JSON.stringify({ sent: results.length }), {
       headers: { 'Content-Type': 'application/json' },

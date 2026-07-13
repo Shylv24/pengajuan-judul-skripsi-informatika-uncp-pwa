@@ -1,3 +1,4 @@
+import { supabase } from './client'
 import { listStudents } from '@/lib/supabase/profiles'
 import { listAllProposals } from '@/lib/supabase/proposals'
 import { countPendingVerificationRequests } from '@/lib/supabase/verification'
@@ -143,7 +144,64 @@ export async function fetchAdminDashboardStats(
   }
 }
 
+function mapRpcStats(raw: Record<string, unknown>): AdminDashboardStats {
+  const concentrationsRaw = Array.isArray(raw.concentrations) ? raw.concentrations : []
+  const monthlyRaw = Array.isArray(raw.monthlyTrend) ? raw.monthlyTrend : []
+  const recentRaw = Array.isArray(raw.recentActivity) ? raw.recentActivity : []
+
+  return {
+    totalProposals: Number(raw.totalProposals ?? 0),
+    submitted: Number(raw.submitted ?? 0),
+    approved: Number(raw.approved ?? 0),
+    rejected: Number(raw.rejected ?? 0),
+    pendingReview: Number(raw.pendingReview ?? 0),
+    totalStudents: Number(raw.totalStudents ?? 0),
+    verifiedStudents: Number(raw.verifiedStudents ?? 0),
+    pendingVerification: Number(raw.pendingVerification ?? 0),
+    reviewedPercent: Number(raw.reviewedPercent ?? 0),
+    pendingPercent: Number(raw.pendingPercent ?? 0),
+    concentrations: concentrationsRaw.map((c) => {
+      const row = c as { key: Concentration; count: number; percent: number }
+      return {
+        key: row.key,
+        label: CONCENTRATION_LABELS[row.key] ?? String(row.key),
+        count: Number(row.count ?? 0),
+        percent: Number(row.percent ?? 0),
+      }
+    }),
+    monthlyTrend: monthlyRaw.map((m) => {
+      const row = m as { key: string; count: number }
+      return {
+        label: monthLabel(row.key),
+        count: Number(row.count ?? 0),
+      }
+    }),
+    recentActivity: recentRaw.map((r) => {
+      const row = r as {
+        id: string
+        studentName: string
+        title: string
+        status: ProposalStatus
+        updatedAt: string
+      }
+      return {
+        id: row.id,
+        studentName: row.studentName || 'Mahasiswa',
+        title: row.title || 'Tanpa judul',
+        status: row.status,
+        date: formatDate(row.updatedAt),
+      }
+    }),
+  }
+}
+
 export async function loadAdminDashboardStats(): Promise<AdminDashboardStats> {
+  // Prefer server-side aggregation (migration 0010). Fall back for pre-migration DBs.
+  const { data, error } = await supabase.rpc('admin_dashboard_stats')
+  if (!error && data && typeof data === 'object') {
+    return mapRpcStats(data as Record<string, unknown>)
+  }
+
   const [students, proposals, pendingVerification] = await Promise.all([
     listStudents(),
     listAllProposals(),

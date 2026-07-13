@@ -64,12 +64,17 @@ export async function deleteResearchTheme(id: string): Promise<void> {
 }
 
 export async function reorderResearchThemes(orderedIds: string[]): Promise<void> {
-  await Promise.all(
-    orderedIds.map((id, index) =>
-      supabase
-        .from('research_themes')
-        .update({ sort_order: (index + 1) * 10, updated_at: new Date().toISOString() })
-        .eq('id', id),
-    ),
-  )
+  const { error } = await supabase.rpc('reorder_research_themes', {
+    p_ordered_ids: orderedIds,
+  })
+  if (error) {
+    await Promise.all(
+      orderedIds.map((id, index) =>
+        supabase
+          .from('research_themes')
+          .update({ sort_order: (index + 1) * 10, updated_at: new Date().toISOString() })
+          .eq('id', id),
+      ),
+    )
+  }
 }

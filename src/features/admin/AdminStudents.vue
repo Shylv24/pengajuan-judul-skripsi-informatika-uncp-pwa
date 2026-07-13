@@ -1,35 +1,41 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Search, ChevronRight, Pencil } from 'lucide-vue-next'
 import { buildChecklist } from '@/composables/useEligibility'
-import { listStudents } from '@/lib/supabase/profiles'
+import { searchStudents } from '@/lib/supabase/profiles'
 import { CONCENTRATION_LABELS, type Profile } from '@/lib/supabase/types'
 import StudentEditModal from './StudentEditModal.vue'
 
 const students = ref<Profile[]>([])
 const loading = ref(true)
 const query = ref('')
+const totalHint = ref(0)
 const editing = ref<Profile | null>(null)
 const modalOpen = ref(false)
 
-const filtered = computed(() => {
-  const q = query.value.trim().toLowerCase()
-  if (!q) return students.value
-  return students.value.filter(
-    (x) =>
-      x.full_name.toLowerCase().includes(q) ||
-      (x.nim ?? '').includes(query.value.trim()) ||
-      String(x.cohort_year ?? '').includes(q),
-  )
+let debounceTimer: ReturnType<typeof setTimeout> | null = null
+
+const eligibilityById = computed(() => {
+  const map = new Map<string, { ok: number; total: number; verified: boolean }>()
+  for (const s of students.value) {
+    const items = buildChecklist(s)
+    map.set(s.id, {
+      ok: items.filter((i) => i.ok).length,
+      total: items.length,
+      verified: Boolean(s.eligibility_verified_at),
+    })
+  }
+  return map
 })
 
 function eligibilitySummary(s: Profile): { ok: number; total: number; verified: boolean } {
-  const items = buildChecklist(s)
-  return {
-    ok: items.filter((i) => i.ok).length,
-    total: items.length,
-    verified: Boolean(s.eligibility_verified_at),
-  }
+  return (
+    eligibilityById.value.get(s.id) ?? {
+      ok: 0,
+      total: 0,
+      verified: Boolean(s.eligibility_verified_at),
+    }
+  )
 }
 
 function openEdit(s: Profile) {
@@ -42,16 +48,27 @@ function onSaved(updated: Profile) {
   if (idx >= 0) students.value[idx] = updated
 }
 
-async function load() {
+async function load(q = '') {
   loading.value = true
   try {
-    students.value = await listStudents()
+    students.value = await searchStudents(q, { limit: 80 })
+    if (!q) totalHint.value = students.value.length
   } finally {
     loading.value = false
   }
 }
 
-onMounted(load)
+watch(query, (q) => {
+  if (debounceTimer) clearTimeout(debounceTimer)
+  debounceTimer = setTimeout(() => {
+    void load(q)
+  }, 300)
+})
+
+onMounted(() => void load())
+onUnmounted(() => {
+  if (debounceTimer) clearTimeout(debounceTimer)
+})
 </script>
 
 <template>
@@ -60,7 +77,10 @@ onMounted(load)
       <div>
         <h2 class="text-headline-md text-primary">Data mahasiswa</h2>
         <p class="text-body-sm text-on-surface-variant">
-          {{ students.length }} terdaftar — klik baris untuk mengedit kelayakan.
+          Menampilkan {{ students.length }} mahasiswa
+          <span v-if="query.trim()">untuk pencarian</span>
+          <span v-else-if="totalHint">(maks. 80 per halaman)</span>
+          — klik baris untuk mengedit kelayakan.
         </p>
       </div>
       <div class="relative w-full sm:max-w-xs">
@@ -87,7 +107,7 @@ onMounted(load)
 
     <!-- Desktop table -->
     <div
-      v-else-if="filtered.length"
+      v-else-if="students.length"
       class="hidden overflow-hidden rounded-xl border border-secondary/25 bg-surface lg:block"
     >
       <div class="scrollbar-hide overflow-x-auto">
@@ -104,7 +124,7 @@ onMounted(load)
           </thead>
           <tbody class="divide-y divide-outline-variant/40">
             <tr
-              v-for="s in filtered"
+              v-for="s in students"
               :key="s.id"
               class="cursor-pointer hover:bg-surface-container-lowest/80"
               @click="openEdit(s)"
@@ -151,8 +171,8 @@ onMounted(load)
     </div>
 
     <!-- Mobile compact list -->
-    <ul v-if="!loading && filtered.length" class="space-y-2 lg:hidden">
-      <li v-for="s in filtered" :key="s.id">
+    <ul v-if="!loading && students.length" class="space-y-2 lg:hidden">
+      <li v-for="s in students" :key="s.id">
         <button
           type="button"
           class="flex w-full items-center gap-3 rounded-xl border border-secondary/25 bg-surface px-3 py-3 text-left active:scale-[0.99] motion-reduce:transform-none"

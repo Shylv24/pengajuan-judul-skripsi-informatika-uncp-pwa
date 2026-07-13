@@ -1,7 +1,7 @@
 ---
 status: active
 version: 0.1.0
-last_updated: 2026-07-09T18
+last_updated: 2026-07-13T10
 owners: [Agung Prasetyo — Prodi Informatika UNCP Palopo]
 related: [README.md, AGENTS.md, DESIGN.md, REVIEW.md]
 ---
@@ -332,6 +332,7 @@ push_subscriptions
 |---|---|---|
 | No SIAKAD integration | No API v1 | CSV bulk import |
 | Dynamic form field versioning | Soft deactivate only | Snapshot answers at submit if campus needs audit of old form versions |
+| Remote may lack migration `0010` | Perf RPC/indexes shipped in repo; need `supabase db push` | Apply before load testing / UAT staff dashboards |
 
 ## Open Questions & Decision Changelog
 
@@ -355,3 +356,4 @@ push_subscriptions
 | 2026-07-09 | Dokumentasi README / AGENTS / PLANNING / DESIGN diperbarui | Reflect current codebase |
 | 2026-07-10 | Phase 5: Web Push (subscribe + SW + role targeting), Lampiran 2 export, toggle notifikasi | Push & polish milestone |
 | 2026-07-12 | Dynamic form_fields + extra_answers; Lampiran 1 print; lock edit after submit | Campus-flexible Lampiran + PDF parity |
+| 2026-07-13 | Sidebar account footer; sticky AppShell header (`overflow-x: clip`); accent/Revisi contrast; lean queries + migration `0010` (`admin_dashboard_stats`, indexes); `studentProposals` store | Nav UX + a11y contrast + staff-scale perf — AGENTS/DESIGN/README sync |

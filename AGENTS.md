@@ -46,7 +46,7 @@ Supabase local (when initialized):
 
 ```bash
 supabase start               # local Supabase stack
-supabase db push             # apply migrations
+supabase db push             # apply migrations (includes 0010 perf indexes + admin_dashboard_stats)
 supabase functions serve     # local Edge Functions
 ```
 
@@ -56,14 +56,17 @@ supabase functions serve     # local Edge Functions
 src/
 ├── features/
 │   ├── auth/          # login, register, Google OAuth, session, role guards
-│   ├── proposals/     # form, draft, submit, status, studentNav config
-│   ├── kaprodi/       # review queue, approve, assign advisors
+│   ├── proposals/     # form, draft, submit, status, studentNav config, Lampiran print
+│   ├── kaprodi/       # review queue, approve/revise/reject, assign advisors
 │   ├── admin/         # schedules, eligibility, students, supervisors, stats, form fields
 │   ├── notifications/ # in-app notification center
 │   └── profile/       # account settings, install app entry
-├── components/        # AppShell, BottomNav, StudentSidebar, PwaPrompt, …
-├── composables/       # useEligibility, useOfflineSync, usePwaInstallPrompt, useSlidingHighlight
-├── stores/            # auth, pwa, sync, notifications, studentNav
+├── layouts/           # TabShellLayout — persistent shell + keep-alive tabs
+├── components/        # AppShell, BottomNav, StudentSidebar, KaprodiSidebar,
+│                      # AdminSidebar, SidebarAccountNav, PwaPrompt, …
+├── composables/       # useEligibility, useOfflineSync, usePwaInstallPrompt,
+│                      # useSlidingHighlight, useShellChrome, useStudentProposalFab
+├── stores/            # auth, pwa, sync, notifications, studentNav, studentProposals
 ├── lib/
 │   ├── supabase/      # typed client + query helpers (only entry to Supabase)
 │   ├── db.ts          # Dexie offline drafts
@@ -71,7 +74,7 @@ src/
 └── router/            # Vue Router + role meta guards
 
 supabase/
-├── migrations/        # SQL schema + RLS policies
+├── migrations/        # SQL schema + RLS + perf (0010 indexes, admin_dashboard_stats RPC)
 └── functions/         # Edge Functions (push-notify, notification-dispatch)
 ```
 
@@ -79,7 +82,29 @@ supabase/
 
 **PWA flow:** `vite-plugin-pwa` registers SW → `PwaPrompt.vue` handles update/offline/install UI → `usePwaInstallPrompt` schedules install banner → `stores/pwa.ts` holds `beforeinstallprompt` deferred event.
 
-**Nav pattern:** Active tabs use `NavSlidingHighlight` + `data-nav-key` + `useSlidingHighlight`. Student nav config in `features/proposals/studentNav.ts`; admin tabs in `features/admin/adminNav.ts` (includes Formulir). Dynamic Lampiran fields: `form_fields` + `proposals.extra_answers`. Print routes: `/lampiran-1/:id`, `/lampiran/:id`.
+**Shell / nav pattern:**
+- Shared chrome: `AppShell` (sticky header `z-30`) + role sidebars (`lg+`) + `BottomNav` (mobile).
+- Tab routes (`/mahasiswa`, `/kaprodi`, `/admin`, `/notifikasi`, `/profil`) use `TabShellLayout` + `keep-alive`.
+- Account actions (Notifikasi / Profil / Keluar) live in sidebar footer via `SidebarAccountNav` — **not** in the top header. Header shows title (+ optional `header-actions` slot) only.
+- Student: Notifikasi & Profil stay in main nav; footer is Keluar (+ FAB when applicable).
+- Admin sidebar tab clicks must `router.push` to `admin-dashboard` when leaving Notifikasi/Profil (dashboard unmounts otherwise).
+- Active tabs: `NavSlidingHighlight` + `data-nav-key` + `useSlidingHighlight`. Student config: `features/proposals/studentNav.ts`; admin tabs: `features/admin/adminNav.ts`.
+- Dynamic Lampiran fields: `form_fields` + `proposals.extra_answers`. Print: `/lampiran-1/:id`, `/lampiran/:id`.
+
+**Sticky header (do not regress):**
+- `AppShell` header is `sticky top-0`. Ancestors must **not** use `overflow-x: hidden` (breaks sticky in browsers). Use `overflow-x: clip` on `html`/`body`/`App.vue` root, and `overflow-x-clip` on `main` only.
+- Same sticky pattern on Lampiran print toolbars (`LampiranSatu` / `LampiranDua`).
+
+**Accent / revisi contrast:**
+- `AppButton` variant `accent` = `bg-tertiary-fixed-dim` + `text-on-tertiary-fixed` (dark brown on amber). Never pair amber fill with `text-on-tertiary-container` (low contrast — “nyaru”).
+- Same pairing for `StatusChip` `revision_required` and offline `OfflineBar` amber tone.
+
+**Performance (staff scale):**
+- Prefer lean column selects + pagination in `lib/supabase/proposals.ts` / `profiles.ts` (avoid unbounded `select('*')`).
+- Admin dashboard stats: call `admin_dashboard_stats()` RPC first (`adminStats.ts`); client aggregation is fallback only.
+- Student proposal list: shared `stores/studentProposals.ts` with inflight dedupe (AppShell FAB + views).
+- Kaprodi dashboard: single lean fetch + count helpers — avoid triple full-table downloads.
+- Push fan-out: Edge Functions chunk recipients (~40). Migration `0010_perf_indexes_and_stats.sql` must be applied on remote for RPC + indexes.
 
 ## Code Style
 
@@ -112,6 +137,7 @@ supabase/
 - Update AGENTS.md when commands or folder structure changes
 - Update README.md / DESIGN.md when user-facing behavior or UI patterns change materially
 - Enforce RLS on every new Supabase table
+- After code edits, keep `graphify-out/` current when the graphify toolchain is available (`graphify update .`)
 
 ### Ask first
 
@@ -129,3 +155,4 @@ supabase/
 - Implement §3 "Rencana Software" as the only path without `form_fields` — use Admin Formulir / `extra_answers` instead
 - Rely on Background Sync as the only offline replay mechanism (iOS fallback required)
 - Add supervision quota, lecturer login, or bimbingan progress features (title submission only)
+- Put `overflow-x-hidden` on ancestors of the sticky `AppShell` header (use `overflow-x-clip` instead)
