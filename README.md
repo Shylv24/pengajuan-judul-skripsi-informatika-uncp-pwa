@@ -2,7 +2,7 @@
 
 Progressive Web App (PWA) untuk pengajuan judul proposal skripsi mahasiswa Program Studi Informatika Universitas Cokroaminoto Palopo. Menggantikan alur cetak-isi-serahkan manual dengan formulir digital yang cepat, hemat kuota, dan mendukung offline-first.
 
-> Dokumen agen: [`AGENTS.md`](AGENTS.md) · Blueprint: [`PLANNING.md`](PLANNING.md) · Desain UI: [`DESIGN.md`](DESIGN.md)
+> Dokumentasi teknis lengkap (cetak biru): [`dokumentasi.md`](dokumentasi.md) · Dokumen agen: [`AGENTS.md`](AGENTS.md) · Blueprint: [`PLANNING.md`](PLANNING.md) · Desain UI: [`DESIGN.md`](DESIGN.md)
 
 ## Fitur utama
 

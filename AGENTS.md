@@ -1,6 +1,7 @@
 # AGENTS.md — Skripsi Proposal PWA (UNCP Palopo)
 
 > Bun + Vite + Vue 3 + TypeScript + Tailwind + Supabase PWA for thesis title proposals.
+> Full technical blueprint (living reference): dokumentasi.md — read for complete architecture, data model, flows, and dev guide before deep work.
 > Human docs: README.md — setup and deployment for humans.
 > Deploy: DEPLOY.md — Vercel (`pengajuskripsiuncp.vercel.app`).
 > Always read PLANNING.md at the start of a new conversation.

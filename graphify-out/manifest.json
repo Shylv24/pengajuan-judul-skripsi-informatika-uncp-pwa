@@ -180,17 +180,17 @@
     "semantic_hash": ""
   },
   "src/App.vue": {
-    "mtime": 1783908644.176781,
+    "mtime": 1783909180.4239507,
     "ast_hash": "7a3d4939556d9614a109a7808d9d22f9",
     "semantic_hash": ""
   },
   "src/components/AppButton.vue": {
-    "mtime": 1783908644.175071,
+    "mtime": 1783909180.419877,
     "ast_hash": "b9ea81bdee842cdf4260dfe896cc2d16",
     "semantic_hash": ""
   },
   "src/components/AppShell.vue": {
-    "mtime": 1783908645.0134425,
+    "mtime": 1783909180.4259787,
     "ast_hash": "84700862056882f6f8f47a3301772036",
     "semantic_hash": ""
   },
@@ -215,7 +215,7 @@
     "semantic_hash": ""
   },
   "src/components/OfflineBar.vue": {
-    "mtime": 1783908644.176781,
+    "mtime": 1783909180.419877,
     "ast_hash": "6fc4ec2e8d4deb893a97e5d85d25ea82",
     "semantic_hash": ""
   },
@@ -225,7 +225,7 @@
     "semantic_hash": ""
   },
   "src/components/StatusChip.vue": {
-    "mtime": 1783908644.176781,
+    "mtime": 1783909180.4259787,
     "ast_hash": "036375f01af7abe80a3829363f151d6f",
     "semantic_hash": ""
   },
@@ -250,7 +250,7 @@
     "semantic_hash": ""
   },
   "src/features/admin/AdminDashboard.vue": {
-    "mtime": 1783907177.986415,
+    "mtime": 1783909180.4182878,
     "ast_hash": "63342650c7305817953e04d2e97e21e6",
     "semantic_hash": ""
   },
@@ -265,7 +265,7 @@
     "semantic_hash": ""
   },
   "src/features/admin/AdminStudents.vue": {
-    "mtime": 1783907177.9960742,
+    "mtime": 1783909180.4254544,
     "ast_hash": "cc1e0306cb7a3f829b79de612c43f7a3",
     "semantic_hash": ""
   },
@@ -300,7 +300,7 @@
     "semantic_hash": ""
   },
   "src/features/kaprodi/KaprodiDashboard.vue": {
-    "mtime": 1783907177.9879246,
+    "mtime": 1783909180.419877,
     "ast_hash": "e64eb6095fc0b5932a93666af226c33e",
     "semantic_hash": ""
   },
@@ -385,12 +385,12 @@
     "semantic_hash": ""
   },
   "src/lib/supabase/profiles.ts": {
-    "mtime": 1783907177.9960742,
+    "mtime": 1783909180.4254544,
     "ast_hash": "01dc0ee7d210e00f95028cce76f2d84e",
     "semantic_hash": ""
   },
   "src/lib/supabase/proposals.ts": {
-    "mtime": 1783907177.9940674,
+    "mtime": 1783909180.4254544,
     "ast_hash": "ca01d52fdf9e20b4f9d006ddcdb81b1c",
     "semantic_hash": ""
   },
@@ -435,7 +435,7 @@
     "semantic_hash": ""
   },
   "src/router/index.ts": {
-    "mtime": 1783907177.9874206,
+    "mtime": 1783909180.4182878,
     "ast_hash": "b66fcaec342974df5aaa919c51dccca3",
     "semantic_hash": ""
   },
@@ -445,7 +445,7 @@
     "semantic_hash": ""
   },
   "src/stores/notifications.ts": {
-    "mtime": 1783907177.9879246,
+    "mtime": 1783909180.4229445,
     "ast_hash": "6b9190ec5cee42b5d52bef7eb9af4715",
     "semantic_hash": ""
   },
@@ -465,7 +465,7 @@
     "semantic_hash": ""
   },
   "supabase/functions/push-notify/index.ts": {
-    "mtime": 1783907178.002124,
+    "mtime": 1783909180.4259787,
     "ast_hash": "a9c00c79927ccd45f9816b2bad7c3d72",
     "semantic_hash": ""
   },
@@ -820,23 +820,23 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1783909093.6551025,
-    "ast_hash": "d0598f7344f08c02550cb6df92e97b95",
+    "mtime": 1783942064.620077,
+    "ast_hash": "d53d5c857f442cf359681acd86657007",
     "semantic_hash": ""
   },
   "DESIGN.md": {
-    "mtime": 1783909112.9433436,
+    "mtime": 1783909180.419877,
     "ast_hash": "9e2521508939355d3a50214cbbc47861",
     "semantic_hash": ""
   },
   "PLANNING.md": {
-    "mtime": 1783909126.9827876,
-    "ast_hash": "191d8ea4e84761c1092e3c3865bc7184",
+    "mtime": 1783942068.8819456,
+    "ast_hash": "68584a5ce1d96bdb8d2269f7e4c722e4",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1783909122.8654146,
-    "ast_hash": "4842552531104eb2a0266f489e77c1d7",
+    "mtime": 1783942067.2024236,
+    "ast_hash": "f25515b001b64496305259c77610a4b0",
     "semantic_hash": ""
   },
   "REVIEW.md": {
@@ -910,7 +910,7 @@
     "semantic_hash": ""
   },
   "src/components/StudentSidebar.vue": {
-    "mtime": 1783907972.0475793,
+    "mtime": 1783909180.4239507,
     "ast_hash": "bc2c2625c976874fabc981287441fa2b",
     "semantic_hash": ""
   },
@@ -930,7 +930,7 @@
     "semantic_hash": ""
   },
   "src/features/admin/AdminSidebar.vue": {
-    "mtime": 1783907969.8357923,
+    "mtime": 1783909180.419877,
     "ast_hash": "a59ba4358160d77180671a35998f7a7b",
     "semantic_hash": ""
   },
@@ -970,7 +970,7 @@
     "semantic_hash": ""
   },
   "src/lib/supabase/adminStats.ts": {
-    "mtime": 1783907177.9960742,
+    "mtime": 1783909180.4254544,
     "ast_hash": "695bd792b8fbc5bad345b9818c8ffe70",
     "semantic_hash": ""
   },
@@ -1025,7 +1025,7 @@
     "semantic_hash": ""
   },
   "src/layouts/TabShellLayout.vue": {
-    "mtime": 1783902573.732799,
+    "mtime": 1783941373.390496,
     "ast_hash": "155578d366b3ee2cd87544ef16243486",
     "semantic_hash": ""
   },
@@ -1045,7 +1045,7 @@
     "semantic_hash": ""
   },
   "src/layouts/__tests__/TabShellLayout.spec.ts": {
-    "mtime": 1783902573.732799,
+    "mtime": 1783941373.4036422,
     "ast_hash": "258d153fc9eda179c494682e2d526917",
     "semantic_hash": ""
   },
@@ -1085,7 +1085,7 @@
     "semantic_hash": ""
   },
   "src/features/proposals/LampiranDua.vue": {
-    "mtime": 1783908651.3573096,
+    "mtime": 1783909180.4259787,
     "ast_hash": "28575f0b58a78763f0e7459daf69a021",
     "semantic_hash": ""
   },
@@ -1160,7 +1160,7 @@
     "semantic_hash": ""
   },
   "DEPLOY.md": {
-    "mtime": 1783909134.549165,
+    "mtime": 1783909180.419877,
     "ast_hash": "b6082b801625a33bcf636251c0469d4b",
     "semantic_hash": ""
   },
@@ -1170,7 +1170,7 @@
     "semantic_hash": ""
   },
   "src/features/proposals/LampiranSatu.vue": {
-    "mtime": 1783908648.909709,
+    "mtime": 1783909180.4239507,
     "ast_hash": "b35fb9d174a6293a30e289415412c404",
     "semantic_hash": ""
   },
@@ -1195,7 +1195,7 @@
     "semantic_hash": ""
   },
   "src/lib/supabase/formFields.ts": {
-    "mtime": 1783907177.9879246,
+    "mtime": 1783909180.4229445,
     "ast_hash": "124de375d9150edfddf2551256b0e61e",
     "semantic_hash": ""
   },
@@ -1260,17 +1260,17 @@
     "semantic_hash": ""
   },
   "src/lib/supabase/researchThemes.ts": {
-    "mtime": 1783907177.986415,
+    "mtime": 1783909180.4182878,
     "ast_hash": "c7419f20f5f9bb35c7822cb400c4e6d5",
     "semantic_hash": ""
   },
   "src/stores/studentProposals.ts": {
-    "mtime": 1783907178.002124,
+    "mtime": 1783909180.4259787,
     "ast_hash": "06dd3abd4cecf203fa01c23dbc1adc56",
     "semantic_hash": ""
   },
   "supabase/functions/notification-dispatch/index.ts": {
-    "mtime": 1783907177.9879246,
+    "mtime": 1783909180.4214342,
     "ast_hash": "b422491d6175a1e77dad56638d98183f",
     "semantic_hash": ""
   },
@@ -1285,18 +1285,23 @@
     "semantic_hash": ""
   },
   "supabase/migrations/0010_perf_indexes_and_stats.sql": {
-    "mtime": 1783907177.9879246,
+    "mtime": 1783909180.419877,
     "ast_hash": "8e334033a454d7850436a165e3d14845",
     "semantic_hash": ""
   },
   "src/components/KaprodiSidebar.vue": {
-    "mtime": 1783907971.7405167,
+    "mtime": 1783909180.4239507,
     "ast_hash": "0f615672ac44e1f4ab4a1ab7bbff9d7d",
     "semantic_hash": ""
   },
   "src/components/SidebarAccountNav.vue": {
-    "mtime": 1783907758.035529,
+    "mtime": 1783909180.4259787,
     "ast_hash": "169fe234d4ed9dc7b9787009436eccba",
+    "semantic_hash": ""
+  },
+  "dokumentasi.md": {
+    "mtime": 1783942055.9555974,
+    "ast_hash": "8ba1cc02f47435cf0514b38d661b3fb8",
     "semantic_hash": ""
   }
 }

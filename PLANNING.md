@@ -9,7 +9,7 @@ related: [README.md, AGENTS.md, DESIGN.md, REVIEW.md]
 # PLANNING.md — Skripsi Proposal PWA (UNCP Palopo)
 
 > Digital thesis title proposal system for Informatics students at Universitas Cokroaminoto Palopo, replacing manual PDF print-and-submit workflow with a mobile-first PWA. Status: **Phase 4–5 (core built, polish & UAT)**. Read this first.
-> Human docs: README.md • Agent rules: AGENTS.md • UI: DESIGN.md • Review log: REVIEW.md
+> Human docs: README.md • Agent rules: AGENTS.md • UI: DESIGN.md • Review log: REVIEW.md • Full technical blueprint: dokumentasi.md
 
 ## Vision & Problem
 
