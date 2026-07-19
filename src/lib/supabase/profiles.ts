@@ -58,10 +58,21 @@ export async function searchStudents(
     .range(offset, offset + limit - 1)
 
   if (q) {
-    const escaped = q.replace(/[%_,.()]/g, ' ').trim()
+    const escaped = q.replace(/[%_,.()\"'\\]/g, ' ').trim()
     if (escaped) {
       const pattern = `%${escaped}%`
-      builder = builder.or(`full_name.ilike.${pattern},nim.ilike.${pattern}`)
+      const filters = [
+        `full_name.ilike.${pattern}`,
+        `nim.ilike.${pattern}`,
+        `phone.ilike.${pattern}`,
+        `email.ilike.${pattern}`,
+        `google_email.ilike.${pattern}`,
+      ]
+      const asYear = Number(escaped)
+      if (Number.isInteger(asYear) && asYear >= 2000 && asYear <= 2100) {
+        filters.push(`cohort_year.eq.${asYear}`)
+      }
+      builder = builder.or(filters.join(','))
     }
   }
 

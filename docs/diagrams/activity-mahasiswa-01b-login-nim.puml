@@ -1,0 +1,22 @@
+@startuml Activity_Mahasiswa_01b_Login_NIM
+title Login (NIM + Kata Sandi)
+
+|Mahasiswa|
+start
+:Masukkan NIM & kata sandi;
+
+|Sistem|
+if (Login berhasil?) then (tidak)
+  :Tampilkan error;
+  stop
+else (ya)
+  if (Profil lengkap?) then (ya)
+    :Arahkan ke beranda;
+    stop
+  else (belum)
+    :Arahkan ke lengkapi profil;
+    stop
+  endif
+endif
+
+@enduml

@@ -47,7 +47,7 @@ Supabase local (when initialized):
 
 ```bash
 supabase start               # local Supabase stack
-supabase db push             # apply migrations (includes 0010 perf indexes + admin_dashboard_stats)
+supabase db push             # apply pending migrations (0010 stats; 0011 supervisor_load_stats)
 supabase functions serve     # local Edge Functions
 ```
 
@@ -58,16 +58,17 @@ src/
 ├── features/
 │   ├── auth/          # login, register, Google OAuth, session, role guards
 │   ├── proposals/     # form, draft, submit, status, studentNav config, Lampiran print
-│   ├── kaprodi/       # review queue, approve/revise/reject, assign advisors
-│   ├── admin/         # schedules, eligibility, students, supervisors, stats, form fields
-│   ├── notifications/ # in-app notification center
+│   ├── kaprodi/       # review queue; approve/revise/reject titles only (no tahap, no supervisors)
+│   ├── admin/         # schedules, eligibility, students (search/sort), supervisors
+│   │                  #   (assignment + load), stats, form fields, announcements
+│   ├── notifications/ # in-app center — role-specific sources & deep links
 │   └── profile/       # account settings, install app entry
 ├── layouts/           # TabShellLayout — persistent shell + keep-alive tabs
 ├── components/        # AppShell, BottomNav, StudentSidebar, KaprodiSidebar,
 │                      # AdminSidebar, SidebarAccountNav, PwaPrompt, …
 ├── composables/       # useEligibility, useOfflineSync, usePwaInstallPrompt,
 │                      # useSlidingHighlight, useShellChrome, useStudentProposalFab
-├── stores/            # auth, pwa, sync, notifications, studentNav, studentProposals
+├── stores/            # auth, pwa, sync, notifications, studentNav, studentProposals, adminNav
 ├── lib/
 │   ├── supabase/      # typed client + query helpers (only entry to Supabase)
 │   ├── db.ts          # Dexie offline drafts
@@ -75,13 +76,23 @@ src/
 └── router/            # Vue Router + role meta guards
 
 supabase/
-├── migrations/        # SQL schema + RLS + perf (0010 indexes, admin_dashboard_stats RPC)
+├── migrations/        # SQL schema + RLS + perf (0010 stats; 0011 supervisor_load_stats)
 └── functions/         # Edge Functions (push-notify, notification-dispatch)
 ```
 
 **Data flow:** View → Pinia/composable → `lib/supabase` service → Supabase (RLS enforced). Offline drafts → Dexie → sync queue → replay on `online`.
 
 **PWA flow:** `vite-plugin-pwa` registers SW → `PwaPrompt.vue` handles update/offline/install UI → `usePwaInstallPrompt` schedules install banner → `stores/pwa.ts` holds `beforeinstallprompt` deferred event.
+
+**Roles (do not mix workflows):**
+- **Student** — draft/submit proposals, track status, print Lampiran when eligible.
+- **Kaprodi** — approve / revise / reject **titles only**. No `submission_stage` UI; no Pembimbing I/II selection. Home: `/kaprodi` only (`roles: ['kaprodi']`).
+- **Admin** — schedules, eligibility verification, students, **assign Pembimbing I & II** after `approved` (tab Dosen), load visibility per dosen, form fields, announcements. Never land on Kaprodi home (router redirects `kaprodi-dashboard` → `admin-dashboard`).
+
+**In-app notifications (`stores/notifications.ts`):**
+- Student → own proposal status + announcements → student dashboard / notifications.
+- Kaprodi → review queue → `kaprodi-review`.
+- Admin → pending verification (`?tab=verification`) + approved awaiting supervisors (`?tab=supervisors`) — **not** Kaprodi queue.
 
 **Shell / nav pattern:**
 - Shared chrome: `AppShell` (sticky header `z-30`) + role sidebars (`lg+`) + `BottomNav` (mobile).
@@ -91,6 +102,11 @@ supabase/
 - Admin sidebar tab clicks must `router.push` to `admin-dashboard` when leaving Notifikasi/Profil (dashboard unmounts otherwise).
 - Active tabs: `NavSlidingHighlight` + `data-nav-key` + `useSlidingHighlight`. Student config: `features/proposals/studentNav.ts`; admin tabs: `features/admin/adminNav.ts`.
 - Dynamic Lampiran fields: `form_fields` + `proposals.extra_answers`. Print: `/lampiran-1/:id`, `/lampiran/:id`.
+- Review detail back/home (`ReviewDetail.vue`) uses role: admin → `admin-dashboard`, kaprodi → `kaprodi-dashboard`.
+
+**Admin staff UI (search / sort):**
+- `AdminStudents` — search nama/NIM/telepon/email/angkatan; sortable columns including pembimbing when assigned.
+- `AdminSupervisors` — assignment panel (filter pending/done/all + search) then dosen load table (sortable); `assignProposalSupervisors` → `completed` when both I & II set.
 
 **Sticky header (do not regress):**
 - `AppShell` header is `sticky top-0`. Ancestors must **not** use `overflow-x: hidden` (breaks sticky in browsers). Use `overflow-x: clip` on `html`/`body`/`App.vue` root, and `overflow-x-clip` on `main` only.
@@ -103,9 +119,10 @@ supabase/
 **Performance (staff scale):**
 - Prefer lean column selects + pagination in `lib/supabase/proposals.ts` / `profiles.ts` (avoid unbounded `select('*')`).
 - Admin dashboard stats: call `admin_dashboard_stats()` RPC first (`adminStats.ts`); client aggregation is fallback only.
+- Supervisor load: `supervisor_load_stats()` RPC first (`supervisors.ts`); client aggregation is fallback.
 - Student proposal list: shared `stores/studentProposals.ts` with inflight dedupe (AppShell FAB + views).
 - Kaprodi dashboard: single lean fetch + count helpers — avoid triple full-table downloads.
-- Push fan-out: Edge Functions chunk recipients (~40). Migration `0010_perf_indexes_and_stats.sql` must be applied on remote for RPC + indexes.
+- Push fan-out: Edge Functions chunk recipients (~40). Migrations `0010` + `0011` must be applied on remote for RPCs + indexes.
 
 ## Code Style
 
@@ -133,10 +150,10 @@ supabase/
 
 ### Always (do without asking)
 
-- Read PLANNING.md at conversation start
+- Read PLANNING.md at conversation start (and dokumentasi.md for full blueprint when doing deep work)
 - Run lint + typecheck before declaring done
-- Update AGENTS.md when commands or folder structure changes
-- Update README.md / DESIGN.md when user-facing behavior or UI patterns change materially
+- Update AGENTS.md when commands, folder structure, or role workflows change
+- Update README.md / DESIGN.md / dokumentasi.md when user-facing behavior or UI patterns change materially
 - Enforce RLS on every new Supabase table
 - After code edits, keep `graphify-out/` current when the graphify toolchain is available (`graphify update .`)
 
@@ -146,6 +163,7 @@ supabase/
 - Changing database schema or RLS policies
 - Changing proposal status enum or eligibility rules
 - Adding new user roles
+- Adding hard supervision quotas or lecturer login
 
 ### Never
 
@@ -155,5 +173,7 @@ supabase/
 - Edit `dist/` or build output
 - Implement §3 "Rencana Software" as the only path without `form_fields` — use Admin Formulir / `extra_answers` instead
 - Rely on Background Sync as the only offline replay mechanism (iOS fallback required)
-- Add supervision quota, lecturer login, or bimbingan progress features (title submission only)
+- Add hard supervision quota, lecturer login, or bimbingan progress features (title submission only; Admin load **visibility** is allowed)
 - Put `overflow-x-hidden` on ancestors of the sticky `AppShell` header (use `overflow-x-clip` instead)
+- Route Admin notification deep-links into Kaprodi queue/home (use admin tabs instead)
+- Reintroduce Kaprodi UI for `submission_stage` or supervisor assignment

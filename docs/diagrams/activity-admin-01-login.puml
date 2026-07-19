@@ -1,0 +1,18 @@
+@startuml Activity_Admin_01_Login
+title Login Admin
+
+|Admin|
+start
+:Buka Portal Staf;
+:Masukkan email & kata sandi;
+
+|Sistem|
+if (Login berhasil & peran admin?) then (ya)
+  :Arahkan ke panel admin;
+  stop
+else (tidak)
+  :Tampilkan error;
+  stop
+endif
+
+@enduml

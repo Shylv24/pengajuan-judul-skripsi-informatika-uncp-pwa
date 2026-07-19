@@ -1,0 +1,21 @@
+@startuml Activity_Kaprodi_05_Lampiran
+title Cetak Lampiran (Opsional)
+
+|Kaprodi|
+start
+:Dari halaman tinjauan;
+
+if (Cetak?) then (Lampiran 1)
+  :Buka & cetak Lampiran 1;
+  stop
+else (Lampiran 2)
+  if (Status approved / completed?) then (ya)
+    :Buka & cetak Lampiran 2;
+    stop
+  else (belum)
+    :Belum tersedia;
+    stop
+  endif
+endif
+
+@enduml

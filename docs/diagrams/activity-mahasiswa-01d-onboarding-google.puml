@@ -1,0 +1,20 @@
+@startuml Activity_Mahasiswa_01d_Onboarding_Google
+title Lengkapi Profil Google
+
+|Mahasiswa|
+start
+:Isi NIM, nama, & telepon;
+:Kirim data;
+
+|Sistem|
+if (NIM valid & tersedia?) then (ya)
+  :Simpan profil;
+  |Mahasiswa|
+  :Masuk beranda;
+  stop
+else (tidak)
+  :Tampilkan error;
+  stop
+endif
+
+@enduml

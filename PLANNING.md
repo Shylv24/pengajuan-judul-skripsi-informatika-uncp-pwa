@@ -35,7 +35,8 @@ This PWA replaces the paper workflow with a structured digital form aligned to t
 - Eligibility gate before submit (SKS, semester, PDK, registration)
 - Admin-configurable submission days (day-of-week)
 - Proposal workflow: draft → submit → Kaprodi review → approve / revise / reject
-- Kaprodi records Pembimbing I & II after approval (dropdown from admin-managed dosen list — for Lampiran 2 export only; **no quota tracking**)
+- Kaprodi approve / revise / reject titles only (no `submission_stage` UI; no supervisor assignment)
+- Admin assigns Pembimbing I & II after approval (search/sort on Dosen + Mahasiswa tabs; **load visibility** for fair distribution, **no hard quota**)
 - Journal reference list (≥5) + file upload per reference
 - Offline draft persistence (IndexedDB) with online sync (Background Sync where supported; manual fallback on iOS)
 - Web Push notifications via Supabase Edge Functions
@@ -221,10 +222,10 @@ Student fills form → save draft to IndexedDB (always)
 #### ADR-004-old: Defer §3 Rencana Software field (Status: superseded, 2026-07-08)
 - Replaced by dynamic `form_fields` + `extra_answers` (2026-07-12).
 
-#### ADR-005: Title submission only — no supervision quota (Status: accepted, 2026-07-08)
-- **Context:** Research scope limits the system to thesis **title proposal** submission, not full bimbingan management.
-- **Decision:** No lecturer quota, load tracking, or dosen login. Kaprodi selects Pembimbing I & II from an admin-managed dosen lookup list solely to populate Lampiran 2 export.
-- **Consequences:** Simpler schema and roles; quota logic explicitly out of scope for sidang.
+#### ADR-005: Title submission only — load visibility without hard quota (Status: accepted, updated 2026-07-13)
+- **Context:** Research scope limits the system to thesis **title proposal** submission, not full bimbingan management. Fair distribution of supervisors still needs visibility.
+- **Decision:** No hard lecturer quota, no dosen login, no bimbingan progress. Kaprodi only approves/rejects/revises titles. **Admin** assigns Pembimbing I & II after approval and sees per-dosen load counts (approved/completed in current academic year) to distribute fairly.
+- **Consequences:** Simpler Kaprodi review; Admin Dosen tab owns assignment + load badges; hard caps and lecturer dashboards remain out of scope.
 
 ## Data Model
 
@@ -250,7 +251,7 @@ eligibility_rules (admin-configurable)
 submission_schedules
   academic_year_id, day_of_week (0=Sun..6=Sat), is_active
 
-supervisors (lookup only — no auth, no quota)
+supervisors (lookup only — no auth; load counts for Admin fairness)
   id, full_name, nidn, is_active
 
 proposals
@@ -261,9 +262,9 @@ proposals
   proposed_solution       -- min words from form_fields
   extra_answers (jsonb)   -- custom fields e.g. software_plan
   status [draft|submitted|under_review|revision_required|approved|rejected|completed]
-  submission_stage        -- filled by Kaprodi on approval
+  submission_stage        -- legacy/optional column; Kaprodi UI no longer sets it
   revision_notes, approved_at, approved_by
-  supervisor_1_id, supervisor_2_id (nullable FK → supervisors; Kaprodi fills after approval)
+  supervisor_1_id, supervisor_2_id (nullable FK → supervisors; Admin fills after Kaprodi approval)
   created_at, updated_at, submitted_at
 
 form_fields (admin-configurable Lampiran sections)
@@ -289,7 +290,8 @@ push_subscriptions
 - On `approved` → `completed`: no second submission in the same academic year unless Kaprodi/admin resets *(edge case — admin only)*
 - `submitted` only if eligibility rules pass AND current day is in `submission_schedules`
 - `pdk_completed` must be `true` (student has **passed** Praktek Dunia Kerja, semester 6)
-- Status transitions only: `draft→submitted→under_review→{approved|revision_required|rejected}`; `revision_required→draft`; `approved→completed` after advisor assignment
+- Status transitions only: `draft→submitted→under_review→{approved|revision_required|rejected}`; `revision_required→draft`; `approved→completed` after Admin assigns both Pembimbing I & II
+- Admin may reassign supervisors on `approved`/`completed`; incomplete pair keeps/reverts status to `approved`
 
 ### Eligibility rules (v1 seed)
 
@@ -332,7 +334,7 @@ push_subscriptions
 |---|---|---|
 | No SIAKAD integration | No API v1 | CSV bulk import |
 | Dynamic form field versioning | Soft deactivate only | Snapshot answers at submit if campus needs audit of old form versions |
-| Remote may lack migration `0010` | Perf RPC/indexes shipped in repo; need `supabase db push` | Apply before load testing / UAT staff dashboards |
+| Remote may lack migration `0010` / `0011` | Perf RPC/indexes + supervisor load shipped in repo; need `supabase db push` | Apply before load testing / UAT staff dashboards |
 
 ## Open Questions & Decision Changelog
 
@@ -357,3 +359,5 @@ push_subscriptions
 | 2026-07-10 | Phase 5: Web Push (subscribe + SW + role targeting), Lampiran 2 export, toggle notifikasi | Push & polish milestone |
 | 2026-07-12 | Dynamic form_fields + extra_answers; Lampiran 1 print; lock edit after submit | Campus-flexible Lampiran + PDF parity |
 | 2026-07-13 | Sidebar account footer; sticky AppShell header (`overflow-x: clip`); accent/Revisi contrast; lean queries + migration `0010` (`admin_dashboard_stats`, indexes); `studentProposals` store | Nav UX + a11y contrast + staff-scale perf — AGENTS/DESIGN/README sync |
+| 2026-07-13 | Admin assigns Pembimbing I & II + load visibility; Kaprodi title-only decisions; migration `0011_supervisor_load_stats` | Fair distribution without hard quota — ADR-005 update |
+| 2026-07-13 | Remove Kaprodi `submission_stage` UI; Admin students/supervisors search+sort; role-split notifications (admin ≠ kaprodi queue) | UX + role hygiene — AGENTS/dokumentasi sync |

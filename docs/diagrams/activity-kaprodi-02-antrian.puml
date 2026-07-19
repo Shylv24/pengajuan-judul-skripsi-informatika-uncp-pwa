@@ -1,0 +1,20 @@
+@startuml Activity_Kaprodi_02_Antrian
+title Lihat Antrian & Riwayat Pengajuan
+
+|Kaprodi|
+start
+:Buka dashboard Kaprodi;
+
+if (Tampilan?) then (Antrian)
+  |Sistem|
+  :Tampilkan proposal menunggu tinjauan\n(submitted / under_review);
+else (Semua)
+  |Sistem|
+  :Tampilkan seluruh riwayat pengajuan;
+endif
+
+|Kaprodi|
+:Pilih proposal untuk ditinjau;
+stop
+
+@enduml

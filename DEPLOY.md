@@ -68,12 +68,13 @@ curl -X POST "$SUPABASE_URL/functions/v1/notification-dispatch" \
 
 Admin juga bisa **Kirim sekarang** / **Jalankan sekarang** dari `/admin?tab=notifications` tanpa menunggu cron. Pengumuman terjadwal diproses saat cron (atau tombol jalankan) berjalan.
 
-### Performa dashboard staf (migration `0010`)
+### Performa dashboard staf (migration `0010` / `0011`)
 
-Jalankan `supabase db push` (atau SQL Editor untuk `0010_perf_indexes_and_stats.sql`) agar:
+Jalankan `supabase db push` (atau SQL Editor) agar:
 
-- indeks pada `proposals` / `profiles` / `push_subscriptions` aktif
-- RPC `admin_dashboard_stats()` tersedia (statistik admin tanpa unduh tabel penuh)
+- indeks pada `proposals` / `profiles` / `push_subscriptions` aktif (`0010`)
+- RPC `admin_dashboard_stats()` tersedia (`0010`)
+- RPC `supervisor_load_stats()` + indeks FK pembimbing tersedia (`0011`) — beban bimbingan di tab Admin Dosen
 
 Tanpa migrasi ini, UI tetap jalan lewat fallback client-side, tetapi lebih lambat pada data besar.
 

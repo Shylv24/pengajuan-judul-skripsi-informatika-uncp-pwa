@@ -12,7 +12,7 @@ export const PROPOSAL_NOTIFY_COLUMNS =
 export type ProposalListItem = Proposal
 
 export type ProposalWithStudent = Proposal & {
-  student?: { id: string; full_name: string } | null
+  student?: { id: string; full_name: string; nim?: string | null } | null
 }
 
 export async function getAcademicYearLabel(id: string): Promise<string> {
@@ -130,8 +130,6 @@ interface DecisionInput {
   status: Extract<ProposalStatus, 'approved' | 'revision_required' | 'rejected' | 'under_review'>
   notes?: string | null
   submissionStage?: string | null
-  supervisor1Id?: string | null
-  supervisor2Id?: string | null
   actorId: string
 }
 
@@ -140,9 +138,9 @@ export async function decideProposal(input: DecisionInput): Promise<Proposal> {
   if (input.status === 'approved') {
     patch.approved_by = input.actorId
     patch.approved_at = new Date().toISOString()
-    patch.submission_stage = input.submissionStage ?? null
-    patch.supervisor_1_id = input.supervisor1Id ?? null
-    patch.supervisor_2_id = input.supervisor2Id ?? null
+    if (input.submissionStage !== undefined) {
+      patch.submission_stage = input.submissionStage
+    }
   }
   if (input.status === 'revision_required' || input.status === 'rejected') {
     patch.revision_notes = input.notes ?? null
@@ -163,6 +161,58 @@ export async function decideProposal(input: DecisionInput): Promise<Proposal> {
     notes: input.notes ?? null,
   })
   return normalizeFullRow(data)
+}
+
+/** Admin assigns Pembimbing I & II after Kaprodi title approval. */
+export async function assignProposalSupervisors(input: {
+  id: string
+  supervisor1Id: string
+  supervisor2Id: string | null
+  actorId: string
+}): Promise<Proposal> {
+  const bothAssigned = Boolean(input.supervisor1Id && input.supervisor2Id)
+  const patch: Partial<Proposal> = {
+    supervisor_1_id: input.supervisor1Id,
+    supervisor_2_id: input.supervisor2Id,
+    status: bothAssigned ? 'completed' : 'approved',
+  }
+
+  const { data, error } = await supabase
+    .from('proposals')
+    .update(patch)
+    .eq('id', input.id)
+    .in('status', ['approved', 'completed'])
+    .select('*')
+    .single()
+  if (error) throw error
+
+  await addLog({
+    proposal_id: input.id,
+    actor_id: input.actorId,
+    action: 'assigned_supervisors',
+    notes: bothAssigned
+      ? 'Pembimbing I & II ditetapkan; status selesai.'
+      : 'Pembimbing I ditetapkan (Pembimbing II belum).',
+  })
+  return normalizeFullRow(data)
+}
+
+/** Approved / completed proposals for admin supervisor assignment. */
+export async function listApprovedForAssignment(opts?: {
+  limit?: number
+}): Promise<ProposalWithStudent[]> {
+  const limit = opts?.limit ?? 200
+  const yearId = await getCurrentAcademicYearId()
+  let query = supabase
+    .from('proposals')
+    .select(`${PROPOSAL_LIST_COLUMNS}, student:profiles!proposals_student_id_fkey(id, full_name, nim)`)
+    .in('status', ['approved', 'completed'])
+    .order('approved_at', { ascending: false })
+    .limit(limit)
+  if (yearId) query = query.eq('academic_year_id', yearId)
+  const { data, error } = await query
+  if (error) throw error
+  return (data ?? []).map((row) => normalizeStaffRow(row))
 }
 
 export async function addLog(entry: {
@@ -216,7 +266,10 @@ function normalizeFullRow(row: Record<string, unknown>): Proposal {
 }
 
 function normalizeStaffRow(row: Record<string, unknown>): ProposalWithStudent {
-  const student = row.student as { id: string; full_name: string } | null | undefined
+  const student = row.student as
+    | { id: string; full_name: string; nim?: string | null }
+    | null
+    | undefined
   const base = normalizeListRow(row)
   return { ...base, student: student ?? null }
 }

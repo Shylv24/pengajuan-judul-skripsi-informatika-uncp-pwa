@@ -1,0 +1,71 @@
+@startuml UseCase_Kaprodi
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Kaprodi" as K
+actor "Mahasiswa" as M <<secondary>>
+
+rectangle "Sistem Pengajuan Judul Skripsi PWA" {
+
+  package "Autentikasi & Akun" {
+    usecase "UC-K01\nLogin Staf" as UC01
+    usecase "UC-K02\nKelola Profil Akun" as UC02
+  }
+
+  package "Dashboard & Antrian" {
+    usecase "UC-K03\nLihat Dashboard\nKaprodi" as UC03
+    usecase "UC-K04\nLihat Antrian\nPeninjauan" as UC04
+    usecase "UC-K05\nLihat Riwayat\nSemua Pengajuan" as UC05
+  }
+
+  package "Peninjauan Judul" {
+    usecase "UC-K06\nTinjau Detail\nPengajuan" as UC06
+    usecase "UC-K07\nSetujui Judul\nProposal" as UC07
+    usecase "UC-K08\nMinta Revisi\nJudul" as UC08
+    usecase "UC-K09\nTolak Pengajuan\nJudul" as UC09
+    usecase "UC-K06a\nUnduh Referensi\nJurnal" as UC06a
+  }
+
+  package "Lampiran" {
+    usecase "UC-K10\nCetak Lampiran 1" as UC10
+    usecase "UC-K11\nCetak Lampiran 2" as UC11
+  }
+
+  package "Notifikasi" {
+    usecase "UC-K12\nLihat Notifikasi\nOperasional" as UC12
+  }
+
+  usecase "Catat Log\nKeputusan" as N1
+  usecase "Kirim Notifikasi\nke Mahasiswa" as N2
+
+  UC07 ..> N1 : <<include>>
+  UC08 ..> N1 : <<include>>
+  UC09 ..> N1 : <<include>>
+  UC07 ..> N2 : <<include>>
+  UC08 ..> N2 : <<include>>
+  UC09 ..> N2 : <<include>>
+
+  UC06a ..> UC06 : <<extend>>
+  UC10 ..> UC06 : <<extend>>
+  UC11 ..> UC06 : <<extend>>
+  M ..> UC04 : <<extend>>
+}
+
+K --> UC01
+K --> UC02
+K --> UC03
+K --> UC04
+K --> UC05
+K --> UC06
+K --> UC07
+K --> UC08
+K --> UC09
+K --> UC12
+
+note right of UC07
+  Hanya persetujuan judul.
+  Penugasan pembimbing
+  dilakukan Admin.
+end note
+
+@enduml

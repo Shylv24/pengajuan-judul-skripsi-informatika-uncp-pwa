@@ -28,7 +28,11 @@ const kindStyle: Record<NotificationKind, { icon: typeof Info; iconClass: string
 function openNotification(n: NotificationItem) {
   notifications.markRead(n.id)
   if (n.routeName) {
-    router.push({ name: n.routeName, params: n.routeParams ?? {} })
+    router.push({
+      name: n.routeName,
+      params: n.routeParams ?? {},
+      query: n.routeQuery ?? {},
+    })
   }
 }
 

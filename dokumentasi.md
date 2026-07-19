@@ -4,7 +4,7 @@ subjudul: "Cetak Biru Arsitektur, Perancangan, dan Panduan Pengembangan"
 institusi: "Program Studi Informatika, Universitas Cokroaminoto Palopo (UNCP)"
 penyusun: "Agung Prasetyo"
 status: living-document
-versi: "1.0.0"
+versi: "1.2.0"
 selaras_dengan_kode: "2026-07-13"
 dokumen_terkait: [README.md, AGENTS.md, PLANNING.md, DESIGN.md, DEPLOY.md, REVIEW.md]
 url_produksi: "https://pengajuskripsiuncp.vercel.app"
@@ -72,7 +72,7 @@ Sistem ini adalah **platform pengajuan judul proposal skripsi saja**, bukan alat
 - Formulir digital cerminan Lampiran 1, termasuk field dinamis (`form_fields` / `extra_answers`).
 - Gerbang kelayakan sebelum submit + pembatasan hari pengajuan (day-of-week).
 - Alur: draft → submit → review Kaprodi → approve / revisi / reject.
-- Pencatatan Pembimbing I & II oleh Kaprodi setelah persetujuan (hanya untuk ekspor Lampiran 2 — **tanpa** kuota bimbingan).
+- Penugasan Pembimbing I & II oleh **Admin** setelah judul disetujui (visibilitas beban bimbingan untuk pembagian adil — **tanpa** hard quota / login dosen).
 - Daftar referensi jurnal (≥ 5) + unggah berkas per referensi.
 - Draf offline (IndexedDB) + sinkronisasi (Background Sync bila didukung; fallback manual di iOS).
 - Notifikasi Web Push via Supabase Edge Functions.
@@ -151,8 +151,8 @@ Isi formulir → simpan draf ke IndexedDB (selalu)
   → jika online: upsert ke proposals (status=draft)
   → saat submit: cek kelayakan (klien + RLS) + cek hari pengajuan
   → status=submitted → Edge Function → push ke Kaprodi
-  → Kaprodi: approve | revisi | reject
-  → jika approve: tetapkan pembimbing → data Lampiran 2 → push ke mahasiswa
+  → Kaprodi: approve | revisi | reject (judul saja)
+  → jika approve: Admin tetapkan Pembimbing I & II (beban terlihat) → status completed bila keduanya terisi → push ke mahasiswa
 ```
 
 ### 3.3 Struktur Direktori
@@ -232,9 +232,9 @@ proposals
   proposed_solution        -- min kata dari form_fields
   extra_answers (jsonb)    -- field kustom, mis. software_plan
   status [draft|submitted|under_review|revision_required|approved|rejected|completed]
-  submission_stage         -- diisi Kaprodi saat approve
+  submission_stage         -- legacy/opsional; UI Kaprodi tidak lagi mengisi
   revision_notes, approved_at, approved_by
-  supervisor_1_id, supervisor_2_id (nullable FK → supervisors)
+  supervisor_1_id, supervisor_2_id (nullable FK → supervisors; Admin setelah Kaprodi approve)
   created_at, updated_at, submitted_at
 
 form_fields               -- bagian Lampiran yang dapat dikonfigurasi admin
@@ -266,6 +266,7 @@ Skema, RLS, dan seed berada di `supabase/migrations/` dan diterapkan berurutan v
 | `0008_research_themes.sql` | Tema penelitian per tahun/konsentrasi |
 | `0009_announcements.sql` | Pengumuman + aturan notifikasi otomatis |
 | `0010_perf_indexes_and_stats.sql` | Indeks performa + RPC `admin_dashboard_stats()` + RPC batch reorder |
+| `0011_supervisor_load_stats.sql` | Indeks FK pembimbing + RPC `supervisor_load_stats()` (beban Admin) |
 
 > **Catatan operasional.** Migrasi `0010` wajib diterapkan di remote agar RPC statistik dan indeks aktif; tanpanya UI tetap jalan lewat *fallback* client-side namun lebih lambat pada data besar.
 
@@ -274,7 +275,7 @@ Skema, RLS, dan seed berada di `supabase/migrations/` dan diterapkan berurutan v
 1. **Satu pipeline aktif** per mahasiswa per tahun akademik — status `draft`, `submitted`, `under_review`, atau `revision_required` dihitung aktif; maksimum satu pada satu waktu.
 2. **`rejected`** → proposal diarsipkan (riwayat *read-only*); mahasiswa boleh memulai proposal **baru** bila masih layak.
 3. **`revision_required`** → mahasiswa mengedit **record yang sama** (tanpa duplikasi).
-4. **`approved` → `completed`** → tidak ada pengajuan kedua di tahun akademik yang sama kecuali direset Kaprodi/admin (kasus tepi — admin saja).
+4. **`approved` → `completed`** → setelah Admin menetapkan Pembimbing I & II; tidak ada pengajuan kedua di tahun akademik yang sama kecuali direset Kaprodi/admin (kasus tepi — admin saja).
 5. **`submitted`** hanya bila aturan kelayakan lolos **dan** hari saat ini termasuk `submission_schedules`.
 6. **`pdk_completed`** harus `true` (mahasiswa telah lulus Praktek Dunia Kerja, semester 6).
 7. **Transisi status** yang diizinkan: `draft→submitted→under_review→{approved|revision_required|rejected}`; `revision_required→draft`; `approved→completed` setelah penetapan pembimbing.
@@ -322,22 +323,25 @@ Sumber logika: `src/stores/auth.ts` (state sesi, `role`, `needsGoogleOnboarding`
 
 ### 5.3 Peninjauan (Kaprodi)
 
-`KaprodiDashboard.vue` (antrean + filter Antrian/Semua) → `ReviewDetail.vue` (`/kaprodi/proposal/:id`). Tindakan: **Tolak** (`danger`), **Revisi** (`accent`, kuning kontras gelap), **Setujui** (`primary`). Saat approve: isi tahap pengajuan + Pembimbing I & II (dari `supervisors`). Setiap tindakan tercatat di `approval_logs`. Persetujuan/revisi/penolakan memicu push ke mahasiswa.
+`KaprodiDashboard.vue` (antrean + filter Antrian/Semua) → `ReviewDetail.vue` (`/kaprodi/proposal/:id`). Tindakan: **Tolak** (`danger`), **Revisi** (`accent`), **Setujui** (`primary`). Saat approve: konfirmasi judul saja — **tanpa** tahap pengajuan maupun memilih pembimbing. Setiap tindakan tercatat di `approval_logs` dan memicu push ke mahasiswa.
 
 ### 5.4 Administrasi (Admin)
 
 `AdminDashboard.vue` dengan tab tersinkron URL (`/admin?tab=…`):
 - **Ringkasan** (`AdminStatsOverview`): metrik dari RPC `admin_dashboard_stats()`.
-- **Mahasiswa**: tabel + pencarian server-side (debounce), edit flag kelayakan.
 - **Verifikasi**: antrean verifikasi NIM/kelayakan.
 - **Jadwal**: hari pengajuan (`submission_schedules`).
-- **Dosen**: kelola `supervisors`.
+- **Mahasiswa** (`AdminStudents`): cari nama/NIM/telepon/email/angkatan; tabel sortable (termasuk kolom pembimbing bila judul sudah disetujui); edit flag kelayakan.
+- **Dosen** (`AdminSupervisors`): kelola `supervisors`, tabel beban (sortable), panel penugasan dengan filter Belum/Sudah/Semua + pencarian nama/NIM/judul/dosen; RPC `supervisor_load_stats` / fallback.
 - **Formulir**: kelola `form_fields` (drag-and-drop urutan) + `research_themes`.
-- **Notifikasi**: kirim pengumuman manual + atur `notification_rules` (buka/tutup hari, pengingat verifikasi) via `notification-dispatch`.
+- **Notifikasi**: kirim pengumuman manual + atur `notification_rules` via `notification-dispatch`.
 
 ### 5.5 Notifikasi
 
-- **In-app:** `stores/notifications.ts` + `NotificationsView.vue` (badge di bottom nav).
+- **In-app:** `stores/notifications.ts` + `NotificationsView.vue` (badge di bottom nav). Sumber & deep-link **per peran**:
+  - Mahasiswa → status proposal + pengumuman
+  - Kaprodi → antrean tinjau → `kaprodi-review`
+  - Admin → verifikasi pending (`?tab=verification`) + penugasan pembimbing (`?tab=supervisors`) — **bukan** antrean Kaprodi
 - **Web Push:** klien subscribe via `src/lib/push.ts` → baris di `push_subscriptions`. Edge Function `push-notify` men-*dispatch* per `user_id` atau `role` (role `student`/`admin` = JWT admin saja). Handler `push`/`notificationclick` di `public/push-sw.js` (di-*import* ke SW terbangun via `workbox.importScripts`). Fan-out di-*chunk* (~40 penerima). Tanpa VAPID, toggle push disembunyikan dan sistem *graceful degrade* ke notifikasi in-app.
 
 ### 5.6 Ekspor Lampiran
@@ -507,8 +511,8 @@ Sumber: `src/router/index.ts`.
 | `/mahasiswa` | `student-dashboard` | Mahasiswa | Beranda & kelayakan (tab shell) |
 | `/mahasiswa/pengajuan` | `student-proposals` | Mahasiswa | Daftar pengajuan (tab shell) |
 | `/mahasiswa/proposal/:clientId` | `proposal-form` | Mahasiswa | Formulir (mode fokus) |
-| `/kaprodi` | `kaprodi-dashboard` | Kaprodi, Admin | Antrean review (tab shell) |
-| `/kaprodi/proposal/:id` | `kaprodi-review` | Kaprodi, Admin | Detail review |
+| `/kaprodi` | `kaprodi-dashboard` | Kaprodi | Antrian review (tab shell; Admin diarahkan ke admin-dashboard) |
+| `/kaprodi/proposal/:id` | `kaprodi-review` | Kaprodi (Admin boleh akses detail jika perlu) | Detail review |
 | `/admin` | `admin-dashboard` | Admin | Panel pengaturan (`?tab=`) (tab shell) |
 | `/notifikasi` | `notifications` | Auth | Pusat notifikasi (tab shell) |
 | `/profil` | `profile` | Auth | Profil & akun (tab shell) |
@@ -518,7 +522,7 @@ Sumber: `src/router/index.ts`.
 
 ## Lampiran B — Peta Modul
 
-**`src/lib/supabase/`** (pintu tunggal ke Supabase): `client.ts` (klien + `isSupabaseConfigured`), `types.ts` (tipe & label domain), `proposals.ts`, `profiles.ts` (+ `checkEligibility`, `isSubmissionDayOpen`, `searchStudents`, `listStudentDirectory`), `references.ts`, `supervisors.ts`, `schedules.ts`, `verification.ts`, `formFields.ts`, `researchThemes.ts`, `announcements.ts`, `notificationRules.ts`, `adminStats.ts`, `pushSubscriptions.ts`, `notify.ts`, `pushDiag.ts`, `googleAuth.ts`, `errors.ts`, `index.ts`.
+**`src/lib/supabase/`** (pintu tunggal ke Supabase): `client.ts` (klien + `isSupabaseConfigured`), `types.ts` (tipe & label domain), `proposals.ts` (+ `assignProposalSupervisors`, `listApprovedForAssignment`), `profiles.ts` (+ `checkEligibility`, `isSubmissionDayOpen`, `searchStudents` luas, `listStudentDirectory`), `references.ts`, `supervisors.ts` (+ `listSupervisorsWithLoad`), `schedules.ts`, `verification.ts`, `formFields.ts`, `researchThemes.ts`, `announcements.ts`, `notificationRules.ts`, `adminStats.ts`, `pushSubscriptions.ts`, `notify.ts`, `pushDiag.ts`, `googleAuth.ts`, `errors.ts`, `index.ts`.
 
 **`src/stores/`** (Pinia): `auth.ts`, `pwa.ts`, `sync.ts`, `notifications.ts`, `studentNav.ts`, `studentProposals.ts` (cache + inflight dedupe), `adminNav.ts`.
 
@@ -536,7 +540,7 @@ Sumber: `PLANNING.md`.
 | 002 | Background Sync sebagai progressive enhancement (fallback iOS wajib) | accepted |
 | 003 | Flag kelayakan dikelola admin (bukan integrasi SIAKAD) | accepted |
 | 004 | Rencana Software via `form_fields` + `extra_answers` (jsonb) | accepted (menggantikan 004-old) |
-| 005 | Lingkup pengajuan judul saja — tanpa kuota bimbingan | accepted |
+| 005 | Lingkup pengajuan judul saja — Admin assign pembimbing + load visibility (bukan hard quota / login dosen) | accepted (updated 2026-07-13) |
 | 006 | Satu pipeline proposal per mahasiswa per tahun | accepted |
 | 007 | Prompt install PWA ditunda + UX per platform | accepted |
 
@@ -568,3 +572,5 @@ Dokumen ini **hidup bersama kode**. Perbarui ketika terjadi perubahan materiil:
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 1.0.0 | 2026-07-13 | Penyusunan awal — sintesis PLANNING/AGENTS/DESIGN/README/DEPLOY menjadi cetak biru ilmiah tunggal |
+| 1.1.0 | 2026-07-13 | Penugasan pembimbing pindah ke Admin + visibilitas beban; Kaprodi hanya keputusan judul |
+| 1.2.0 | 2026-07-13 | Hapus UI tahap Kaprodi; notifikasi per peran; Admin cari/urut mahasiswa & dosen; sinkron AGENTS/README/PLANNING |

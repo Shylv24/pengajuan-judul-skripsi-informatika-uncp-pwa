@@ -1,0 +1,23 @@
+@startuml Activity_Mahasiswa_04_Pelacakan_Revisi
+title Pelacakan, Revisi & Cetak
+
+|Mahasiswa|
+start
+:Cek status pengajuan;
+
+switch (Status?)
+case ( Menunggu tinjauan )
+  :Pantau notifikasi;
+case ( Perlu revisi )
+  :Perbaiki & kirim ulang;
+case ( Disetujui )
+  :Tunggu penugasan pembimbing (Admin);
+case ( Ditolak )
+  :Ajukan judul baru (jika layak);
+case ( Selesai )
+  :Cetak Lampiran 1 / 2;
+endswitch
+
+stop
+
+@enduml

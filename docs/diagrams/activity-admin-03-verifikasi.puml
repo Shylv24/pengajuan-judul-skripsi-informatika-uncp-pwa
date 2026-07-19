@@ -1,0 +1,27 @@
+@startuml Activity_Admin_03_Verifikasi
+title Verifikasi Kelayakan Mahasiswa
+
+|Mahasiswa|
+:Kirim permintaan verifikasi;
+
+|Admin|
+start
+:Buka tab Verifikasi;
+:Pilih permintaan mahasiswa;
+:Isi data kelayakan\n(SKS, semester, PDK, registrasi, dll.);
+
+if (Keputusan?) then (Setujui)
+  |Sistem|
+  :Perbarui profil mahasiswa;
+  :Notifikasi ke mahasiswa;
+  |Admin|
+  stop
+else (Tolak)
+  |Sistem|
+  :Catat catatan penolakan;
+  :Notifikasi ke mahasiswa;
+  |Admin|
+  stop
+endif
+
+@enduml

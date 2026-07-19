@@ -1,0 +1,18 @@
+@startuml Activity_Kaprodi_01_Login
+title Login Kaprodi
+
+|Kaprodi|
+start
+:Buka Portal Staf;
+:Masukkan email & kata sandi;
+
+|Sistem|
+if (Login berhasil & peran kaprodi?) then (ya)
+  :Arahkan ke dashboard Kaprodi;
+  stop
+else (tidak)
+  :Tampilkan error;
+  stop
+endif
+
+@enduml

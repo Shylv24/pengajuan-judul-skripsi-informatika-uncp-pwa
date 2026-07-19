@@ -1,0 +1,23 @@
+@startuml Activity_Admin_05_Penugasan_Pembimbing
+title Penugasan Pembimbing
+
+|Admin|
+start
+:Buka tab Dosen;
+:Lihat proposal disetujui\nbelum ditugaskan;
+
+:Pilih Pembimbing I & II;
+
+|Sistem|
+if (Keduanya terisi?) then (ya)
+  :Status proposal → completed;
+  :Perbarui beban dosen;
+  |Admin|
+  stop
+else (belum)
+  :Tetap status approved;
+  |Admin|
+  stop
+endif
+
+@enduml

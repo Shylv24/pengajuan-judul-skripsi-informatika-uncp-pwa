@@ -1,0 +1,21 @@
+@startuml Activity_Kaprodi_03_Tinjau
+title Tinjau Detail Pengajuan
+
+|Kaprodi|
+start
+:Buka detail pengajuan;
+
+|Sistem|
+:Tampilkan identitas mahasiswa;
+:Tampilkan isi proposal & referensi;
+
+|Kaprodi|
+if (Perlu unduh referensi?) then (ya)
+  :Unduh berkas jurnal;
+else (tidak)
+endif
+
+:Siap mengambil keputusan;
+stop
+
+@enduml

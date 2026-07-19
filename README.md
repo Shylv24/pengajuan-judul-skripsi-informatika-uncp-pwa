@@ -9,8 +9,8 @@ Progressive Web App (PWA) untuk pengajuan judul proposal skripsi mahasiswa Progr
 | Area | Kemampuan |
 |------|-----------|
 | **Mahasiswa** | Dashboard kelayakan, formulir pengajuan (Lampiran 1), daftar pengajuan, draft offline, login NIM / Google |
-| **Kaprodi** | Antrian review, approve / revisi / tolak, penugasan pembimbing I & II |
-| **Admin** | Jadwal pengajuan, aturan kelayakan, verifikasi manual, kelola mahasiswa & dosen, ringkasan statistik |
+| **Kaprodi** | Antrian review, approve / revisi / tolak judul |
+| **Admin** | Jadwal, kelayakan, verifikasi, mahasiswa (cari/urut), dosen + penugasan pembimbing & beban, statistik |
 | **Bersama** | Notifikasi in-app, profil & ganti kata sandi, PWA install prompt, sinkronisasi offline |
 
 ## Tech stack
@@ -82,7 +82,7 @@ Setelah login, `/beranda` mengarahkan ke dashboard sesuai role.
 | `/mahasiswa` | Mahasiswa | Beranda & status kelayakan |
 | `/mahasiswa/pengajuan` | Mahasiswa | Daftar pengajuan |
 | `/mahasiswa/proposal/:clientId` | Mahasiswa | Formulir pengajuan (mode fokus, tanpa bottom nav) |
-| `/kaprodi` | Kaprodi, Admin | Antrian review |
+| `/kaprodi` | Kaprodi | Antrian review (bukan Admin) |
 | `/admin` | Admin | Panel pengaturan (`?tab=` termasuk `form` Formulir, `notifications` Notifikasi mahasiswa) |
 | `/notifikasi` | Semua (auth) | Pusat notifikasi |
 | `/profil` | Semua (auth) | Profil & pengaturan akun |

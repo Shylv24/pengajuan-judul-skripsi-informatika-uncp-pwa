@@ -6,7 +6,8 @@ import {
   markAnnouncementRead,
   markAnnouncementsRead,
 } from '@/lib/supabase/announcements'
-import { listReviewQueue } from '@/lib/supabase/proposals'
+import { listApprovedForAssignment, listReviewQueue } from '@/lib/supabase/proposals'
+import { listPendingVerificationRequests } from '@/lib/supabase/verification'
 import { useStudentProposalsStore } from '@/stores/studentProposals'
 import { STATUS_LABELS, type Proposal, type UserRole } from '@/lib/supabase/types'
 
@@ -21,6 +22,7 @@ export interface NotificationItem {
   read: boolean
   routeName?: string
   routeParams?: Record<string, string>
+  routeQuery?: Record<string, string>
   /** When set, mark-read also writes announcement_reads. */
   announcementId?: string
 }
@@ -139,7 +141,7 @@ export const useNotificationStore = defineStore('notifications', () => {
         }))
 
         built = [...fromProposals, ...fromAnnouncements]
-      } else {
+      } else if (role === 'kaprodi') {
         const queue = await listReviewQueue()
         built = queue.map((p) => ({
           id: `queue-${p.id}-${p.status}`,
@@ -151,6 +153,37 @@ export const useNotificationStore = defineStore('notifications', () => {
           routeName: 'kaprodi-review',
           routeParams: { id: p.id },
         }))
+      } else if (role === 'admin') {
+        const [pendingVerif, awaitingAssign] = await Promise.all([
+          listPendingVerificationRequests().catch(() => []),
+          listApprovedForAssignment().catch(() => []),
+        ])
+
+        const fromVerif: NotificationItem[] = pendingVerif.map((r) => ({
+          id: `verif-${r.id}`,
+          kind: 'info' as const,
+          title: 'Verifikasi Kelayakan',
+          body: `${r.student?.full_name || 'Mahasiswa'} menunggu verifikasi kelayakan.`,
+          time: r.created_at,
+          read: false,
+          routeName: 'admin-dashboard',
+          routeQuery: { tab: 'verification' },
+        }))
+
+        const fromAssign: NotificationItem[] = awaitingAssign
+          .filter((p) => !p.supervisor_1_id || !p.supervisor_2_id)
+          .map((p) => ({
+            id: `assign-${p.id}`,
+            kind: 'info' as const,
+            title: 'Penugasan Pembimbing',
+            body: `Judul "${p.proposed_title}" disetujui — tetapkan Pembimbing I & II.`,
+            time: p.approved_at ?? p.updated_at,
+            read: false,
+            routeName: 'admin-dashboard',
+            routeQuery: { tab: 'supervisors' },
+          }))
+
+        built = [...fromVerif, ...fromAssign]
       }
       items.value = applyLocalReadState(built)
     } catch (err) {

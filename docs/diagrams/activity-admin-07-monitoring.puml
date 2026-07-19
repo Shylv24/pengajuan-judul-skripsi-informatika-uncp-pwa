@@ -1,0 +1,19 @@
+@startuml Activity_Admin_07_Monitoring
+title Monitoring Dashboard
+
+|Admin|
+start
+:Buka tab Ringkasan;
+
+|Sistem|
+:Tampilkan statistik pengajuan\n(antrean, verifikasi, penugasan);
+
+|Admin|
+if (Perlu tindak lanjut?) then (ya)
+  :Buka tab terkait\n(Verifikasi / Dosen);
+  stop
+else (tidak)
+  stop
+endif
+
+@enduml

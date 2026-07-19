@@ -162,7 +162,8 @@ Saat masuk dashboard admin, tampil **AdminStatsOverview**:
 - Tren 6 bulan (bar chart CSS) + distribusi konsentrasi
 - Status peninjauan (semua lebar layar) + aktivitas terbaru (tabel desktop / daftar mobile)
 
-Tab **Mahasiswa**: tabel ringkas desktop + modal edit; mobile daftar kompak tap-to-edit.
+Tab **Mahasiswa**: tabel desktop sortable (klik header) + pencarian nama/NIM/telepon/email/angkatan + kolom pembimbing; mobile daftar kompak tap-to-edit.
+Tab **Dosen**: panel penugasan di atas (filter Belum/Sudah/Semua + cari) dengan tabel sortable; di bawah daftar beban dosen (sortable). Dropdown opsi dosen menampilkan `(N mhs)`.
 
 ## Navigation — Mahasiswa
 

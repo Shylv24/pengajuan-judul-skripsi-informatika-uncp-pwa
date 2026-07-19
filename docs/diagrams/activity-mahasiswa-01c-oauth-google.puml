@@ -1,0 +1,23 @@
+@startuml Activity_Mahasiswa_01c_OAuth_Google
+title Login / Daftar via Google
+
+|Mahasiswa|
+start
+:Pilih masuk/daftar dengan Google;
+:Autentikasi di Google;
+
+|Sistem|
+if (Login berhasil?) then (tidak)
+  :Kembali ke login + error;
+  stop
+else (ya)
+  if (NIM sudah terisi?) then (ya)
+    :Arahkan ke beranda;
+    stop
+  else (belum)
+    :Arahkan ke lengkapi profil;
+    stop
+  endif
+endif
+
+@enduml

@@ -1,0 +1,132 @@
+@startuml Class_Diagram_Domain
+title Class Diagram — Model Domain (Pengajuan Judul Skripsi PWA)
+
+skinparam classAttributeIconSize 0
+hide empty members
+
+class Profil {
+  id
+  peran : Mahasiswa | Kaprodi | Admin
+  nim
+  nama_lengkap
+  telepon
+  konsentrasi
+  total_sks
+  semester
+  pdk_selesai
+  registrasi_aktif
+  --
+  cekKelayakan()
+}
+
+class Proposal {
+  id
+  client_id
+  judul
+  tema_penelitian
+  lokasi_penelitian
+  temuan_masalah
+  usulan_solusi
+  status
+  catatan_revisi
+  extra_answers
+  --
+  simpanDraf()
+  kirim()
+}
+
+class PermintaanVerifikasi {
+  id
+  status
+  catatan_mahasiswa
+  catatan_admin
+  --
+  ajukan()
+  tinjau()
+}
+
+class TahunAkademik {
+  id
+  label
+  tahun_aktif
+}
+
+class AturanKelayakan {
+  rule_key
+  rule_value
+  aktif
+}
+
+class JadwalPengajuan {
+  hari_minggu
+  aktif
+}
+
+class DosenPembimbing {
+  id
+  nama
+  nidn
+  aktif
+}
+
+class ReferensiJurnal {
+  id
+  sitasi
+  file_path
+}
+
+class LogKeputusan {
+  id
+  aksi
+  catatan
+  waktu
+}
+
+class FieldFormulir {
+  field_key
+  label
+  tipe
+  wajib
+  min_kata
+}
+
+class TemaPenelitian {
+  id
+  judul_tema
+  konsentrasi
+}
+
+class Pengumuman {
+  id
+  judul
+  isi
+  jadwal_kirim
+}
+
+' --- Relasi ---
+
+Profil "1" --> "0..*" Proposal : mengajukan
+Profil "1" --> "0..*" PermintaanVerifikasi : minta verifikasi
+Profil "1" --> "0..*" LogKeputusan : melakukan
+
+TahunAkademik "1" --> "0..*" Proposal : periode
+TahunAkademik "1" --> "0..*" JadwalPengajuan
+TahunAkademik "1" --> "0..*" TemaPenelitian
+
+Proposal "1" --> "0..*" ReferensiJurnal : memiliki
+Proposal "1" --> "0..*" LogKeputusan : tercatat
+Proposal "0..1" --> "0..1" DosenPembimbing : pembimbing I
+Proposal "0..1" --> "0..1" DosenPembimbing : pembimbing II
+
+FieldFormulir ..> Proposal : mengisi (dinamis)
+TemaPenelitian ..> Proposal : dipilih
+
+Profil "1" --> "0..*" Pengumuman : buat (admin)
+
+note bottom of Proposal
+  Status: draft → submitted →
+  approved / revisi / ditolak →
+  completed (setelah penugasan pembimbing)
+end note
+
+@enduml

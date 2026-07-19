@@ -23,13 +23,11 @@ import { sendPushNotification } from '@/lib/supabase/notify'
 import { decideProposal, getProposal } from '@/lib/supabase/proposals'
 import { getProfile } from '@/lib/supabase/profiles'
 import { listReferences, referenceFileUrl } from '@/lib/supabase/references'
-import { listSupervisors } from '@/lib/supabase/supervisors'
 import {
   CONCENTRATION_LABELS,
   type Profile,
   type Proposal,
   type ProposalReference,
-  type Supervisor,
 } from '@/lib/supabase/types'
 import { formatDate } from '@/lib/format'
 
@@ -41,7 +39,6 @@ const id = route.params.id as string
 const proposal = ref<Proposal | null>(null)
 const student = ref<Profile | null>(null)
 const references = ref<ProposalReference[]>([])
-const supervisors = ref<Supervisor[]>([])
 const loading = ref(true)
 const busy = ref(false)
 const error = ref('')
@@ -51,13 +48,14 @@ const showApprove = ref(false)
 const showRevise = ref(false)
 const showReject = ref(false)
 
-const submissionStage = ref('')
-const supervisor1 = ref<string | null>(null)
-const supervisor2 = ref<string | null>(null)
 const notes = ref('')
 
 const editable = computed(
   () => proposal.value?.status === 'submitted' || proposal.value?.status === 'under_review',
+)
+
+const homeRoute = computed(() =>
+  auth.role === 'admin' ? 'admin-dashboard' : 'kaprodi-dashboard',
 )
 
 const shellTitle = computed(() => {
@@ -70,14 +68,10 @@ async function load() {
   try {
     proposal.value = await getProposal(id)
     if (proposal.value) {
-      ;[student.value, references.value, supervisors.value] = await Promise.all([
+      ;[student.value, references.value] = await Promise.all([
         getProfile(proposal.value.student_id),
         listReferences(proposal.value.id),
-        listSupervisors(true),
       ])
-      submissionStage.value = proposal.value.submission_stage ?? ''
-      supervisor1.value = proposal.value.supervisor_1_id
-      supervisor2.value = proposal.value.supervisor_2_id
     }
   } finally {
     loading.value = false
@@ -101,13 +95,13 @@ async function approve() {
     await decideProposal({
       id: proposal.value.id,
       status: 'approved',
-      submissionStage: submissionStage.value || null,
-      supervisor1Id: supervisor1.value,
-      supervisor2Id: supervisor2.value,
       actorId: auth.userId,
     })
-    await notify('Pengajuan Disetujui', 'Judul proposal Anda telah disetujui.')
-    router.push({ name: 'kaprodi-dashboard' })
+    await notify(
+      'Pengajuan Disetujui',
+      'Judul proposal Anda telah disetujui. Penugasan pembimbing akan dilakukan oleh Admin.',
+    )
+    router.push({ name: homeRoute.value })
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Gagal menyetujui.'
   } finally {
@@ -126,7 +120,7 @@ async function decide(status: 'revision_required' | 'rejected') {
       status === 'rejected' ? 'Pengajuan Ditolak' : 'Perlu Revisi',
       notes.value || 'Silakan periksa catatan Kaprodi.',
     )
-    router.push({ name: 'kaprodi-dashboard' })
+    router.push({ name: homeRoute.value })
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Gagal memproses keputusan.'
   } finally {
@@ -143,7 +137,7 @@ onMounted(load)
 </script>
 
 <template>
-  <AppShell :title="shellTitle" back back-to="kaprodi-dashboard">
+  <AppShell :title="shellTitle" back :back-to="homeRoute">
     <div v-if="loading" class="space-y-4">
       <div
         v-for="i in 3"
@@ -157,7 +151,7 @@ onMounted(load)
         <button
           type="button"
           class="rounded-md px-1 py-0.5 transition-colors hover:bg-surface-container-low hover:text-primary"
-          @click="router.push({ name: 'kaprodi-dashboard' })"
+          @click="router.push({ name: homeRoute })"
         >
           Beranda Kaprodi
         </button>
@@ -320,7 +314,7 @@ onMounted(load)
           <CheckCircle2 class="h-5 w-5" :stroke-width="2" /> Telah Disetujui
         </p>
         <p class="mt-1 text-body-sm text-on-surface-variant">
-          Tahap: {{ proposal.submission_stage || '—' }}
+          Penugasan pembimbing dilakukan oleh Admin.
         </p>
       </section>
 
@@ -357,7 +351,7 @@ onMounted(load)
           <Check class="h-5 w-5" :stroke-width="2" /> Setujui
         </AppButton>
       </div>
-      <AppButton v-else variant="ghost" block @click="router.push({ name: 'kaprodi-dashboard' })">
+      <AppButton v-else variant="ghost" block @click="router.push({ name: homeRoute })">
         Kembali ke Beranda
       </AppButton>
     </template>
@@ -372,29 +366,10 @@ onMounted(load)
       @cancel="showApprove = false"
     >
       <div class="space-y-3 text-left">
-        <div class="space-y-1">
-          <label class="text-label-sm text-primary">Tahap Pengajuan</label>
-          <input
-            v-model="submissionStage"
-            type="text"
-            placeholder="mis. Tahap 1"
-            :class="modalInputClass"
-          />
-        </div>
-        <div class="space-y-1">
-          <label class="text-label-sm text-primary">Pembimbing I</label>
-          <select v-model="supervisor1" :class="modalInputClass">
-            <option :value="null">— pilih —</option>
-            <option v-for="s in supervisors" :key="s.id" :value="s.id">{{ s.full_name }}</option>
-          </select>
-        </div>
-        <div class="space-y-1">
-          <label class="text-label-sm text-primary">Pembimbing II</label>
-          <select v-model="supervisor2" :class="modalInputClass">
-            <option :value="null">— pilih —</option>
-            <option v-for="s in supervisors" :key="s.id" :value="s.id">{{ s.full_name }}</option>
-          </select>
-        </div>
+        <p class="text-body-sm text-on-surface-variant">
+          Menyetujui judul saja. Penugasan Pembimbing I &amp; II dilakukan oleh Admin setelah
+          persetujuan.
+        </p>
       </div>
     </ConfirmModal>
 

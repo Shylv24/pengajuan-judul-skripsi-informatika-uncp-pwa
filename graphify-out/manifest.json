@@ -270,8 +270,8 @@
     "semantic_hash": ""
   },
   "src/features/admin/AdminSupervisors.vue": {
-    "mtime": 1783585309.966036,
-    "ast_hash": "a7cf6686fcff78551f383e5d437dcb26",
+    "mtime": 1783943316.4998982,
+    "ast_hash": "89eaf5ecb7d0b2c7b59e7739f3475f64",
     "semantic_hash": ""
   },
   "src/features/admin/AdminVerification.vue": {
@@ -305,8 +305,8 @@
     "semantic_hash": ""
   },
   "src/features/kaprodi/ReviewDetail.vue": {
-    "mtime": 1783850304.693988,
-    "ast_hash": "71ac1006ca2142de1e5c948220c95d72",
+    "mtime": 1783943167.059491,
+    "ast_hash": "b4b64cbe02cc48b1331ad3634823cf90",
     "semantic_hash": ""
   },
   "src/features/notifications/NotificationsView.vue": {
@@ -390,8 +390,8 @@
     "semantic_hash": ""
   },
   "src/lib/supabase/proposals.ts": {
-    "mtime": 1783909180.4254544,
-    "ast_hash": "ca01d52fdf9e20b4f9d006ddcdb81b1c",
+    "mtime": 1783943231.893754,
+    "ast_hash": "e2027397f558c0e274f9392261a48b16",
     "semantic_hash": ""
   },
   "src/lib/supabase/references.ts": {
@@ -405,8 +405,8 @@
     "semantic_hash": ""
   },
   "src/lib/supabase/supervisors.ts": {
-    "mtime": 1783565545.772612,
-    "ast_hash": "7d76d90187c91b490753d0816e07a719",
+    "mtime": 1783943192.4574971,
+    "ast_hash": "62c0f83f71b4bbe57b7e0fa69e8aa710",
     "semantic_hash": ""
   },
   "src/lib/supabase/types.ts": {
@@ -820,8 +820,8 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1783942064.620077,
-    "ast_hash": "d53d5c857f442cf359681acd86657007",
+    "mtime": 1783943247.8341236,
+    "ast_hash": "75d20211a51ab79c16329da666d131d0",
     "semantic_hash": ""
   },
   "DESIGN.md": {
@@ -830,13 +830,13 @@
     "semantic_hash": ""
   },
   "PLANNING.md": {
-    "mtime": 1783942068.8819456,
-    "ast_hash": "68584a5ce1d96bdb8d2269f7e4c722e4",
+    "mtime": 1783943246.4015193,
+    "ast_hash": "368d18b5d578e88df896d9a57de82e6c",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1783942067.2024236,
-    "ast_hash": "f25515b001b64496305259c77610a4b0",
+    "mtime": 1783943247.0039978,
+    "ast_hash": "16d3204744dbc44f60e8fb0e8dbea08a",
     "semantic_hash": ""
   },
   "REVIEW.md": {
@@ -1025,7 +1025,7 @@
     "semantic_hash": ""
   },
   "src/layouts/TabShellLayout.vue": {
-    "mtime": 1783941373.390496,
+    "mtime": 1783942832.349345,
     "ast_hash": "155578d366b3ee2cd87544ef16243486",
     "semantic_hash": ""
   },
@@ -1045,7 +1045,7 @@
     "semantic_hash": ""
   },
   "src/layouts/__tests__/TabShellLayout.spec.ts": {
-    "mtime": 1783941373.4036422,
+    "mtime": 1783942832.3513849,
     "ast_hash": "258d153fc9eda179c494682e2d526917",
     "semantic_hash": ""
   },
@@ -1160,8 +1160,8 @@
     "semantic_hash": ""
   },
   "DEPLOY.md": {
-    "mtime": 1783909180.419877,
-    "ast_hash": "b6082b801625a33bcf636251c0469d4b",
+    "mtime": 1783943285.6111915,
+    "ast_hash": "a8e63b71779cdf0d2ae6945959e67768",
     "semantic_hash": ""
   },
   "src/features/admin/AdminFormFields.vue": {
@@ -1300,8 +1300,13 @@
     "semantic_hash": ""
   },
   "dokumentasi.md": {
-    "mtime": 1783942055.9555974,
-    "ast_hash": "8ba1cc02f47435cf0514b38d661b3fb8",
+    "mtime": 1783943276.9355135,
+    "ast_hash": "f95a9cda6215219ef23854abdc5f1ea0",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/0011_supervisor_load_stats.sql": {
+    "mtime": 1783943178.8845623,
+    "ast_hash": "366e0d5f96e0ef07a453b65c2170ec98",
     "semantic_hash": ""
   }
 }

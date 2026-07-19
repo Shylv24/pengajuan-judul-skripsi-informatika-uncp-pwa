@@ -1,0 +1,54 @@
+@startuml Seq_Mahasiswa
+title Sequence Diagram — Mahasiswa
+
+actor Mahasiswa
+participant "Aplikasi PWA" as App
+database "Basis Data" as DB
+participant "Notifikasi" as Notif
+actor Kaprodi
+
+== Masuk Aplikasi ==
+Mahasiswa -> App : login
+App -> DB : verifikasi akun
+DB --> App : data profil
+App --> Mahasiswa : beranda
+
+== Cek Kelayakan ==
+Mahasiswa -> App : lihat kelayakan
+App -> DB : cek syarat pengajuan
+DB --> App : layak / belum layak
+App --> Mahasiswa : tampilkan status
+
+opt Belum layak
+  Mahasiswa -> App : minta verifikasi admin
+  App -> DB : simpan permintaan
+end
+
+== Ajukan Judul ==
+Mahasiswa -> App : isi formulir proposal
+Mahasiswa -> App : simpan draf
+App -> DB : simpan data proposal
+
+Mahasiswa -> App : kirim pengajuan
+App -> DB : validasi & terima pengajuan
+DB --> App : berhasil
+App -> Notif : kirim pemberitahuan
+Notif --> Kaprodi : ada pengajuan baru
+App --> Mahasiswa : pengajuan terkirim
+
+== Revisi ==
+opt Diminta revisi
+  Mahasiswa -> App : perbaiki & kirim ulang
+  App -> DB : simpan perubahan
+  App -> Notif : kirim pemberitahuan
+  Notif --> Kaprodi : menunggu tinjauan
+end
+
+== Selesai ==
+opt Judul disetujui & selesai
+  Mahasiswa -> App : cetak lampiran
+  App -> DB : ambil data proposal
+  App --> Mahasiswa : tampilkan formulir cetak
+end
+
+@enduml

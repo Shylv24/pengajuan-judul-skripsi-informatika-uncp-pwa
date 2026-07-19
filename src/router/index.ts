@@ -82,7 +82,7 @@ const routes: RouteRecordRaw[] = [
         name: 'kaprodi-dashboard',
         component: () => import('@/features/kaprodi/KaprodiDashboard.vue'),
         meta: {
-          roles: ['kaprodi', 'admin'],
+          roles: ['kaprodi'],
           shellTitle: 'Dashboard Kaprodi',
           shellSubtitle: 'Peninjauan pengajuan judul',
           shellLogout: true,
@@ -189,6 +189,11 @@ router.beforeEach(async (to) => {
   const tabChild = to.matched.find((r) => r.meta.roles?.length)
   if (tabChild?.meta.roles && auth.role && !tabChild.meta.roles.includes(auth.role)) {
     return { name: 'home-redirect' }
+  }
+
+  // Admin must not land on Kaprodi home via deep links / back navigation.
+  if (auth.role === 'admin' && to.name === 'kaprodi-dashboard') {
+    return { name: 'admin-dashboard' }
   }
 
   return true
