@@ -17,6 +17,7 @@ import StatusChip from '@/components/StatusChip.vue'
 import EligibilityChecklist from '@/components/EligibilityChecklist.vue'
 import { useAuthStore } from '@/stores/auth'
 import { buildChecklist, useEligibility } from '@/composables/useEligibility'
+import { getCurrentAcademicPeriod } from '@/lib/supabase/proposals'
 import { useShellChrome } from '@/composables/useShellChrome'
 import { listMyProposals } from '@/lib/supabase/proposals'
 import {
@@ -34,6 +35,7 @@ const auth = useAuthStore()
 const router = useRouter()
 const chrome = useShellChrome()
 const { result, submissionOpen, refresh } = useEligibility()
+const currentPeriodLabel = ref<string | null>(null)
 
 const proposals = ref<Proposal[]>([])
 const verification = ref<EligibilityVerificationRequest | null>(null)
@@ -72,6 +74,7 @@ async function load() {
     if (auth.userId) {
       proposals.value = await listMyProposals(auth.userId)
       verification.value = await getMyLatestVerificationRequest()
+      currentPeriodLabel.value = (await getCurrentAcademicPeriod())?.label ?? null
       await refresh(auth.userId)
       await auth.loadProfile()
     }
@@ -147,6 +150,18 @@ onActivated(() => {
           />
         </div>
         <EligibilityChecklist :items="checklist" variant="grid" />
+        <p
+          v-if="currentPeriodLabel"
+          class="mt-3 rounded-xl bg-secondary-container/20 px-3 py-2 text-caption text-on-surface-variant"
+        >
+          Semester berjalan: <span class="font-medium text-on-surface">{{ currentPeriodLabel }}</span>
+        </p>
+        <p
+          v-else
+          class="mt-3 rounded-xl bg-error-container/30 px-3 py-2 text-caption text-on-error-container"
+        >
+          Semester berjalan belum diatur. Hubungi admin prodi.
+        </p>
         <p
           v-if="submissionOpen === false"
           class="mt-3 rounded-xl bg-tertiary-fixed-dim/25 px-3 py-2 text-caption text-on-tertiary-fixed-variant"

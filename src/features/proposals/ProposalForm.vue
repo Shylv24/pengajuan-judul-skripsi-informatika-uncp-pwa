@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Save, Send, ChevronDown, Info } from 'lucide-vue-next'
+import { Save, Send, Info } from 'lucide-vue-next'
 import AppShell from '@/components/AppShell.vue'
 import AppButton from '@/components/AppButton.vue'
+import AppSelect from '@/components/AppSelect.vue'
 import StatusChip from '@/components/StatusChip.vue'
 import WordCountField from '@/components/WordCountField.vue'
 import ConfirmModal from '@/components/ConfirmModal.vue'
@@ -18,6 +19,7 @@ import {
   type LocalDraft,
 } from '@/lib/db'
 import {
+  getCurrentAcademicPeriodId,
   getCurrentAcademicYearId,
   getProposalByClientId,
   submitProposal,
@@ -63,6 +65,7 @@ const showSubmit = ref(false)
 const formFields = ref<FormField[]>([])
 const referenceCount = ref(0)
 const academicYearId = ref<string | null>(null)
+const academicPeriodId = ref<string | null>(null)
 const themeOptions = ref<ResearchTheme[]>([])
 const themesLoading = ref(false)
 
@@ -84,6 +87,30 @@ const themeTitles = computed(() => themeOptions.value.map((t) => t.title))
 const themeStillValid = computed(
   () => !form.research_theme || themeTitles.value.includes(form.research_theme),
 )
+const concentrationSelectOptions = computed(() =>
+  concentrationOptions.map(([val, label]) => ({ value: val, label })),
+)
+
+const themeSelectPlaceholder = computed(() => {
+  if (!form.concentration) return 'Pilih konsentrasi terlebih dahulu'
+  if (themesLoading.value) return 'Memuat tema…'
+  return 'Pilih tema pokok penelitian'
+})
+
+const themeSelectOptions = computed(() => {
+  const opts = themeOptions.value.map((t) => ({ value: t.title, label: t.title }))
+  if (form.research_theme && !themeStillValid.value) {
+    opts.unshift({
+      value: form.research_theme,
+      label: `${form.research_theme} (tema lama)`,
+    })
+  }
+  return opts
+})
+
+function customSelectOptions(field: FormField) {
+  return (field.options ?? []).map((o) => ({ value: o.value, label: o.label }))
+}
 
 const canSubmit = computed(
   () =>
@@ -211,6 +238,7 @@ async function load() {
       form.concentration = auth.profile.concentration
     }
     academicYearId.value = await getCurrentAcademicYearId().catch(() => null)
+    academicPeriodId.value = await getCurrentAcademicPeriodId().catch(() => null)
     await refreshThemes()
   } finally {
     loading.value = false
@@ -222,6 +250,7 @@ function buildLocalDraft(dirty: boolean): LocalDraft {
     client_id: clientId,
     student_id: auth.userId as string,
     academic_year_id: null,
+    academic_period_id: null,
     concentration: form.concentration as Concentration | null,
     research_theme: form.research_theme,
     research_location: form.research_location,
@@ -247,9 +276,13 @@ async function saveDraft(silent = false): Promise<boolean> {
   saving.value = true
   message.value = ''
   try {
-    const yearId = await getCurrentAcademicYearId().catch(() => null)
+    const [yearId, periodId] = await Promise.all([
+      getCurrentAcademicYearId().catch(() => null),
+      getCurrentAcademicPeriodId().catch(() => null),
+    ])
     const draft = buildLocalDraft(true)
     draft.academic_year_id = yearId
+    draft.academic_period_id = periodId
     await saveLocalDraft(draft)
     await sync.refreshPending()
 
@@ -261,6 +294,7 @@ async function saveDraft(silent = false): Promise<boolean> {
       return true
     }
 
+    if (!periodId) throw new Error('Semester berjalan belum diatur. Hubungi admin prodi.')
     if (!yearId) throw new Error('Tahun akademik tidak ditemukan. Hubungi admin prodi.')
     if (!form.concentration) throw new Error('Pilih konsentrasi penelitian terlebih dahulu.')
 
@@ -268,6 +302,7 @@ async function saveDraft(silent = false): Promise<boolean> {
       client_id: clientId,
       student_id: auth.userId,
       academic_year_id: yearId,
+      academic_period_id: periodId,
       concentration: form.concentration as Concentration,
       research_theme: form.research_theme,
       research_location: form.research_location,
@@ -405,23 +440,13 @@ onMounted(load)
         <label class="flex items-center gap-1 text-label-sm text-primary">
           Konsentrasi Penelitian <span class="text-error">*</span>
         </label>
-        <div class="relative">
-          <select
-            v-model="form.concentration"
-            :disabled="!editable"
-            class="h-12 w-full appearance-none rounded-xl border border-secondary bg-surface px-4 pr-11 text-body-sm text-on-surface transition-all focus:border-secondary focus:ring-2 focus:ring-secondary disabled:cursor-not-allowed disabled:opacity-70"
-            @change="onConcentrationChange"
-          >
-            <option :value="null" disabled>Pilih konsentrasi</option>
-            <option v-for="[val, label] in concentrationOptions" :key="val" :value="val">
-              {{ label }}
-            </option>
-          </select>
-          <ChevronDown
-            class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-secondary"
-            :stroke-width="2"
-          />
-        </div>
+        <AppSelect
+          v-model="form.concentration"
+          :options="concentrationSelectOptions"
+          placeholder="Pilih konsentrasi"
+          :disabled="!editable"
+          @update:model-value="onConcentrationChange"
+        />
       </div>
 
       <template v-for="field in inputFields" :key="field.id">
@@ -460,37 +485,13 @@ onMounted(load)
             {{ field.label }}
             <span v-if="field.required" class="text-error">*</span>
           </label>
-          <div class="relative">
-            <select
-              :value="fieldModel(field)"
-              :disabled="!editable || !form.concentration || themesLoading"
-              :class="inputClass + ' appearance-none pr-11'"
-              @change="onFieldInput(field, ($event.target as HTMLSelectElement).value)"
-            >
-              <option value="" disabled>
-                {{
-                  !form.concentration
-                    ? 'Pilih konsentrasi terlebih dahulu'
-                    : themesLoading
-                      ? 'Memuat tema…'
-                      : 'Pilih tema pokok penelitian'
-                }}
-              </option>
-              <option
-                v-if="fieldModel(field) && !themeStillValid"
-                :value="fieldModel(field)"
-              >
-                {{ fieldModel(field) }} (tema lama)
-              </option>
-              <option v-for="theme in themeOptions" :key="theme.id" :value="theme.title">
-                {{ theme.title }}
-              </option>
-            </select>
-            <ChevronDown
-              class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-secondary"
-              :stroke-width="2"
-            />
-          </div>
+          <AppSelect
+            :model-value="fieldModel(field) || null"
+            :options="themeSelectOptions"
+            :placeholder="themeSelectPlaceholder"
+            :disabled="!editable || !form.concentration || themesLoading"
+            @update:model-value="onFieldInput(field, String($event ?? ''))"
+          />
           <p class="text-caption text-on-surface-variant">
             {{ field.help_text || 'Berdasarkan edaran tema skripsi prodi untuk konsentrasi Anda.' }}
           </p>
@@ -535,17 +536,13 @@ onMounted(load)
             {{ field.label }}
             <span v-if="field.required" class="text-error">*</span>
           </label>
-          <select
-            :value="fieldModel(field)"
+          <AppSelect
+            :model-value="fieldModel(field) || null"
+            :options="customSelectOptions(field)"
+            placeholder="Pilih…"
             :disabled="!editable"
-            :class="inputClass"
-            @change="onFieldInput(field, ($event.target as HTMLSelectElement).value)"
-          >
-            <option value="" disabled>Pilih…</option>
-            <option v-for="opt in field.options" :key="opt.value" :value="opt.value">
-              {{ opt.label }}
-            </option>
-          </select>
+            @update:model-value="onFieldInput(field, String($event ?? ''))"
+          />
         </div>
       </template>
 

@@ -207,16 +207,16 @@ async function sendManualAnnouncement(announcementId: string) {
 }
 
 async function getActiveSubmissionDays(): Promise<Set<number>> {
-  const { data: year } = await supabase
-    .from('academic_years')
+  const { data: period } = await supabase
+    .from('academic_periods')
     .select('id')
     .eq('is_current', true)
     .maybeSingle()
-  if (!year?.id) return new Set()
+  if (!period?.id) return new Set()
   const { data: rows } = await supabase
     .from('submission_schedules')
     .select('day_of_week')
-    .eq('academic_year_id', year.id)
+    .eq('academic_period_id', period.id)
     .eq('is_active', true)
   return new Set((rows ?? []).map((r) => r.day_of_week as number))
 }

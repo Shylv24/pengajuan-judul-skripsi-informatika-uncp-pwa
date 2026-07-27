@@ -29,7 +29,7 @@ const tone = computed(() =>
   >
     <div
       v-if="show"
-      class="fixed left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2 text-label-sm font-medium shadow-lg"
+      class="offline-status-pill fixed left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2 text-label-sm font-medium shadow-lg transition-transform duration-200 motion-reduce:transition-none"
       :class="tone"
       style="bottom: calc(env(safe-area-inset-bottom) + 4.75rem)"
       role="status"

@@ -3,6 +3,7 @@
 
 export type UserRole = 'student' | 'kaprodi' | 'admin'
 export type StudentStatus = 'reguler' | 'konversi'
+export type AcademicTerm = 'ganjil' | 'genap'
 export type Concentration = 'rpl' | 'jaringan' | 'sig' | 'multimedia' | 'desain_web'
 export type ProposalStatus =
   | 'draft'
@@ -54,6 +55,18 @@ export interface AcademicYear {
   created_at: string
 }
 
+export interface AcademicPeriod {
+  id: string
+  academic_year_id: string
+  term: AcademicTerm
+  is_current: boolean
+  created_at: string
+  /** Joined from academic_years when listed. */
+  academic_year?: AcademicYear | null
+  /** Display label e.g. "2025/2026 Ganjil". */
+  label?: string
+}
+
 export interface EligibilityRule {
   rule_key: string
   rule_value: string
@@ -63,7 +76,7 @@ export interface EligibilityRule {
 
 export interface SubmissionSchedule {
   id: string
-  academic_year_id: string
+  academic_period_id: string
   day_of_week: number
   is_active: boolean
 }
@@ -72,6 +85,8 @@ export interface Supervisor {
   id: string
   full_name: string
   nidn: string | null
+  nuptk: string | null
+  bidang: string
   is_active: boolean
   created_at: string
 }
@@ -81,6 +96,7 @@ export interface Proposal {
   client_id: string
   student_id: string
   academic_year_id: string
+  academic_period_id: string
   concentration: Concentration
   research_theme: string
   research_location: string

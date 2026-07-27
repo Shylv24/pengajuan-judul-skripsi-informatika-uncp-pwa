@@ -1,9 +1,10 @@
 import { supabase } from './client'
+import { getCurrentAcademicPeriodId } from './academicPeriods'
 import type { ApprovalLog, Proposal, ProposalStatus } from './types'
 
 /** List/dashboard columns — excludes long text blobs (problem/solution/extra). */
 export const PROPOSAL_LIST_COLUMNS =
-  'id, client_id, student_id, academic_year_id, concentration, research_theme, research_location, proposed_title, status, submission_stage, revision_notes, supervisor_1_id, supervisor_2_id, approved_by, approved_at, submitted_at, created_at, updated_at' as const
+  'id, client_id, student_id, academic_year_id, academic_period_id, concentration, research_theme, research_location, proposed_title, status, submission_stage, revision_notes, supervisor_1_id, supervisor_2_id, approved_by, approved_at, submitted_at, created_at, updated_at' as const
 
 /** Lean student notification columns. */
 export const PROPOSAL_NOTIFY_COLUMNS =
@@ -34,6 +35,8 @@ export async function getCurrentAcademicYearId(): Promise<string | null> {
   if (error) throw error
   return data?.id ?? null
 }
+
+export { getCurrentAcademicPeriodId, getCurrentAcademicPeriod } from './academicPeriods'
 
 export async function listMyProposals(studentId: string): Promise<Proposal[]> {
   const { data, error } = await supabase
@@ -89,12 +92,20 @@ export async function deleteProposal(id: string): Promise<void> {
 }
 
 // ---- Kaprodi review queue ------------------------------------------
-export async function listReviewQueue(): Promise<ProposalWithStudent[]> {
-  const { data, error } = await supabase
+export async function listReviewQueue(opts?: {
+  periodId?: string | null
+  allPeriods?: boolean
+}): Promise<ProposalWithStudent[]> {
+  let query = supabase
     .from('proposals')
     .select(`${PROPOSAL_LIST_COLUMNS}, student:profiles!proposals_student_id_fkey(id, full_name)`)
     .in('status', ['submitted', 'under_review'])
     .order('submitted_at', { ascending: true })
+  if (!opts?.allPeriods) {
+    const periodId = opts?.periodId ?? (await getCurrentAcademicPeriodId())
+    if (periodId) query = query.eq('academic_period_id', periodId)
+  }
+  const { data, error } = await query
   if (error) throw error
   return (data ?? []).map((row) => normalizeStaffRow(row))
 }
@@ -102,25 +113,38 @@ export async function listReviewQueue(): Promise<ProposalWithStudent[]> {
 export async function listAllProposals(opts?: {
   limit?: number
   offset?: number
+  periodId?: string | null
+  allPeriods?: boolean
 }): Promise<ProposalWithStudent[]> {
   const limit = opts?.limit ?? 200
   const offset = opts?.offset ?? 0
-  const { data, error } = await supabase
+  let query = supabase
     .from('proposals')
     .select(`${PROPOSAL_LIST_COLUMNS}, student:profiles!proposals_student_id_fkey(id, full_name)`)
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1)
+  if (!opts?.allPeriods) {
+    const periodId = opts?.periodId ?? (await getCurrentAcademicPeriodId())
+    if (periodId) query = query.eq('academic_period_id', periodId)
+  }
+  const { data, error } = await query
   if (error) throw error
   return (data ?? []).map((row) => normalizeStaffRow(row))
 }
 
 export async function countProposalsByStatuses(
   statuses: ProposalStatus[],
+  opts?: { periodId?: string | null; allPeriods?: boolean },
 ): Promise<number> {
-  const { count, error } = await supabase
+  let query = supabase
     .from('proposals')
     .select('id', { count: 'exact', head: true })
     .in('status', statuses)
+  if (!opts?.allPeriods) {
+    const periodId = opts?.periodId ?? (await getCurrentAcademicPeriodId())
+    if (periodId) query = query.eq('academic_period_id', periodId)
+  }
+  const { count, error } = await query
   if (error) throw error
   return count ?? 0
 }
@@ -200,16 +224,20 @@ export async function assignProposalSupervisors(input: {
 /** Approved / completed proposals for admin supervisor assignment. */
 export async function listApprovedForAssignment(opts?: {
   limit?: number
+  periodId?: string | null
+  allPeriods?: boolean
 }): Promise<ProposalWithStudent[]> {
   const limit = opts?.limit ?? 200
-  const yearId = await getCurrentAcademicYearId()
   let query = supabase
     .from('proposals')
     .select(`${PROPOSAL_LIST_COLUMNS}, student:profiles!proposals_student_id_fkey(id, full_name, nim)`)
     .in('status', ['approved', 'completed'])
     .order('approved_at', { ascending: false })
     .limit(limit)
-  if (yearId) query = query.eq('academic_year_id', yearId)
+  if (!opts?.allPeriods) {
+    const periodId = opts?.periodId ?? (await getCurrentAcademicPeriodId())
+    if (periodId) query = query.eq('academic_period_id', periodId)
+  }
   const { data, error } = await query
   if (error) throw error
   return (data ?? []).map((row) => normalizeStaffRow(row))

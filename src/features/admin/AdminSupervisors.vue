@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   Plus,
   UserCheck,
@@ -9,12 +9,17 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
+  Pencil,
+  Users,
 } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
+import AppSelect from '@/components/AppSelect.vue'
 import {
   addSupervisor,
   listSupervisorsWithLoad,
   setSupervisorActive,
+  updateSupervisor,
+  validateSupervisorInput,
   type SupervisorWithLoad,
 } from '@/lib/supabase/supervisors'
 import {
@@ -22,21 +27,34 @@ import {
   listApprovedForAssignment,
   type ProposalWithStudent,
 } from '@/lib/supabase/proposals'
+import { getCurrentAcademicPeriodId, listAcademicPeriods } from '@/lib/supabase/academicPeriods'
+import type { AcademicPeriod } from '@/lib/supabase/types'
 import { sendPushNotification } from '@/lib/supabase/notify'
 import { useAuthStore } from '@/stores/auth'
 
+type Panel = 'kelola' | 'penugasan'
 type AssignFilter = 'all' | 'pending' | 'done'
 type AssignSortKey = 'student' | 'nim' | 'title' | 'status' | 'approved_at'
-type DosenSortKey = 'name' | 'nidn' | 'as1' | 'as2' | 'total' | 'active'
+type DosenSortKey = 'name' | 'nidn' | 'nuptk' | 'bidang' | 'as1' | 'as2' | 'total' | 'active'
 
 const auth = useAuthStore()
 
+const panel = ref<Panel>('penugasan')
 const items = ref<SupervisorWithLoad[]>([])
 const assignments = ref<ProposalWithStudent[]>([])
+const periods = ref<AcademicPeriod[]>([])
+const assignPeriodFilter = ref<'current' | 'all' | string>('all')
 const loading = ref(true)
 const name = ref('')
 const nidn = ref('')
+const nuptk = ref('')
+const bidang = ref('')
+const formError = ref('')
 const busy = ref(false)
+const editingId = ref<string | null>(null)
+const editForm = reactive({ name: '', nidn: '', nuptk: '', bidang: '' })
+const editError = ref('')
+const editBusy = ref(false)
 const assignBusy = ref<Record<string, boolean>>({})
 const assignError = ref('')
 const assignOk = ref('')
@@ -44,6 +62,11 @@ const assignOk = ref('')
 const dosenQuery = ref('')
 const assignQuery = ref('')
 const assignFilter = ref<AssignFilter>('pending')
+const assignPeriodOptions = computed(() => [
+  { value: 'all', label: 'Semua periode' },
+  { value: 'current', label: 'Semester berjalan' },
+  ...periods.value.map((p) => ({ value: p.id, label: p.label ?? p.id })),
+])
 const dosenSort = ref<{ key: DosenSortKey; dir: 'asc' | 'desc' }>({ key: 'total', dir: 'asc' })
 const assignSort = ref<{ key: AssignSortKey; dir: 'asc' | 'desc' }>({
   key: 'approved_at',
@@ -55,8 +78,19 @@ const draft = reactive<Record<string, { s1: string | null; s2: string | null }>>
 const inputClass =
   'h-11 w-full rounded-xl border border-secondary bg-surface px-3 text-body-sm text-on-surface placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary'
 
-const selectClass =
-  'h-10 w-full rounded-xl border border-secondary bg-surface px-3 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary'
+function supervisorSelectOptions(p: ProposalWithStudent) {
+  return [
+    { value: null, label: '— pilih —' },
+    ...optionsFor(p).map((s) => ({ value: s.id, label: optionLabel(s) })),
+  ]
+}
+
+function supervisorSelectOptionsS2(p: ProposalWithStudent) {
+  return [
+    { value: null, label: '— belum —' },
+    ...optionsFor(p).map((s) => ({ value: s.id, label: optionLabel(s) })),
+  ]
+}
 
 const searchClass =
   'h-10 w-full rounded-xl border border-outline-variant bg-surface pl-10 pr-3 text-body-sm focus:border-secondary focus:ring-2 focus:ring-secondary'
@@ -67,6 +101,26 @@ const nameById = computed(() => {
   const map = new Map<string, string>()
   for (const s of items.value) map.set(s.id, s.full_name)
   return map
+})
+
+const canAddDosen = computed(() => {
+  const input = {
+    full_name: name.value,
+    nidn: nidn.value,
+    nuptk: nuptk.value,
+    bidang: bidang.value,
+  }
+  return validateSupervisorInput(input) === null
+})
+
+const canSaveEdit = computed(() => {
+  const input = {
+    full_name: editForm.name,
+    nidn: editForm.nidn,
+    nuptk: editForm.nuptk,
+    bidang: editForm.bidang,
+  }
+  return validateSupervisorInput(input) === null
 })
 
 function optionsFor(p: ProposalWithStudent): SupervisorWithLoad[] {
@@ -92,8 +146,18 @@ function ensureDraft(p: ProposalWithStudent) {
   }
 }
 
+function identityLabel(s: SupervisorWithLoad): string {
+  const parts: string[] = []
+  if (s.nidn) parts.push(`NIDN ${s.nidn}`)
+  if (s.nuptk) parts.push(`NUPTK ${s.nuptk}`)
+  return parts.join(' · ')
+}
+
 function optionLabel(s: SupervisorWithLoad): string {
-  return `${s.full_name} (${s.total} mhs)`
+  const idPart = identityLabel(s)
+  const base = `${s.full_name} — ${s.bidang}`
+  const suffix = idPart ? ` (${idPart})` : ''
+  return `${base}${suffix} · ${s.total} mhs`
 }
 
 function isPending(p: ProposalWithStudent): boolean {
@@ -104,7 +168,7 @@ function toggleDosenSort(key: DosenSortKey) {
   if (dosenSort.value.key === key) {
     dosenSort.value = { key, dir: dosenSort.value.dir === 'asc' ? 'desc' : 'asc' }
   } else {
-    dosenSort.value = { key, dir: key === 'name' || key === 'nidn' ? 'asc' : 'asc' }
+    dosenSort.value = { key, dir: key === 'name' || key === 'nidn' || key === 'nuptk' || key === 'bidang' ? 'asc' : 'asc' }
   }
 }
 
@@ -128,7 +192,9 @@ const filteredDosen = computed(() => {
     rows = rows.filter(
       (s) =>
         s.full_name.toLowerCase().includes(q) ||
-        (s.nidn || '').toLowerCase().includes(q),
+        (s.nidn || '').toLowerCase().includes(q) ||
+        (s.nuptk || '').toLowerCase().includes(q) ||
+        s.bidang.toLowerCase().includes(q),
     )
   }
   const { key, dir } = dosenSort.value
@@ -139,6 +205,10 @@ const filteredDosen = computed(() => {
         return mul * a.full_name.localeCompare(b.full_name, 'id')
       case 'nidn':
         return mul * (a.nidn || '').localeCompare(b.nidn || '', 'id')
+      case 'nuptk':
+        return mul * (a.nuptk || '').localeCompare(b.nuptk || '', 'id')
+      case 'bidang':
+        return mul * a.bidang.localeCompare(b.bidang, 'id')
       case 'as1':
         return mul * (a.as_pembimbing_1 - b.as_pembimbing_1)
       case 'as2':
@@ -200,32 +270,109 @@ const filteredAssignments = computed(() => {
 const pendingCount = computed(() => assignments.value.filter(isPending).length)
 const doneCount = computed(() => assignments.value.length - pendingCount.value)
 
+async function loadAssignments() {
+  let periodId: string | null | undefined
+  if (assignPeriodFilter.value === 'current') {
+    periodId = await getCurrentAcademicPeriodId()
+  } else if (assignPeriodFilter.value !== 'all') {
+    periodId = assignPeriodFilter.value
+  }
+
+  const proposals = await listApprovedForAssignment({
+    limit: 500,
+    allPeriods: assignPeriodFilter.value === 'all',
+    periodId: assignPeriodFilter.value === 'all' ? undefined : periodId,
+  })
+  assignments.value = proposals
+  for (const p of proposals) ensureDraft(p)
+}
+
 async function load() {
   loading.value = true
   assignError.value = ''
   try {
-    const [supervisors, proposals] = await Promise.all([
-      listSupervisorsWithLoad(),
-      listApprovedForAssignment(),
-    ])
+    const supervisors = await listSupervisorsWithLoad()
     items.value = supervisors
-    assignments.value = proposals
-    for (const p of proposals) ensureDraft(p)
+    await loadAssignments()
+  } catch (e) {
+    assignError.value = e instanceof Error ? e.message : 'Gagal memuat data penugasan.'
   } finally {
     loading.value = false
   }
 }
 
+function resetAddForm() {
+  name.value = ''
+  nidn.value = ''
+  nuptk.value = ''
+  bidang.value = ''
+  formError.value = ''
+}
+
 async function add() {
-  if (!name.value.trim()) return
+  formError.value = ''
+  const input = {
+    full_name: name.value,
+    nidn: nidn.value,
+    nuptk: nuptk.value,
+    bidang: bidang.value,
+  }
+  const validationError = validateSupervisorInput(input)
+  if (validationError) {
+    formError.value = validationError
+    return
+  }
+
   busy.value = true
   try {
-    await addSupervisor({ full_name: name.value.trim(), nidn: nidn.value.trim() || null })
-    name.value = ''
-    nidn.value = ''
+    await addSupervisor(input)
+    resetAddForm()
     await load()
+  } catch (e) {
+    formError.value = e instanceof Error ? e.message : 'Gagal menambah dosen.'
   } finally {
     busy.value = false
+  }
+}
+
+function startEdit(s: SupervisorWithLoad) {
+  editingId.value = s.id
+  editForm.name = s.full_name
+  editForm.nidn = s.nidn || ''
+  editForm.nuptk = s.nuptk || ''
+  editForm.bidang = s.bidang
+  editError.value = ''
+}
+
+function cancelEdit() {
+  editingId.value = null
+  editError.value = ''
+}
+
+async function saveEdit() {
+  if (!editingId.value) return
+  editError.value = ''
+  const input = {
+    full_name: editForm.name,
+    nidn: editForm.nidn,
+    nuptk: editForm.nuptk,
+    bidang: editForm.bidang,
+  }
+  const validationError = validateSupervisorInput(input)
+  if (validationError) {
+    editError.value = validationError
+    return
+  }
+
+  editBusy.value = true
+  try {
+    await updateSupervisor(editingId.value, input)
+    editingId.value = null
+    await load()
+  } catch (e) {
+    editError.value = e instanceof Error ? e.message : 'Gagal menyimpan perubahan.'
+  } finally {
+    editBusy.value = false
   }
 }
 
@@ -280,24 +427,71 @@ async function saveAssignment(p: ProposalWithStudent) {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  void listAcademicPeriods()
+    .then((rows) => {
+      periods.value = rows
+    })
+    .catch(() => {})
+  void load()
+})
+
+watch(assignPeriodFilter, () => {
+  void loadAssignments().catch((e) => {
+    assignError.value = e instanceof Error ? e.message : 'Gagal memuat penugasan.'
+  })
+})
 </script>
 
 <template>
-  <div class="space-y-8">
-    <p class="text-body-sm text-on-surface-variant">
-      Kelola dosen dan tetapkan Pembimbing I &amp; II setelah judul disetujui. Badge beban membantu
-      pembagian merata (tanpa kuota keras).
-    </p>
+  <div class="space-y-6">
+    <header class="space-y-3">
+      <p class="text-body-sm text-on-surface-variant">
+        Kelola data dosen pembimbing atau tetapkan Pembimbing I &amp; II setelah judul disetujui.
+        Badge beban membantu pembagian merata (tanpa kuota keras).
+      </p>
 
-    <!-- Assignment first (primary admin task) -->
-    <section class="space-y-3">
+      <div
+        class="inline-flex rounded-xl border border-outline-variant bg-surface-container-low p-1"
+        role="tablist"
+      >
+        <button
+          type="button"
+          role="tab"
+          class="rounded-lg px-4 py-2 text-label-sm transition-colors"
+          :class="
+            panel === 'penugasan'
+              ? 'bg-surface font-semibold text-primary shadow-sm'
+              : 'text-on-surface-variant hover:text-on-surface'
+          "
+          @click="panel = 'penugasan'"
+        >
+          Penugasan
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="rounded-lg px-4 py-2 text-label-sm transition-colors"
+          :class="
+            panel === 'kelola'
+              ? 'bg-surface font-semibold text-primary shadow-sm'
+              : 'text-on-surface-variant hover:text-on-surface'
+          "
+          @click="panel = 'kelola'"
+        >
+          Kelola Dosen
+        </button>
+      </div>
+    </header>
+
+    <!-- Penugasan -->
+    <section v-if="panel === 'penugasan'" class="space-y-3">
       <div class="flex flex-wrap items-center gap-2">
         <UserCog class="h-5 w-5 text-secondary" :stroke-width="2" />
         <h3 class="text-body-md font-semibold text-primary">Penugasan pembimbing</h3>
       </div>
 
-      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div class="flex flex-wrap gap-1.5">
           <button
             v-for="f in [
@@ -318,7 +512,15 @@ onMounted(load)
             {{ f.label }}
           </button>
         </div>
-        <div class="relative w-full lg:max-w-sm">
+        <div class="flex w-full flex-col gap-3 sm:flex-row sm:items-end lg:w-auto">
+          <AppSelect
+            v-model="assignPeriodFilter"
+            label="Gelombang"
+            :options="assignPeriodOptions"
+            size="sm"
+            class="w-full sm:w-52"
+          />
+          <div class="relative w-full sm:min-w-[14rem] lg:max-w-sm">
           <Search
             class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline"
             :stroke-width="1.75"
@@ -329,6 +531,7 @@ onMounted(load)
             placeholder="Cari nama, NIM, judul, atau dosen…"
             :class="searchClass"
           />
+          </div>
         </div>
       </div>
 
@@ -446,20 +649,20 @@ onMounted(load)
                   </span>
                 </td>
                 <td class="px-3 py-3" v-if="draft[p.id]">
-                  <select v-model="draft[p.id].s1" :class="selectClass" @focus="ensureDraft(p)">
-                    <option :value="null">— pilih —</option>
-                    <option v-for="s in optionsFor(p)" :key="s.id" :value="s.id">
-                      {{ optionLabel(s) }}
-                    </option>
-                  </select>
+                  <AppSelect
+                    v-model="draft[p.id].s1"
+                    :options="supervisorSelectOptions(p)"
+                    size="sm"
+                    @open="ensureDraft(p)"
+                  />
                 </td>
                 <td class="px-3 py-3" v-if="draft[p.id]">
-                  <select v-model="draft[p.id].s2" :class="selectClass" @focus="ensureDraft(p)">
-                    <option :value="null">— belum —</option>
-                    <option v-for="s in optionsFor(p)" :key="s.id" :value="s.id">
-                      {{ optionLabel(s) }}
-                    </option>
-                  </select>
+                  <AppSelect
+                    v-model="draft[p.id].s2"
+                    :options="supervisorSelectOptionsS2(p)"
+                    size="sm"
+                    @open="ensureDraft(p)"
+                  />
                 </td>
                 <td class="px-3 py-3 text-right">
                   <AppButton
@@ -477,7 +680,6 @@ onMounted(load)
         </div>
       </div>
 
-      <!-- Mobile assignment cards -->
       <ul v-if="!loading && filteredAssignments.length" class="space-y-3 lg:hidden">
         <li
           v-for="p in filteredAssignments"
@@ -495,24 +697,18 @@ onMounted(load)
               </p>
             </div>
             <div class="grid grid-cols-1 gap-2">
-              <div class="space-y-1">
-                <label class="text-label-sm text-primary">Pembimbing I *</label>
-                <select v-model="draft[p.id].s1" :class="selectClass">
-                  <option :value="null">— pilih —</option>
-                  <option v-for="s in optionsFor(p)" :key="s.id" :value="s.id">
-                    {{ optionLabel(s) }}
-                  </option>
-                </select>
-              </div>
-              <div class="space-y-1">
-                <label class="text-label-sm text-primary">Pembimbing II</label>
-                <select v-model="draft[p.id].s2" :class="selectClass">
-                  <option :value="null">— belum —</option>
-                  <option v-for="s in optionsFor(p)" :key="s.id" :value="s.id">
-                    {{ optionLabel(s) }}
-                  </option>
-                </select>
-              </div>
+              <AppSelect
+                v-model="draft[p.id].s1"
+                label="Pembimbing I *"
+                :options="supervisorSelectOptions(p)"
+                @open="ensureDraft(p)"
+              />
+              <AppSelect
+                v-model="draft[p.id].s2"
+                label="Pembimbing II"
+                :options="supervisorSelectOptionsS2(p)"
+                @open="ensureDraft(p)"
+              />
             </div>
             <AppButton
               size="sm"
@@ -535,26 +731,50 @@ onMounted(load)
       </p>
     </section>
 
-    <!-- Dosen directory -->
-    <section class="space-y-3">
-      <h3 class="text-body-md font-semibold text-primary">Daftar &amp; beban dosen</h3>
+    <!-- Kelola Dosen -->
+    <section v-else class="space-y-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <Users class="h-5 w-5 text-secondary" :stroke-width="2" />
+        <h3 class="text-body-md font-semibold text-primary">Kelola dosen</h3>
+      </div>
 
       <div class="space-y-2.5 rounded-2xl border border-secondary/20 bg-surface p-4">
         <p class="text-label-sm font-semibold text-primary">Tambah dosen</p>
-        <div class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
-          <input v-model="name" type="text" placeholder="Nama lengkap" :class="inputClass" />
-          <input v-model="nidn" type="text" placeholder="NIDN (opsional)" :class="inputClass" />
-          <AppButton
-            variant="ghost"
-            class="sm:self-stretch"
-            :loading="busy"
-            :disabled="!name.trim()"
-            @click="add"
-          >
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <input v-model="name" type="text" placeholder="Nama lengkap *" :class="inputClass" />
+          <input v-model="nidn" type="text" placeholder="NIDN" :class="inputClass" />
+          <input v-model="nuptk" type="text" placeholder="NUPTK" :class="inputClass" />
+          <input
+            v-model="bidang"
+            type="text"
+            placeholder="Bidang * (mis. Machine Learning)"
+            :class="inputClass"
+          />
+        </div>
+        <p class="text-caption text-on-surface-variant">
+          Isi minimal NIDN atau NUPTK. Bidang wajib diisi.
+        </p>
+        <p
+          v-if="formError"
+          class="rounded-xl bg-error-container px-4 py-2 text-body-sm text-on-error-container"
+          role="alert"
+        >
+          {{ formError }}
+        </p>
+        <div class="flex justify-end">
+          <AppButton variant="ghost" :loading="busy" :disabled="!canAddDosen" @click="add">
             <Plus class="h-4 w-4" :stroke-width="2" /> Tambah
           </AppButton>
         </div>
       </div>
+
+      <p
+        v-if="editError && editingId"
+        class="rounded-xl bg-error-container px-4 py-3 text-body-sm text-on-error-container"
+        role="alert"
+      >
+        {{ editError }}
+      </p>
 
       <div class="relative w-full sm:max-w-sm">
         <Search
@@ -564,7 +784,7 @@ onMounted(load)
         <input
           v-model="dosenQuery"
           type="search"
-          placeholder="Cari nama / NIDN dosen…"
+          placeholder="Cari nama, NIDN, NUPTK, atau bidang…"
           :class="searchClass"
         />
       </div>
@@ -574,7 +794,7 @@ onMounted(load)
         class="hidden overflow-hidden rounded-xl border border-secondary/25 bg-surface lg:block"
       >
         <div class="scrollbar-hide overflow-x-auto">
-          <table class="w-full text-left text-body-sm">
+          <table class="w-full min-w-[880px] text-left text-body-sm">
             <thead class="bg-surface-container-low text-label-sm text-on-surface-variant">
               <tr>
                 <th class="px-4 py-3">
@@ -600,6 +820,34 @@ onMounted(load)
                     NIDN
                     <component
                       :is="sortIcon(dosenSort.key === 'nidn', dosenSort.dir)"
+                      class="h-3.5 w-3.5"
+                      :stroke-width="2"
+                    />
+                  </button>
+                </th>
+                <th class="px-4 py-3">
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1 font-medium hover:text-primary"
+                    @click="toggleDosenSort('nuptk')"
+                  >
+                    NUPTK
+                    <component
+                      :is="sortIcon(dosenSort.key === 'nuptk', dosenSort.dir)"
+                      class="h-3.5 w-3.5"
+                      :stroke-width="2"
+                    />
+                  </button>
+                </th>
+                <th class="px-4 py-3">
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1 font-medium hover:text-primary"
+                    @click="toggleDosenSort('bidang')"
+                  >
+                    Bidang
+                    <component
+                      :is="sortIcon(dosenSort.key === 'bidang', dosenSort.dir)"
                       class="h-3.5 w-3.5"
                       :stroke-width="2"
                     />
@@ -651,33 +899,74 @@ onMounted(load)
               </tr>
             </thead>
             <tbody class="divide-y divide-outline-variant/40">
-              <tr v-for="s in filteredDosen" :key="s.id">
-                <td class="px-4 py-3 font-semibold text-primary">{{ s.full_name }}</td>
-                <td class="px-4 py-3 text-on-surface-variant">{{ s.nidn || '—' }}</td>
-                <td class="px-4 py-3 text-on-surface-variant">{{ s.as_pembimbing_1 }}</td>
-                <td class="px-4 py-3 text-on-surface-variant">{{ s.as_pembimbing_2 }}</td>
-                <td class="px-4 py-3">
-                  <span
-                    class="rounded-full bg-surface-container-low px-2.5 py-0.5 text-label-sm font-semibold text-primary"
-                  >
-                    {{ s.total }} mhs
-                  </span>
-                </td>
-                <td class="px-4 py-3 text-right">
-                  <AppButton
-                    size="sm"
-                    :variant="s.is_active ? 'danger' : 'tonal'"
-                    @click="toggle(s)"
-                  >
-                    <component
-                      :is="s.is_active ? UserX : UserCheck"
-                      class="h-4 w-4"
-                      :stroke-width="2"
-                    />
-                    {{ s.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                  </AppButton>
-                </td>
-              </tr>
+              <template v-for="s in filteredDosen" :key="s.id">
+                <tr v-if="editingId === s.id">
+                  <td class="px-4 py-3">
+                    <input v-model="editForm.name" type="text" placeholder="Nama" :class="inputClass" />
+                  </td>
+                  <td class="px-4 py-3">
+                    <input v-model="editForm.nidn" type="text" placeholder="NIDN" :class="inputClass" />
+                  </td>
+                  <td class="px-4 py-3">
+                    <input v-model="editForm.nuptk" type="text" placeholder="NUPTK" :class="inputClass" />
+                  </td>
+                  <td class="px-4 py-3">
+                    <input v-model="editForm.bidang" type="text" placeholder="Bidang" :class="inputClass" />
+                  </td>
+                  <td class="px-4 py-3 text-on-surface-variant">{{ s.as_pembimbing_1 }}</td>
+                  <td class="px-4 py-3 text-on-surface-variant">{{ s.as_pembimbing_2 }}</td>
+                  <td class="px-4 py-3 text-on-surface-variant">{{ s.total }} mhs</td>
+                  <td class="px-4 py-3">
+                    <div class="flex justify-end gap-2">
+                      <AppButton size="sm" variant="ghost" @click="cancelEdit">Batal</AppButton>
+                      <AppButton
+                        size="sm"
+                        variant="tonal"
+                        :loading="editBusy"
+                        :disabled="!canSaveEdit"
+                        @click="saveEdit"
+                      >
+                        Simpan
+                      </AppButton>
+                    </div>
+                  </td>
+                </tr>
+                <tr v-else>
+                  <td class="px-4 py-3 font-semibold text-primary">{{ s.full_name }}</td>
+                  <td class="px-4 py-3 text-on-surface-variant">{{ s.nidn || '—' }}</td>
+                  <td class="px-4 py-3 text-on-surface-variant">{{ s.nuptk || '—' }}</td>
+                  <td class="px-4 py-3 text-on-surface-variant">{{ s.bidang }}</td>
+                  <td class="px-4 py-3 text-on-surface-variant">{{ s.as_pembimbing_1 }}</td>
+                  <td class="px-4 py-3 text-on-surface-variant">{{ s.as_pembimbing_2 }}</td>
+                  <td class="px-4 py-3">
+                    <span
+                      class="rounded-full bg-surface-container-low px-2.5 py-0.5 text-label-sm font-semibold text-primary"
+                    >
+                      {{ s.total }} mhs
+                    </span>
+                  </td>
+                  <td class="px-4 py-3">
+                    <div class="flex justify-end gap-2">
+                      <AppButton size="sm" variant="ghost" @click="startEdit(s)">
+                        <Pencil class="h-4 w-4" :stroke-width="2" />
+                        Edit
+                      </AppButton>
+                      <AppButton
+                        size="sm"
+                        :variant="s.is_active ? 'danger' : 'tonal'"
+                        @click="toggle(s)"
+                      >
+                        <component
+                          :is="s.is_active ? UserX : UserCheck"
+                          class="h-4 w-4"
+                          :stroke-width="2"
+                        />
+                        {{ s.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                      </AppButton>
+                    </div>
+                  </td>
+                </tr>
+              </template>
             </tbody>
           </table>
         </div>
@@ -687,18 +976,48 @@ onMounted(load)
         <li
           v-for="s in filteredDosen"
           :key="s.id"
-          class="flex items-center justify-between gap-3 rounded-xl border border-secondary/20 bg-surface px-4 py-3"
+          class="space-y-3 rounded-xl border border-secondary/20 bg-surface px-4 py-3"
         >
-          <div class="min-w-0">
-            <p class="truncate font-medium text-on-surface">{{ s.full_name }}</p>
-            <p class="text-caption text-on-surface-variant">
-              <span v-if="s.nidn">NIDN {{ s.nidn }} · </span>
-              I: {{ s.as_pembimbing_1 }} · II: {{ s.as_pembimbing_2 }} · Total {{ s.total }}
-            </p>
-          </div>
-          <AppButton size="sm" :variant="s.is_active ? 'danger' : 'tonal'" @click="toggle(s)">
-            {{ s.is_active ? 'Nonaktif' : 'Aktif' }}
-          </AppButton>
+          <template v-if="editingId === s.id">
+            <input v-model="editForm.name" type="text" placeholder="Nama" :class="inputClass" />
+            <input v-model="editForm.nidn" type="text" placeholder="NIDN" :class="inputClass" />
+            <input v-model="editForm.nuptk" type="text" placeholder="NUPTK" :class="inputClass" />
+            <input v-model="editForm.bidang" type="text" placeholder="Bidang" :class="inputClass" />
+            <div class="flex gap-2">
+              <AppButton size="sm" variant="ghost" block @click="cancelEdit">Batal</AppButton>
+              <AppButton
+                size="sm"
+                variant="tonal"
+                block
+                :loading="editBusy"
+                :disabled="!canSaveEdit"
+                @click="saveEdit"
+              >
+                Simpan
+              </AppButton>
+            </div>
+          </template>
+          <template v-else>
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="truncate font-medium text-on-surface">{{ s.full_name }}</p>
+                <p class="text-caption text-on-surface-variant">
+                  {{ s.bidang }}
+                  <span v-if="s.nidn"> · NIDN {{ s.nidn }}</span>
+                  <span v-if="s.nuptk"> · NUPTK {{ s.nuptk }}</span>
+                </p>
+                <p class="text-caption text-on-surface-variant">
+                  I: {{ s.as_pembimbing_1 }} · II: {{ s.as_pembimbing_2 }} · Total {{ s.total }}
+                </p>
+              </div>
+              <div class="flex shrink-0 flex-col gap-1">
+                <AppButton size="sm" variant="ghost" @click="startEdit(s)">Edit</AppButton>
+                <AppButton size="sm" :variant="s.is_active ? 'danger' : 'tonal'" @click="toggle(s)">
+                  {{ s.is_active ? 'Nonaktif' : 'Aktif' }}
+                </AppButton>
+              </div>
+            </div>
+          </template>
         </li>
       </ul>
 

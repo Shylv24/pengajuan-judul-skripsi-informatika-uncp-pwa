@@ -328,6 +328,27 @@ body::-webkit-scrollbar {
   transform: translateZ(0);
 }
 
+/* Mobile keyboard: hide fixed bottom chrome so inputs stay visible (see useMobileKeyboard). */
+@media (max-width: 1023px) {
+  html.keyboard-open .mobile-chrome-hide {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(110%);
+  }
+
+  html.keyboard-open .offline-status-pill,
+  html.keyboard-open .pwa-prompt-layer {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  html.keyboard-open .auth-screen {
+    justify-content: flex-start;
+    padding-bottom: 1.5rem;
+  }
+}
+
 /* Desktop rail sidebar — fixed full-height, expands over content on hover */
 .desktop-sidebar {
   position: fixed;

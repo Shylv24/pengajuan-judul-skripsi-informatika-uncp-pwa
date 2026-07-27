@@ -5,6 +5,7 @@ import { Home, Bell, User, LayoutGrid } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { useNotificationStore } from '@/stores/notifications'
 import { useStudentNavStore } from '@/stores/studentNav'
+import { useMobileKeyboard } from '@/composables/useMobileKeyboard'
 import NavSubmitFab from '@/components/NavSubmitFab.vue'
 import NavSlidingHighlight from '@/components/NavSlidingHighlight.vue'
 import {
@@ -21,6 +22,7 @@ const notifications = useNotificationStore()
 const studentNav = useStudentNavStore()
 const { unreadCount } = storeToRefs(notifications)
 const { fab, feedback } = storeToRefs(studentNav)
+const { keyboardOpen } = useMobileKeyboard()
 
 interface StaffNavItem {
   label: string
@@ -90,9 +92,13 @@ function onFabClick() {
 
 <template>
   <nav
-    class="nav-chrome-stable fixed inset-x-0 bottom-0 z-40 border-t border-secondary/40 bg-surface/95 backdrop-blur-md lg:hidden"
-    :class="isStudent ? 'h-[4.75rem] pb-safe' : 'h-14 pb-safe'"
+    class="nav-chrome-stable fixed inset-x-0 bottom-0 z-40 border-t border-secondary/40 bg-surface/95 backdrop-blur-md transition-transform duration-200 motion-reduce:transition-none lg:hidden"
+    :class="[
+      isStudent ? 'h-[4.75rem] pb-safe' : 'h-14 pb-safe',
+      keyboardOpen ? 'max-lg:translate-y-full max-lg:opacity-0 max-lg:pointer-events-none' : '',
+    ]"
     aria-label="Navigasi utama"
+    :aria-hidden="keyboardOpen ? true : undefined"
   >
     <Transition
       enter-active-class="transition duration-200 ease-out"

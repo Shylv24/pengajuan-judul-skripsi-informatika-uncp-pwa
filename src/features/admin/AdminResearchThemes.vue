@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { GripVertical, Plus, Trash2 } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
 import AppToggle from '@/components/AppToggle.vue'
+import AppSelect from '@/components/AppSelect.vue'
 import { formatSupabaseError } from '@/lib/supabase/errors'
 import { getCurrentAcademicYearId } from '@/lib/supabase/proposals'
 import {
@@ -36,6 +37,17 @@ const draft = reactive({
 })
 
 const concentrationOptions = Object.entries(CONCENTRATION_LABELS) as [Concentration, string][]
+
+const yearSelectOptions = computed(() =>
+  years.value.map((y) => ({
+    value: y.id,
+    label: `${y.label}${y.is_current ? ' (berjalan)' : ''}`,
+  })),
+)
+
+const concentrationSelectOptions = computed(() =>
+  concentrationOptions.map(([val, label]) => ({ value: val, label })),
+)
 const yearLabel = computed(
   () => years.value.find((y) => y.id === yearId.value)?.label ?? 'Tahun akademik',
 )
@@ -177,28 +189,17 @@ onMounted(async () => {
     </p>
 
     <div class="grid gap-3 sm:grid-cols-2">
-      <div class="space-y-1">
-        <label class="text-label-sm text-primary">Tahun akademik</label>
-        <select
-          v-model="yearId"
-          class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 text-body-sm"
-        >
-          <option v-for="y in years" :key="y.id" :value="y.id">
-            {{ y.label }}{{ y.is_current ? ' (berjalan)' : '' }}
-          </option>
-        </select>
-      </div>
-      <div class="space-y-1">
-        <label class="text-label-sm text-primary">Konsentrasi</label>
-        <select
-          v-model="concentration"
-          class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 text-body-sm"
-        >
-          <option v-for="[val, label] in concentrationOptions" :key="val" :value="val">
-            {{ label }}
-          </option>
-        </select>
-      </div>
+      <AppSelect
+        v-model="yearId"
+        label="Tahun akademik"
+        :options="yearSelectOptions"
+        placeholder="Pilih tahun"
+      />
+      <AppSelect
+        v-model="concentration"
+        label="Konsentrasi"
+        :options="concentrationSelectOptions"
+      />
     </div>
 
     <p

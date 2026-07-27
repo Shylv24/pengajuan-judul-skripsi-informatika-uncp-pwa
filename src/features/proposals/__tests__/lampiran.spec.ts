@@ -8,6 +8,7 @@ function makeProposal(overrides: Partial<Proposal> = {}): Proposal {
     client_id: 'c1',
     student_id: 's1',
     academic_year_id: 'y1',
+    academic_period_id: 'p1',
     concentration: 'rpl',
     research_theme: 'Tema',
     research_location: 'Palopo',
@@ -50,8 +51,24 @@ const student: Profile = {
 }
 
 const supervisors: Supervisor[] = [
-  { id: 'sup1', full_name: 'Dr. Ani', nidn: '111', is_active: true, created_at: '' },
-  { id: 'sup2', full_name: 'Dr. Cahyo', nidn: '222', is_active: false, created_at: '' },
+  {
+    id: 'sup1',
+    full_name: 'Dr. Ani',
+    nidn: '111',
+    nuptk: null,
+    bidang: 'Rekayasa Perangkat Lunak',
+    is_active: true,
+    created_at: '',
+  },
+  {
+    id: 'sup2',
+    full_name: 'Dr. Cahyo',
+    nidn: '222',
+    nuptk: null,
+    bidang: 'Jaringan Komputer',
+    is_active: false,
+    created_at: '',
+  },
 ]
 
 describe('isLampiranAvailable', () => {

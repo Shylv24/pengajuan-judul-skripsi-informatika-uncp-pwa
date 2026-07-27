@@ -95,10 +95,20 @@ const tables: { name: string; fields: Field[] }[] = [
     ],
   },
   {
-    name: 'submission_schedules',
+    name: 'academic_periods',
     fields: [
       { name: 'id', type: 'uuid', ket: 'Primary Key', pk: true },
       { name: 'academic_year_id', type: 'uuid', ket: 'Foreign Key' },
+      { name: 'term', type: 'academic_term' },
+      { name: 'is_current', type: 'boolean' },
+      { name: 'created_at', type: 'timestamptz' },
+    ],
+  },
+  {
+    name: 'submission_schedules',
+    fields: [
+      { name: 'id', type: 'uuid', ket: 'Primary Key', pk: true },
+      { name: 'academic_period_id', type: 'uuid', ket: 'Foreign Key' },
       { name: 'day_of_week', type: 'smallint' },
       { name: 'is_active', type: 'boolean' },
     ],
@@ -109,6 +119,8 @@ const tables: { name: string; fields: Field[] }[] = [
       { name: 'id', type: 'uuid', ket: 'Primary Key', pk: true },
       { name: 'full_name', type: 'text' },
       { name: 'nidn', type: 'text' },
+      { name: 'nuptk', type: 'text' },
+      { name: 'bidang', type: 'text' },
       { name: 'is_active', type: 'boolean' },
       { name: 'created_at', type: 'timestamptz' },
     ],
@@ -120,6 +132,7 @@ const tables: { name: string; fields: Field[] }[] = [
       { name: 'client_id', type: 'uuid' },
       { name: 'student_id', type: 'uuid', ket: 'Foreign Key' },
       { name: 'academic_year_id', type: 'uuid', ket: 'Foreign Key' },
+      { name: 'academic_period_id', type: 'uuid', ket: 'Foreign Key' },
       { name: 'concentration', type: 'concentration' },
       { name: 'research_theme', type: 'text' },
       { name: 'research_location', type: 'text' },

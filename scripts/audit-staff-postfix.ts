@@ -13,7 +13,7 @@ const RUN_ID = 'post-fix'
 const PASSWORD = 'AgentLiveTest123!'
 
 const PROPOSAL_LIST_COLUMNS =
-  'id, client_id, student_id, academic_year_id, concentration, research_theme, research_location, proposed_title, status, submission_stage, revision_notes, supervisor_1_id, supervisor_2_id, approved_by, approved_at, submitted_at, created_at, updated_at'
+  'id, client_id, student_id, academic_year_id, academic_period_id, concentration, research_theme, research_location, proposed_title, status, submission_stage, revision_notes, supervisor_1_id, supervisor_2_id, approved_by, approved_at, submitted_at, created_at, updated_at'
 
 const STAFF_ACCOUNTS = [
   { email: 'agent.admin@student.uncp.ac.id', expectedRole: 'admin' as const },

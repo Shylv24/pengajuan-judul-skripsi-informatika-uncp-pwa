@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { CheckCircle2, XCircle, Phone, Hash } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
 import AppToggle from '@/components/AppToggle.vue'
+import AppSelect from '@/components/AppSelect.vue'
 import { useAuthStore } from '@/stores/auth'
 import { sendPushNotification } from '@/lib/supabase/notify'
 import { formatSupabaseError } from '@/lib/supabase/errors'
@@ -69,6 +70,16 @@ const cohortOptions = computed(() => {
   for (let y = currentYear; y >= currentYear - 12; y--) years.push(y)
   return years
 })
+
+const cohortSelectOptions = computed(() => [
+  { value: null, label: '— Pilih —' },
+  ...cohortOptions.value.map((y) => ({ value: y, label: String(y) })),
+])
+
+const concentrationSelectOptions = computed(() => [
+  { value: null, label: '— Pilih —' },
+  ...concentrationOptions.map(([val, label]) => ({ value: val, label })),
+])
 
 async function load() {
   loading.value = true
@@ -216,22 +227,18 @@ onMounted(load)
             No. HP
             <input v-model="draftFor(req).phone" type="text" :class="fieldClass" />
           </label>
-          <label class="text-label-sm text-on-surface-variant">
-            Angkatan
-            <select v-model.number="draftFor(req).cohort_year" :class="fieldClass">
-              <option :value="null">— Pilih —</option>
-              <option v-for="y in cohortOptions" :key="y" :value="y">{{ y }}</option>
-            </select>
-          </label>
-          <label class="text-label-sm text-on-surface-variant">
-            Konsentrasi
-            <select v-model="draftFor(req).concentration" :class="fieldClass">
-              <option :value="null">— Pilih —</option>
-              <option v-for="[val, label] in concentrationOptions" :key="val" :value="val">
-                {{ label }}
-              </option>
-            </select>
-          </label>
+          <AppSelect
+            :model-value="draftFor(req).cohort_year"
+            label="Angkatan"
+            :options="cohortSelectOptions"
+            @update:model-value="draftFor(req).cohort_year = $event as number | null"
+          />
+          <AppSelect
+            :model-value="draftFor(req).concentration"
+            label="Konsentrasi"
+            :options="concentrationSelectOptions"
+            @update:model-value="draftFor(req).concentration = $event as Concentration | null"
+          />
           <label class="text-label-sm text-on-surface-variant">
             Total SKS
             <input v-model.number="draftFor(req).total_sks" type="number" min="0" :class="fieldClass" />

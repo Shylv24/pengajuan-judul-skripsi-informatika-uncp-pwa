@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { X, Save } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
 import AppToggle from '@/components/AppToggle.vue'
+import AppSelect from '@/components/AppSelect.vue'
 import { updateProfile } from '@/lib/supabase/profiles'
 import { CONCENTRATION_LABELS, type Concentration, type Profile } from '@/lib/supabase/types'
 
@@ -25,6 +26,16 @@ const cohortOptions = computed(() => {
   for (let y = currentYear; y >= currentYear - 12; y--) years.push(y)
   return years
 })
+
+const cohortSelectOptions = computed(() => [
+  { value: null, label: '—' },
+  ...cohortOptions.value.map((y) => ({ value: y, label: String(y) })),
+])
+
+const concentrationSelectOptions = computed(() => [
+  { value: null, label: '—' },
+  ...concentrationOptions.map(([val, label]) => ({ value: val, label })),
+])
 
 const fieldClass =
   'mt-1 h-10 w-full rounded-lg border border-outline-variant bg-surface px-3 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary'
@@ -106,22 +117,18 @@ async function save() {
               No. HP
               <input v-model="draft.phone" type="text" :class="fieldClass" />
             </label>
-            <label class="text-label-sm text-on-surface-variant">
-              Angkatan
-              <select v-model.number="draft.cohort_year" :class="fieldClass">
-                <option :value="null">—</option>
-                <option v-for="y in cohortOptions" :key="y" :value="y">{{ y }}</option>
-              </select>
-            </label>
-            <label class="text-label-sm text-on-surface-variant">
-              Konsentrasi
-              <select v-model="draft.concentration" :class="fieldClass">
-                <option :value="null">—</option>
-                <option v-for="[val, label] in concentrationOptions" :key="val" :value="val">
-                  {{ label }}
-                </option>
-              </select>
-            </label>
+            <AppSelect
+              v-if="draft"
+              v-model="draft.cohort_year"
+              label="Angkatan"
+              :options="cohortSelectOptions"
+            />
+            <AppSelect
+              v-if="draft"
+              v-model="draft.concentration"
+              label="Konsentrasi"
+              :options="concentrationSelectOptions"
+            />
             <label class="text-label-sm text-on-surface-variant">
               Total SKS
               <input v-model.number="draft.total_sks" type="number" min="0" :class="fieldClass" />

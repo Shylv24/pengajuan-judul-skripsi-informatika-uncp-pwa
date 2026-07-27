@@ -2,6 +2,7 @@
 import { onMounted, watch } from 'vue'
 import { useOfflineSync } from '@/composables/useOfflineSync'
 import { usePwaInstallPrompt } from '@/composables/usePwaInstallPrompt'
+import { initMobileKeyboard, useKeyboardRootClass } from '@/composables/useMobileKeyboard'
 import { useAuthStore } from '@/stores/auth'
 import { usePwaStore } from '@/stores/pwa'
 import { useNotificationStore } from '@/stores/notifications'
@@ -12,12 +13,16 @@ import PwaPrompt from '@/components/PwaPrompt.vue'
 
 useOfflineSync()
 usePwaInstallPrompt()
+useKeyboardRootClass()
 
 const auth = useAuthStore()
 const pwa = usePwaStore()
 const notifications = useNotificationStore()
 
-onMounted(() => pwa.setup())
+onMounted(() => {
+  initMobileKeyboard()
+  pwa.setup()
+})
 
 // Keep the in-app notification center (and bottom-nav badge) in sync with the
 // signed-in user across login/logout and role changes.

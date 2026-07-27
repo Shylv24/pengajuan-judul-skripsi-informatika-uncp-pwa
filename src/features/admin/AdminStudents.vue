@@ -9,16 +9,20 @@ import {
   ArrowDown,
 } from 'lucide-vue-next'
 import { buildChecklist } from '@/composables/useEligibility'
-import { searchStudents } from '@/lib/supabase/profiles'
+import { getCurrentAcademicPeriodId, listAcademicPeriods, TERM_LABELS } from '@/lib/supabase/academicPeriods'
+import { searchStudents, getStudentPeriodLabels } from '@/lib/supabase/profiles'
 import { listApprovedForAssignment } from '@/lib/supabase/proposals'
 import { listSupervisors } from '@/lib/supabase/supervisors'
-import { CONCENTRATION_LABELS, type Profile } from '@/lib/supabase/types'
+import { CONCENTRATION_LABELS, type AcademicPeriod, type Profile } from '@/lib/supabase/types'
 import StudentEditModal from './StudentEditModal.vue'
+
+type PeriodFilterKey = 'current' | 'all' | string
 
 type SortKey =
   | 'name'
   | 'nim'
   | 'cohort'
+  | 'period'
   | 'sks'
   | 'semester'
   | 'concentration'
@@ -26,7 +30,52 @@ type SortKey =
   | 'supervisor'
 
 const students = ref<Profile[]>([])
+const periods = ref<AcademicPeriod[]>([])
+const periodFilter = ref<PeriodFilterKey>('current')
+const periodLabels = ref(new Map<string, string>())
+
+const currentPeriod = computed(() => periods.value.find((p) => p.is_current) ?? null)
+
+const periodGroups = computed(() => {
+  const map = new Map<string, AcademicPeriod[]>()
+  for (const p of periods.value) {
+    const year = p.academic_year?.label ?? 'Tanpa tahun'
+    const list = map.get(year) ?? []
+    list.push(p)
+    map.set(year, list)
+  }
+  return [...map.entries()]
+    .sort(([a], [b]) => b.localeCompare(a, 'id'))
+    .map(([year, list]) => ({
+      year,
+      periods: [...list].sort((a, b) => (a.term === 'ganjil' ? -1 : 1) - (b.term === 'ganjil' ? -1 : 1)),
+    }))
+})
+
+const filterCaption = computed(() => {
+  if (periodFilter.value === 'all') {
+    return 'Seluruh mahasiswa terdaftar di sistem'
+  }
+  if (periodFilter.value === 'current') {
+    return currentPeriod.value
+      ? `Mahasiswa dengan pengajuan di gelombang ${currentPeriod.value.label}`
+      : 'Semester berjalan belum diatur — atur di tab Jadwal'
+  }
+  const p = periods.value.find((x) => x.id === periodFilter.value)
+  return p ? `Mahasiswa dengan pengajuan di gelombang ${p.label}` : 'Gelombang terpilih'
+})
+
+function periodTabClass(active: boolean): string {
+  return active
+    ? 'bg-surface font-semibold text-primary shadow-sm'
+    : 'text-on-surface-variant hover:text-on-surface'
+}
+
+function setPeriodFilter(key: PeriodFilterKey) {
+  periodFilter.value = key
+}
 const loading = ref(true)
+const loadError = ref('')
 const query = ref('')
 const totalHint = ref(0)
 const editing = ref<Profile | null>(null)
@@ -111,6 +160,11 @@ const displayed = computed(() => {
         return mul * (a.nim || '').localeCompare(b.nim || '', 'id')
       case 'cohort':
         return mul * ((a.cohort_year ?? 0) - (b.cohort_year ?? 0))
+      case 'period':
+        return mul * (periodLabels.value.get(a.id) ?? '').localeCompare(
+          periodLabels.value.get(b.id) ?? '',
+          'id',
+        )
       case 'sks':
         return mul * (a.total_sks - b.total_sks)
       case 'semester':
@@ -135,10 +189,31 @@ const displayed = computed(() => {
   })
 })
 
+function periodLabelForStudent(studentId: string): string {
+  if (periodFilter.value === 'all') {
+    return periodLabels.value.get(studentId) ?? 'Belum ajukan'
+  }
+  if (periodFilter.value === 'current') {
+    return periodLabels.value.get(studentId) ?? periods.value.find((p) => p.is_current)?.label ?? '—'
+  }
+  return periods.value.find((p) => p.id === periodFilter.value)?.label ?? '—'
+}
+
 async function loadAssignments() {
   try {
+    let periodId: string | null | undefined
+    if (periodFilter.value === 'current') {
+      periodId = await getCurrentAcademicPeriodId()
+    } else if (periodFilter.value !== 'all') {
+      periodId = periodFilter.value
+    }
+
     const [proposals, supervisors] = await Promise.all([
-      listApprovedForAssignment({ limit: 500 }),
+      listApprovedForAssignment({
+        limit: 500,
+        allPeriods: periodFilter.value === 'all',
+        periodId: periodFilter.value === 'all' ? undefined : periodId,
+      }),
       listSupervisors(false),
     ])
     const names = new Map<string, string>()
@@ -165,11 +240,38 @@ async function loadAssignments() {
 
 async function load(q = '') {
   loading.value = true
+  loadError.value = ''
   try {
-    students.value = await searchStudents(q, { limit: 100 })
+    let periodId: string | null | undefined
+    if (periodFilter.value === 'current') {
+      periodId = await getCurrentAcademicPeriodId()
+    } else if (periodFilter.value !== 'all') {
+      periodId = periodFilter.value
+    }
+
+    students.value = await searchStudents(q, {
+      limit: 100,
+      periodId: periodFilter.value === 'all' ? undefined : periodId,
+    })
     if (!q) totalHint.value = students.value.length
+
+    if (students.value.length) {
+      periodLabels.value = await getStudentPeriodLabels(students.value.map((s) => s.id))
+    } else {
+      periodLabels.value = new Map()
+    }
+  } catch (e) {
+    loadError.value = e instanceof Error ? e.message : 'Gagal memuat data mahasiswa.'
+    students.value = []
   } finally {
     loading.value = false
+  }
+}
+
+async function loadPeriods() {
+  periods.value = await listAcademicPeriods().catch(() => [])
+  if (!periods.value.some((p) => p.is_current)) {
+    periodFilter.value = 'all'
   }
 }
 
@@ -180,7 +282,13 @@ watch(query, (q) => {
   }, 300)
 })
 
-onMounted(() => {
+watch(periodFilter, () => {
+  void load(query.value)
+  void loadAssignments()
+})
+
+onMounted(async () => {
+  await loadPeriods()
   void load()
   void loadAssignments()
 })
@@ -191,8 +299,8 @@ onUnmounted(() => {
 
 <template>
   <div class="space-y-4">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div>
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div class="min-w-0 flex-1">
         <h2 class="text-headline-md text-primary">Data mahasiswa</h2>
         <p class="text-body-sm text-on-surface-variant">
           Menampilkan {{ displayed.length }} mahasiswa
@@ -200,8 +308,9 @@ onUnmounted(() => {
           <span v-else-if="totalHint">(maks. 100 per halaman)</span>
           — klik baris untuk mengedit. Kolom dapat diurutkan.
         </p>
+        <p class="mt-1 text-caption text-outline">{{ filterCaption }}</p>
       </div>
-      <div class="relative w-full sm:max-w-md">
+      <div class="relative w-full shrink-0 sm:max-w-md">
         <Search
           class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
           :stroke-width="1.75"
@@ -214,6 +323,76 @@ onUnmounted(() => {
         />
       </div>
     </div>
+
+    <section class="space-y-3 rounded-2xl border border-secondary/20 bg-surface p-3 sm:p-4">
+      <p class="text-label-sm font-semibold text-primary">Gelombang pengajuan</p>
+
+      <div
+        class="inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-outline-variant bg-surface-container-low p-1"
+        role="tablist"
+        aria-label="Kategori gelombang"
+      >
+        <button
+          type="button"
+          role="tab"
+          class="rounded-lg px-3 py-2 text-label-sm transition-colors"
+          :class="periodTabClass(periodFilter === 'current')"
+          :aria-selected="periodFilter === 'current'"
+          @click="setPeriodFilter('current')"
+        >
+          Semester berjalan
+          <span
+            v-if="currentPeriod"
+            class="ml-1 rounded-full bg-secondary-container px-1.5 py-0.5 text-caption font-semibold text-on-secondary-container"
+          >
+            {{ TERM_LABELS[currentPeriod.term] }}
+          </span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="rounded-lg px-3 py-2 text-label-sm transition-colors"
+          :class="periodTabClass(periodFilter === 'all')"
+          :aria-selected="periodFilter === 'all'"
+          @click="setPeriodFilter('all')"
+        >
+          Semua mahasiswa
+        </button>
+      </div>
+
+      <div v-if="periodGroups.length" class="space-y-2.5">
+        <div
+          v-for="group in periodGroups"
+          :key="group.year"
+          class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3"
+        >
+          <span class="shrink-0 text-label-sm text-on-surface-variant sm:w-24">{{ group.year }}</span>
+          <div
+            class="inline-flex flex-wrap gap-1 rounded-xl border border-outline-variant/70 bg-surface-container-lowest p-1"
+            role="tablist"
+            :aria-label="`Periode ${group.year}`"
+          >
+            <button
+              v-for="p in group.periods"
+              :key="p.id"
+              type="button"
+              role="tab"
+              class="rounded-lg px-3 py-1.5 text-label-sm transition-colors"
+              :class="periodTabClass(periodFilter === p.id)"
+              :aria-selected="periodFilter === p.id"
+              @click="setPeriodFilter(p.id)"
+            >
+              {{ TERM_LABELS[p.term] }}
+              <span v-if="p.is_current" class="ml-1 text-caption text-secondary">· aktif</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <p v-if="loadError" class="rounded-xl bg-error-container px-4 py-3 text-body-sm text-on-error-container" role="alert">
+      {{ loadError }}
+    </p>
 
     <div v-if="loading" class="space-y-2">
       <div
@@ -237,6 +416,7 @@ onUnmounted(() => {
                   { key: 'name' as const, label: 'Mahasiswa' },
                   { key: 'nim' as const, label: 'NIM' },
                   { key: 'cohort' as const, label: 'Angkatan' },
+                  { key: 'period' as const, label: 'Periode' },
                   { key: 'sks' as const, label: 'SKS' },
                   { key: 'semester' as const, label: 'Sem' },
                   { key: 'concentration' as const, label: 'Konsentrasi' },
@@ -275,6 +455,7 @@ onUnmounted(() => {
               </td>
               <td class="px-3 py-3 text-on-surface-variant">{{ s.nim || '—' }}</td>
               <td class="px-3 py-3 text-on-surface-variant">{{ s.cohort_year ?? '—' }}</td>
+              <td class="px-3 py-3 text-on-surface-variant">{{ periodLabelForStudent(s.id) }}</td>
               <td class="px-3 py-3 text-on-surface-variant">{{ s.total_sks }}</td>
               <td class="px-3 py-3 text-on-surface-variant">{{ s.current_semester }}</td>
               <td class="px-3 py-3 text-on-surface-variant">
@@ -344,7 +525,32 @@ onUnmounted(() => {
     </ul>
 
     <p v-else-if="!loading" class="py-10 text-center text-body-sm text-on-surface-variant">
-      Tidak ada mahasiswa yang cocok.
+      <template v-if="periodFilter === 'current' && !currentPeriod">
+        Semester berjalan belum diatur. Buka tab <strong>Jadwal</strong> untuk mengaktifkan periode.
+      </template>
+      <template v-else-if="periodFilter !== 'all'">
+        Tidak ada mahasiswa dengan pengajuan di gelombang ini.
+        <span class="mt-2 flex flex-wrap justify-center gap-2">
+          <button
+            type="button"
+            class="font-semibold text-secondary underline-offset-2 hover:underline"
+            @click="setPeriodFilter('current')"
+          >
+            Semester berjalan
+          </button>
+          <span class="text-outline">·</span>
+          <button
+            type="button"
+            class="font-semibold text-secondary underline-offset-2 hover:underline"
+            @click="setPeriodFilter('all')"
+          >
+            Semua mahasiswa
+          </button>
+        </span>
+      </template>
+      <template v-else>
+        Tidak ada mahasiswa yang cocok.
+      </template>
     </p>
 
     <StudentEditModal

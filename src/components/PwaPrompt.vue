@@ -80,7 +80,7 @@ function reload() {
 
 <template>
   <div
-    class="pointer-events-none fixed inset-x-0 z-[65] flex flex-col items-center gap-2 px-3 bottom-[calc(env(safe-area-inset-bottom)+1rem)] lg:bottom-6"
+    class="pointer-events-none pwa-prompt-layer fixed inset-x-0 z-[65] flex flex-col items-center gap-2 px-3 bottom-[calc(env(safe-area-inset-bottom)+1rem)] lg:bottom-6"
     :class="showInstallBanner ? 'max-lg:bottom-[calc(env(safe-area-inset-bottom)+5.75rem)]' : ''"
   >
     <!-- Update available -->

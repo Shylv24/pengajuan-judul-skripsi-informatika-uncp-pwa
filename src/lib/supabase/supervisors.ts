@@ -1,11 +1,41 @@
 import { supabase } from './client'
-import { getCurrentAcademicYearId } from './proposals'
+import { getCurrentAcademicPeriodId } from './proposals'
 import type { Supervisor } from './types'
 
 export interface SupervisorWithLoad extends Supervisor {
   as_pembimbing_1: number
   as_pembimbing_2: number
   total: number
+}
+
+export interface SupervisorInput {
+  full_name: string
+  nidn?: string | null
+  nuptk?: string | null
+  bidang: string
+}
+
+function trimOrNull(value?: string | null): string | null {
+  const trimmed = value?.trim()
+  return trimmed ? trimmed : null
+}
+
+export function validateSupervisorInput(input: SupervisorInput): string | null {
+  if (!input.full_name.trim()) return 'Nama lengkap wajib diisi.'
+  if (!input.bidang.trim()) return 'Bidang wajib diisi.'
+  if (!trimOrNull(input.nidn) && !trimOrNull(input.nuptk)) {
+    return 'Isi minimal NIDN atau NUPTK.'
+  }
+  return null
+}
+
+function normalizeSupervisorInput(input: SupervisorInput) {
+  return {
+    full_name: input.full_name.trim(),
+    nidn: trimOrNull(input.nidn),
+    nuptk: trimOrNull(input.nuptk),
+    bidang: input.bidang.trim(),
+  }
 }
 
 export async function listSupervisors(activeOnly = true): Promise<Supervisor[]> {
@@ -31,16 +61,16 @@ export async function listSupervisorsWithLoad(): Promise<SupervisorWithLoad[]> {
 }
 
 async function listSupervisorsWithLoadFallback(): Promise<SupervisorWithLoad[]> {
-  const [supervisors, yearId] = await Promise.all([
+  const [supervisors, periodId] = await Promise.all([
     listSupervisors(false),
-    getCurrentAcademicYearId(),
+    getCurrentAcademicPeriodId(),
   ])
 
   let query = supabase
     .from('proposals')
     .select('supervisor_1_id, supervisor_2_id')
     .in('status', ['approved', 'completed'])
-  if (yearId) query = query.eq('academic_year_id', yearId)
+  if (periodId) query = query.eq('academic_period_id', periodId)
   const { data, error } = await query
   if (error) throw error
 
@@ -78,6 +108,8 @@ function normalizeLoadRow(row: SupervisorWithLoad): SupervisorWithLoad {
     id: row.id,
     full_name: row.full_name,
     nidn: row.nidn ?? null,
+    nuptk: row.nuptk ?? null,
+    bidang: row.bidang ?? '—',
     is_active: Boolean(row.is_active),
     created_at: row.created_at,
     as_pembimbing_1: Number(row.as_pembimbing_1) || 0,
@@ -86,13 +118,25 @@ function normalizeLoadRow(row: SupervisorWithLoad): SupervisorWithLoad {
   }
 }
 
-export async function addSupervisor(input: {
-  full_name: string
-  nidn?: string | null
-}): Promise<Supervisor> {
+export async function addSupervisor(input: SupervisorInput): Promise<Supervisor> {
+  const validationError = validateSupervisorInput(input)
+  if (validationError) throw new Error(validationError)
+
+  const payload = normalizeSupervisorInput(input)
+  const { data, error } = await supabase.from('supervisors').insert(payload).select('*').single()
+  if (error) throw error
+  return data as Supervisor
+}
+
+export async function updateSupervisor(id: string, input: SupervisorInput): Promise<Supervisor> {
+  const validationError = validateSupervisorInput(input)
+  if (validationError) throw new Error(validationError)
+
+  const payload = normalizeSupervisorInput(input)
   const { data, error } = await supabase
     .from('supervisors')
-    .insert({ full_name: input.full_name, nidn: input.nidn ?? null })
+    .update(payload)
+    .eq('id', id)
     .select('*')
     .single()
   if (error) throw error

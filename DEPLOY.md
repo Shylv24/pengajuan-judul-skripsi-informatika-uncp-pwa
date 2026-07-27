@@ -72,6 +72,17 @@ Admin juga bisa **Kirim sekarang** / **Jalankan sekarang** dari `/admin?tab=noti
 
 Jalankan `supabase db push` (atau SQL Editor) agar:
 
+- RPC `admin_dashboard_stats()` + indeks performa tersedia (`0010`)
+- RPC `supervisor_load_stats()` + indeks FK pembimbing tersedia (`0011`) — beban bimbingan di tab Admin Dosen
+
+### Semester berjalan ganjil/genap (migration `0013`)
+
+Jalankan `bunx supabase db push` agar:
+
+- Tabel `academic_periods` + kolom `academic_period_id` pada `proposals` dan `submission_schedules`
+- RPC `set_current_academic_period()` — admin set semester berjalan dari tab Jadwal
+- Pipeline pengajuan: satu mahasiswa satu pengajuan aktif **per periode** (bukan per tahun)
+
 - indeks pada `proposals` / `profiles` / `push_subscriptions` aktif (`0010`)
 - RPC `admin_dashboard_stats()` tersedia (`0010`)
 - RPC `supervisor_load_stats()` + indeks FK pembimbing tersedia (`0011`) — beban bimbingan di tab Admin Dosen

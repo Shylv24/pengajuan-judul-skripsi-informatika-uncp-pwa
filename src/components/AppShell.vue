@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, provide, useSlots, watch } from 'vue'
+import { computed, provide, ref, useSlots, watch } from 'vue'
 import { ArrowLeft, GraduationCap } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -9,6 +9,8 @@ import KaprodiSidebar from './KaprodiSidebar.vue'
 import AdminSidebar from '@/features/admin/AdminSidebar.vue'
 import type { UserRole } from '@/lib/supabase/types'
 import { useStudentProposalFab } from '@/composables/useStudentProposalFab'
+import { useMobileKeyboard } from '@/composables/useMobileKeyboard'
+import { getCurrentAcademicPeriodId } from '@/lib/supabase/proposals'
 import { useStudentProposalsStore } from '@/stores/studentProposals'
 import { STUDENT_FAB_KEY } from '@/composables/studentFabContext'
 import { useStudentNavStore } from '@/stores/studentNav'
@@ -43,7 +45,12 @@ const studentProposalsStore = useStudentProposalsStore()
 const { proposals: studentProposals, loading: studentProposalsLoading } =
   storeToRefs(studentProposalsStore)
 const enableStudentFab = computed(() => props.nav === 'student')
-const { canCreate, disabledHint } = useStudentProposalFab(studentProposals, enableStudentFab)
+const currentPeriodId = ref<string | null>(null)
+const { canCreate, disabledHint } = useStudentProposalFab(
+  studentProposals,
+  enableStudentFab,
+  currentPeriodId,
+)
 const proposalsReady = computed(() => !studentProposalsLoading.value)
 
 provide(STUDENT_FAB_KEY, { canCreate, disabledHint, proposalsReady, proposals: studentProposals })
@@ -53,14 +60,19 @@ watch(
   async ([userId, nav]) => {
     if (nav !== 'student' || !userId) {
       studentProposalsStore.clear()
+      currentPeriodId.value = null
       return
     }
+    currentPeriodId.value = await getCurrentAcademicPeriodId().catch(() => null)
     await studentProposalsStore.load(userId)
   },
   { immediate: true },
 )
 
+const { keyboardOpen } = useMobileKeyboard()
+
 const mainPadding = computed(() => {
+  if (keyboardOpen.value) return 'pb-4 lg:pb-8'
   if (hasActions.value && hasNav.value) return 'pb-40'
   if (hasActions.value) return 'pb-28'
   if (hasNav.value) {
@@ -156,14 +168,15 @@ function goBack() {
 
       <div
         v-if="hasActions"
-        class="fixed inset-x-0 z-40 border-t border-secondary/50 bg-surface/95 backdrop-blur-md"
-        :class="
+        class="shell-actions-bar fixed inset-x-0 z-40 border-t border-secondary/50 bg-surface/95 backdrop-blur-md transition-transform duration-200 motion-reduce:transition-none"
+        :class="[
           hasNav
             ? isStudentShell
               ? 'bottom-[4.75rem] lg:bottom-0'
               : 'bottom-14 lg:bottom-0'
-            : 'bottom-0 pb-safe'
-        "
+            : 'bottom-0 pb-safe',
+          keyboardOpen ? 'max-lg:translate-y-full max-lg:opacity-0 max-lg:pointer-events-none' : '',
+        ]"
       >
         <div class="mx-auto w-full px-4 py-3" :class="contentWidth">
           <slot name="actions" />

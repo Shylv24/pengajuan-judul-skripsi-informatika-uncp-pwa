@@ -20,6 +20,7 @@ export const useSyncStore = defineStore('sync', () => {
       client_id: d.client_id,
       student_id: d.student_id,
       academic_year_id: d.academic_year_id ?? undefined,
+      academic_period_id: d.academic_period_id ?? undefined,
       concentration: d.concentration ?? undefined,
       research_theme: d.research_theme,
       research_location: d.research_location,
@@ -40,7 +41,7 @@ export const useSyncStore = defineStore('sync', () => {
       for (const draft of dirty) {
         if (!isUuid(draft.client_id)) continue
         // Only sync drafts that hold a real academic year (otherwise skip).
-        if (!draft.academic_year_id || !draft.concentration) continue
+        if (!draft.academic_period_id || !draft.concentration) continue
         try {
           await upsertProposal(draftToPayload(draft))
           await markSynced(draft.client_id)

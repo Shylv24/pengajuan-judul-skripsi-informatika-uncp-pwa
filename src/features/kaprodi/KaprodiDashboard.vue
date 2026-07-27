@@ -25,6 +25,7 @@ const all = ref<ProposalWithStudent[]>([])
 const doneCount = ref(0)
 const approvalRate = ref(0)
 const loading = ref(true)
+const showAllPeriods = ref(false)
 
 const items = computed(() => (tab.value === 'queue' ? queue.value : all.value))
 
@@ -42,20 +43,20 @@ function initials(p: ProposalWithStudent): string {
 
 async function load() {
   loading.value = true
+  const listOpts = { limit: 200, allPeriods: showAllPeriods.value }
+  const countOpts = { allPeriods: showAllPeriods.value }
   try {
-    // Single list fetch + count RPCs — no redundant queue + full roster download.
     const [rows, decided, approved] = await Promise.all([
-      listAllProposals({ limit: 200 }),
-      countProposalsByStatuses(['approved', 'rejected', 'completed']).catch(() => 0),
-      countProposalsByStatuses(['approved', 'completed']).catch(() => 0),
+      listAllProposals(listOpts),
+      countProposalsByStatuses(['approved', 'rejected', 'completed'], countOpts).catch(() => 0),
+      countProposalsByStatuses(['approved', 'completed'], countOpts).catch(() => 0),
     ])
     all.value = rows
     queue.value = rows
       .filter((p) => p.status === 'submitted' || p.status === 'under_review')
       .sort((a, b) => String(a.submitted_at ?? '').localeCompare(String(b.submitted_at ?? '')))
-    // If recent page missed queue items (older than page window), top up from queue API.
     if (queue.value.length === 0) {
-      queue.value = await listReviewQueue().catch(() => [])
+      queue.value = await listReviewQueue({ allPeriods: showAllPeriods.value }).catch(() => [])
     }
     doneCount.value = decided
     approvalRate.value = decided > 0 ? Math.round((approved / decided) * 100) : 0
@@ -85,6 +86,9 @@ onActivated(() => {
   void load()
 })
 watch(tab, syncChrome)
+watch(showAllPeriods, () => {
+  void load()
+})
 </script>
 
 <template>
@@ -99,6 +103,11 @@ watch(tab, syncChrome)
         @prev="tab = 'queue'"
         @next="tab = 'all'"
       />
+
+      <label class="inline-flex items-center gap-2 text-body-sm text-on-surface-variant">
+        <input v-model="showAllPeriods" type="checkbox" class="rounded border-outline-variant" />
+        Lihat semua periode (arsip)
+      </label>
 
       <section class="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <div

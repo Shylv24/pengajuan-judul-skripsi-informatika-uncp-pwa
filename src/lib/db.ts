@@ -9,6 +9,7 @@ export interface LocalDraft {
   client_id: string
   student_id: string
   academic_year_id: string | null
+  academic_period_id: string | null
   concentration: Concentration | null
   research_theme: string
   research_location: string
@@ -31,6 +32,9 @@ class AppDatabase extends Dexie {
     })
     // v2: optional extra_answers on draft objects (no index changes).
     this.version(2).stores({
+      drafts: 'client_id, student_id, dirty, updated_at',
+    })
+    this.version(3).stores({
       drafts: 'client_id, student_id, dirty, updated_at',
     })
   }

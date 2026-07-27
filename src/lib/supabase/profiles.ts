@@ -1,4 +1,5 @@
 import { supabase } from './client'
+import { formatPeriodLabel } from './academicPeriods'
 import type { EligibilityResult, Profile } from './types'
 
 export const STUDENT_DIRECTORY_COLUMNS = 'id, full_name, nim, role' as const
@@ -45,11 +46,34 @@ export async function listStudentDirectory(): Promise<StudentDirectoryItem[]> {
 
 export async function searchStudents(
   query: string,
-  opts?: { limit?: number; offset?: number },
+  opts?: { limit?: number; offset?: number; periodId?: string | null },
 ): Promise<Profile[]> {
   const limit = opts?.limit ?? 50
   const offset = opts?.offset ?? 0
   const q = query.trim()
+
+  if (opts?.periodId) {
+    const { data: proposalRows, error: proposalError } = await supabase
+      .from('proposals')
+      .select('student_id')
+      .eq('academic_period_id', opts.periodId)
+    if (proposalError) throw proposalError
+    const studentIds = [...new Set((proposalRows ?? []).map((r) => r.student_id as string))]
+    if (studentIds.length === 0) return []
+
+    let builder = supabase
+      .from('profiles')
+      .select('*')
+      .eq('role', 'student')
+      .in('id', studentIds)
+      .order('full_name')
+      .range(offset, offset + limit - 1)
+    if (q) builder = applyStudentSearchFilter(builder, q)
+    const { data, error } = await builder
+    if (error) throw error
+    return (data ?? []) as Profile[]
+  }
+
   let builder = supabase
     .from('profiles')
     .select('*')
@@ -57,28 +81,63 @@ export async function searchStudents(
     .order('full_name')
     .range(offset, offset + limit - 1)
 
-  if (q) {
-    const escaped = q.replace(/[%_,.()\"'\\]/g, ' ').trim()
-    if (escaped) {
-      const pattern = `%${escaped}%`
-      const filters = [
-        `full_name.ilike.${pattern}`,
-        `nim.ilike.${pattern}`,
-        `phone.ilike.${pattern}`,
-        `email.ilike.${pattern}`,
-        `google_email.ilike.${pattern}`,
-      ]
-      const asYear = Number(escaped)
-      if (Number.isInteger(asYear) && asYear >= 2000 && asYear <= 2100) {
-        filters.push(`cohort_year.eq.${asYear}`)
-      }
-      builder = builder.or(filters.join(','))
-    }
-  }
+  if (q) builder = applyStudentSearchFilter(builder, q)
 
   const { data, error } = await builder
   if (error) throw error
   return (data ?? []) as Profile[]
+}
+
+function applyStudentSearchFilter<T extends { or: (filters: string) => T }>(
+  builder: T,
+  q: string,
+): T {
+  const escaped = q.replace(/[%_,.()'\\]/g, ' ').trim()
+  if (!escaped) return builder
+  const pattern = `%${escaped}%`
+  const filters = [
+    `full_name.ilike.${pattern}`,
+    `nim.ilike.${pattern}`,
+    `phone.ilike.${pattern}`,
+    `email.ilike.${pattern}`,
+    `google_email.ilike.${pattern}`,
+  ]
+  const asYear = Number(escaped)
+  if (Number.isInteger(asYear) && asYear >= 2000 && asYear <= 2100) {
+    filters.push(`cohort_year.eq.${asYear}`)
+  }
+  return builder.or(filters.join(','))
+}
+
+export async function getStudentPeriodLabels(
+  studentIds: string[],
+): Promise<Map<string, string>> {
+  if (studentIds.length === 0) return new Map()
+  const { data, error } = await supabase
+    .from('proposals')
+    .select('student_id, academic_period_id, academic_period:academic_periods(term, academic_year:academic_years(label))')
+    .in('student_id', studentIds)
+    .order('created_at', { ascending: false })
+  if (error) throw error
+
+  const map = new Map<string, string>()
+  for (const row of data ?? []) {
+    const sid = row.student_id as string
+    if (map.has(sid)) continue
+    const periodRaw = row.academic_period as unknown
+    const period = Array.isArray(periodRaw) ? periodRaw[0] : periodRaw
+    const typed = period as {
+      term: 'ganjil' | 'genap'
+      academic_year: { label: string } | { label: string }[] | null
+    } | null
+    if (!typed) continue
+    const yearRaw = typed.academic_year
+    const year = Array.isArray(yearRaw) ? yearRaw[0] : yearRaw
+    if (year?.label) {
+      map.set(sid, formatPeriodLabel(year.label, typed.term))
+    }
+  }
+  return map
 }
 
 export async function updateProfile(id: string, patch: Partial<Profile>): Promise<void> {

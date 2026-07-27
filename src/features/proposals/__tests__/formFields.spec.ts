@@ -102,6 +102,7 @@ describe('lampiranSatu', () => {
       client_id: 'c1',
       student_id: 's1',
       academic_year_id: 'y1',
+      academic_period_id: 'p1',
       concentration: 'desain_web',
       research_theme: 'Tema',
       research_location: 'Palopo',

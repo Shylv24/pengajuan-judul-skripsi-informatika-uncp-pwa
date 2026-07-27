@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { GripVertical, Plus, Trash2 } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
 import AppToggle from '@/components/AppToggle.vue'
+import AppSelect from '@/components/AppSelect.vue'
 import AdminResearchThemes from './AdminResearchThemes.vue'
 import { formatSupabaseError } from '@/lib/supabase/errors'
 import {
@@ -41,6 +42,11 @@ const TYPE_LABELS: Record<FormFieldType, string> = {
   references: 'Referensi',
   theme_select: 'Tema edaran (dropdown)',
 }
+
+const fieldTypeSelectOptions = [
+  { value: 'long_text' as const, label: 'Paragraf' },
+  { value: 'short_text' as const, label: 'Jawaban singkat' },
+]
 
 const activeCount = computed(() => fields.value.filter((f) => f.is_active).length)
 
@@ -251,13 +257,7 @@ onMounted(load)
           class="h-10 w-full border-0 border-b border-outline-variant/60 bg-transparent px-1 text-body-sm text-on-surface-variant focus:border-secondary focus:ring-0"
         />
         <div class="grid gap-3 sm:grid-cols-2">
-          <select
-            v-model="draft.field_type"
-            class="h-11 rounded-xl border border-secondary bg-surface px-3 text-body-sm"
-          >
-            <option value="long_text">Paragraf</option>
-            <option value="short_text">Jawaban singkat</option>
-          </select>
+          <AppSelect v-model="draft.field_type" label="Tipe pertanyaan" :options="fieldTypeSelectOptions" />
           <input
             v-if="draft.field_type === 'long_text'"
             v-model.number="draft.min_words"

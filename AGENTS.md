@@ -54,7 +54,7 @@ Supabase local (when initialized):
 
 ```bash
 supabase start               # local Supabase stack
-supabase db push             # apply pending migrations (0010 stats; 0011 supervisor_load_stats)
+supabase db push             # apply pending migrations (… 0013 academic_periods; 0014 fix set_current_period)
 supabase functions serve     # local Edge Functions
 ```
 
@@ -83,7 +83,7 @@ src/
 └── router/            # Vue Router + role meta guards
 
 supabase/
-├── migrations/        # SQL schema + RLS + perf (0010 stats; 0011 supervisor_load_stats)
+├── migrations/        # SQL schema + RLS + perf (0010 stats; 0011 supervisor_load_stats; 0013 academic_periods)
 └── functions/         # Edge Functions (push-notify, notification-dispatch)
 ```
 
@@ -113,7 +113,7 @@ supabase/
 
 **Admin staff UI (search / sort):**
 - `AdminStudents` — search nama/NIM/telepon/email/angkatan; sortable columns including pembimbing when assigned.
-- `AdminSupervisors` — assignment panel (filter pending/done/all + search) then dosen load table (sortable); `assignProposalSupervisors` → `completed` when both I & II set.
+- `AdminSupervisors` — sub-tab **Kelola Dosen** (CRUD: nama, NIDN/NUPTK min satu, bidang wajib) + **Penugasan** (filter pending/done/all + search); `assignProposalSupervisors` → `completed` when both I & II set.
 
 **Sticky header (do not regress):**
 - `AppShell` header is `sticky top-0`. Ancestors must **not** use `overflow-x: hidden` (breaks sticky in browsers). Use `overflow-x: clip` on `html`/`body`/`App.vue` root, and `overflow-x-clip` on `main` only.
@@ -129,7 +129,8 @@ supabase/
 - Supervisor load: `supervisor_load_stats()` RPC first (`supervisors.ts`); client aggregation is fallback.
 - Student proposal list: shared `stores/studentProposals.ts` with inflight dedupe (AppShell FAB + views).
 - Kaprodi dashboard: single lean fetch + count helpers — avoid triple full-table downloads.
-- Push fan-out: Edge Functions chunk recipients (~40). Migrations `0010` + `0011` must be applied on remote for RPCs + indexes.
+- Push fan-out: Edge Functions chunk recipients (~40). Migrations `0010`–`0014` must be applied on remote for RPCs + indexes.
+- **Academic periods:** `academic_periods` (ganjil/genap + `is_current`) scopes submission schedules, proposal pipeline (one active per period), staff filters, and `is_submission_day_open()`. Admin sets semester berjalan in tab Jadwal.
 
 ## Code Style
 
