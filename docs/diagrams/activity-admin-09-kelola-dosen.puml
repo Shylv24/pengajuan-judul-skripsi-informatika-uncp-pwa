@@ -1,0 +1,29 @@
+@startuml Activity_Admin_09_Kelola_Dosen
+title Kelola Dosen Pembimbing
+
+|Admin|
+start
+:Buka tab Dosen → Kelola Dosen;
+:Lihat daftar dosen + beban;
+
+if (Tindakan?) then (Tambah / Edit)
+  :Isi nama, NIDN/NUPTK, bidang;
+  |Sistem|
+  if (Data valid?) then (ya)
+    :Simpan data dosen;
+  else (tidak)
+    :Tampilkan error;
+  endif
+  |Admin|
+  stop
+elseif (Aktif / Nonaktif) then
+  :Ubah status dosen;
+  |Sistem|
+  :Perbarui is_active;
+  |Admin|
+  stop
+else (Selesai)
+  stop
+endif
+
+@enduml

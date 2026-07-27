@@ -3,46 +3,24 @@ title Keputusan Peninjauan Judul
 
 |Kaprodi|
 start
-
-|Sistem|
-if (Status submitted / under_review?) then (tidak)
-  :Tombol keputusan nonaktif;
-  stop
-else (ya)
-endif
-
-|Kaprodi|
 :Pilih keputusan;
 
-switch (Keputusan?)
-case ( Setujui )
-  :Konfirmasi persetujuan judul;
+if (Keputusan?) then (Setujui)
   |Sistem|
   :Status → approved;
-  :Catat approval_logs;
-  :Kirim notifikasi ke mahasiswa;
-  note right
-    Penugasan pembimbing
-    dilakukan Admin
-  end note
-case ( Revisi )
-  :Isi catatan revisi (opsional);
+elseif (Revisi) then
+  :Isi catatan revisi;
   |Sistem|
   :Status → revision_required;
-  :Simpan revision_notes;
-  :Catat approval_logs;
-  :Kirim notifikasi ke mahasiswa;
-case ( Tolak )
-  :Isi alasan penolakan (opsional);
+else (Tolak)
+  :Isi alasan penolakan;
   |Sistem|
   :Status → rejected;
-  :Simpan revision_notes;
-  :Catat approval_logs;
-  :Kirim notifikasi ke mahasiswa;
-endswitch
+endif
 
+|Sistem|
+:Catat log & kirim notifikasi;
 |Kaprodi|
-:Kembali ke dashboard;
 stop
 
 @enduml

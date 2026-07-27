@@ -3,21 +3,20 @@ title Penugasan Pembimbing
 
 |Admin|
 start
-:Buka tab Dosen;
-:Lihat proposal disetujui\nbelum ditugaskan;
+:Buka tab Dosen → Penugasan;
+:Lihat proposal disetujui\nyang perlu ditugaskan;
 
 :Pilih Pembimbing I & II;
 
 |Sistem|
-if (Keduanya terisi?) then (ya)
-  :Status proposal → completed;
-  :Perbarui beban dosen;
-  |Admin|
-  stop
-else (belum)
-  :Tetap status approved;
-  |Admin|
-  stop
+if (Keduanya terisi\ndan berbeda?) then (ya)
+  :Status → completed;
+  :Notifikasi ke mahasiswa;
+else (belum lengkap)
+  :Status tetap approved;
 endif
+
+|Admin|
+stop
 
 @enduml

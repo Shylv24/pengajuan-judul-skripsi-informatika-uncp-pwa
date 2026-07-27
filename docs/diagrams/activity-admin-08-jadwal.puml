@@ -1,0 +1,26 @@
+@startuml Activity_Admin_08_Jadwal
+title Kelola Jadwal & Semester Berjalan
+
+|Admin|
+start
+:Buka tab Jadwal;
+
+if (Tindakan?) then (Tambah tahun / periode)
+  :Buat tahun ajaran\natau periode ganjil/genap;
+elseif (Aktifkan semester) then
+  :Pilih periode → Aktifkan;
+  |Sistem|
+  :Set semester berjalan;
+  |Admin|
+else (Atur hari pengajuan)
+  :Pilih periode;
+  :Aktifkan / nonaktifkan\nhari Minggu–Sabtu;
+  |Sistem|
+  :Simpan jadwal hari;
+  |Admin|
+endif
+
+:Konfigurasi tersimpan;
+stop
+
+@enduml

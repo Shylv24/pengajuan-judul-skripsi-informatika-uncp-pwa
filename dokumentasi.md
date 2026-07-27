@@ -338,11 +338,13 @@ Sumber logika: `src/stores/auth.ts` (state sesi, `role`, `needsGoogleOnboarding`
 `AdminDashboard.vue` dengan tab tersinkron URL (`/admin?tab=…`):
 - **Ringkasan** (`AdminStatsOverview`): metrik dari RPC `admin_dashboard_stats(p_period_id)` (fallback client); tren 6 bulan = bar chart CSS dengan track tinggi tetap (`h-44`).
 - **Verifikasi**: antrean verifikasi NIM/kelayakan.
-- **Jadwal**: hari pengajuan per `academic_period_id` + aktifkan semester berjalan (ganjil/genap).
+- **Jadwal**: hari pengajuan per `academic_period_id` + aktifkan semester berjalan (ganjil/genap). Activity: [`docs/diagrams/activity-admin-08-jadwal.puml`](docs/diagrams/activity-admin-08-jadwal.puml).
 - **Mahasiswa** (`AdminStudents`): tab gelombang semester; cari nama/NIM/telepon/email/angkatan; tabel sortable (termasuk kolom pembimbing bila judul sudah disetujui); edit flag kelayakan.
-- **Dosen** (`AdminSupervisors`): kelola `supervisors` (NIDN/NUPTK + bidang), tabel beban (sortable), panel penugasan dengan filter periode + Belum/Sudah/Semua; RPC `supervisor_load_stats` / fallback.
+- **Dosen** (`AdminSupervisors`): kelola `supervisors` (NIDN/NUPTK + bidang) — [`activity-admin-09-kelola-dosen.puml`](docs/diagrams/activity-admin-09-kelola-dosen.puml); penugasan Pembimbing I & II — [`activity-admin-05-penugasan-pembimbing.puml`](docs/diagrams/activity-admin-05-penugasan-pembimbing.puml); RPC `supervisor_load_stats` / fallback.
 - **Formulir**: kelola `form_fields` (drag-and-drop urutan) + `research_themes` (per tahun akademik).
 - **Notifikasi**: kirim pengumuman manual + atur `notification_rules` via `notification-dispatch` (rule `verified_not_submitted` di-scope semester berjalan).
+
+> Diagram aktivitas PlantUML admin lainnya ada di folder [`docs/diagrams/`](docs/diagrams/) (`activity-admin-*.puml`). Render dengan ekstensi PlantUML / [plantuml.com](https://www.plantuml.com/plantuml).
 
 ### 5.5 Notifikasi
 
