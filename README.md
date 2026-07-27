@@ -42,9 +42,17 @@ Isi `.env.local`:
 ```
 VITE_SUPABASE_URL=https://xxxx.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJ...
-# Opsional — segmen URL login staf (default: portal-staf → /portal-staf)
-VITE_STAFF_LOGIN_PATH=portal-staf
 ```
+
+### Pengembangan Multi-Device (PC ↔ Laptop & Sinkronisasi `.env`)
+
+1. **Sebelum mulai bekerja:** Jalankan `git pull origin main` di PC/Laptop untuk mendapatkan kode terbaru.
+2. **Saat ada variabel `.env` baru:**
+   - Tambahkan kunci variabel baru ke `.env.example` dengan nilai placeholder dan commit ke Git.
+   - Salin nilai rahasia asli ke `.env.local` pada PC dan Laptop secara manual (jangan commit `.env.local`).
+   - Jika variabel tersebut dibutuhkan di produksi, tambahkan juga di Dashboard Vercel (**Settings** → **Environment Variables**).
+3. **Sebelum berpindah perangkat:** Jalankan `git add .`, `git commit -m "..."`, dan `git push origin main`.
+
 
 ## Database (Supabase)
 

@@ -34,6 +34,13 @@ VITE_STAFF_LOGIN_PATH=portal-staf
 VITE_VAPID_PUBLIC_KEY=
 ```
 
+**Multi-Device Workflow (PC ↔ Laptop & `.env` Sync):**
+- **Pull first:** Always run `git pull origin main` before starting work on PC or Laptop.
+- **`.env` Changes:** Never commit `.env.local` or raw API keys. When adding or modifying environment variables, **always update `.env.example`** with placeholder keys and commit it (`git commit -m "docs: update .env.example with KEY"`).
+- **Other device & Vercel:** Remind user to copy new variable values to `.env.local` on the alternate device and update Vercel Dashboard -> Environment Variables for production builds.
+- **Push before switching:** Ensure working tree is clean and pushed (`git push origin main`) before moving between PC and Laptop.
+
+
 **Web Push (Phase 5):** client subscribes via `src/lib/push.ts` → row in `push_subscriptions`; `push-notify` Edge Function dispatches by `user_id` or `role` (role=`student`/`admin` = admin JWT only). `notification-dispatch` handles admin announcements + scheduled automation rules (`announcements`, `notification_rules`). SW display/click handlers live in `public/push-sw.js` (imported into the generated SW via `workbox.importScripts`). Edge Function secrets:
 
 ```bash
@@ -153,6 +160,7 @@ supabase/
 - Read PLANNING.md at conversation start (and dokumentasi.md for full blueprint when doing deep work)
 - Run lint + typecheck before declaring done
 - Update AGENTS.md when commands, folder structure, or role workflows change
+- Update `.env.example` whenever new environment variables are added or modified (never commit `.env.local`)
 - Update README.md / DESIGN.md / dokumentasi.md when user-facing behavior or UI patterns change materially
 - Enforce RLS on every new Supabase table
 - After code edits, keep `graphify-out/` current when the graphify toolchain is available (`graphify update .`)
