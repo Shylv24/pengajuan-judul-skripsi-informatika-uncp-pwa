@@ -1,126 +1,141 @@
 ---
-review_date: 2026-07-10
-scope: Phase 5 — Push & polish (Web Push end-to-end, Lampiran 2 export, notification toggle)
-commit: unknown (shell/git unavailable during this session)
-baseline: [PLANNING.md, AGENTS.md, DESIGN.md]
-verdict: approve-with-comments
-score: 8/10
-doc_sync: 2026-07-10 — PLANNING (Phase 5 done), AGENTS (env + push arch), DEPLOY/.env.example (VAPID)
+review_date: 2026-07-27
+scope: Audit & Remediasi Menyeluruh (frontend, Supabase, Edge Functions, docs, tests)
+baseline: lint 0 errors · typecheck pass · test 71/71 · build pass
+migrations_remote: 0001–0014 applied · 0015 pending push
+verdict: remediated — deploy 0015 + edge functions before production UAT
 ---
 
-# REVIEW.md — UNCP Skripsi Proposal PWA
+# REVIEW.md — Audit & Remediasi Menyeluruh
 
 ## 1. Executive Summary
 
-This session implemented **Phase 5 (Push & polish)** from `PLANNING.md`. Three features
-were completed against the pre-existing scaffolding (a `push_subscriptions` table, RLS
-policies, the `push-notify` Edge Function, and an in-app notification store already
-existed):
+Audit lintas frontend, database, Edge Functions, dan dokumentasi menemukan **drift signifikan** antara kode mutakhir (periode akademik ganjil/genap, `AppSelect`, mobile keyboard) dan beberapa area yang tertinggal (RPC stats, router guards, docs). Semua temuan **Critical/High/Medium** dari rencana audit telah diperbaiki di kode; migrasi `0015` siap di-push ke remote.
 
-1. **Web Push, end-to-end.** Added the missing client subscription flow (`src/lib/push.ts`
-   + `src/lib/supabase/pushSubscriptions.ts`), a service-worker `push` /
-   `notificationclick` handler (`public/push-sw.js`, injected into the Workbox-generated SW
-   via `workbox.importScripts`), a **Notifikasi Push** toggle in Profil, and role-targeted
-   dispatch. The `push-notify` function now accepts `user_id` *or* `role`, letting a student
-   submit alert every Kaprodi without needing read access to staff profiles (lookup runs
-   server-side with the service role — RLS stays intact).
-2. **Lampiran 2 (Form Judul) export.** New printable route `/lampiran/:id`
-   (`LampiranDua.vue`) with a pure, unit-tested data builder (`lampiran.ts`), print CSS that
-   isolates the sheet, and entry points from the student dashboard, proposal list, and the
-   Kaprodi review screen (only for `approved`/`completed`).
-3. **Polish & docs.** Graceful degradation everywhere push is unconfigured; a11y label on
-   the toggle; documentation synced (PLANNING Phase 5 checked off, AGENTS env + push
-   architecture, DEPLOY + `.env.example` VAPID setup).
+**Baseline (2026-07-27):**
 
-The single blocking caveat is unchanged from the prior review: the mandated
-`typecheck / lint / test / build` gate **could not be executed** because the shell
-environment was unresponsive for the entire session (every command, including `echo`,
-returned no exit status and produced no terminal file). Static analysis via the IDE
-language server (`ReadLints`) is **clean across all 16 touched files**, so CI is expected to
-pass, but it must be confirmed before merge. Verdict: **approve-with-comments**.
-
-Counts — 🔴 0 · 🟡 1 · 🟢 4 · 🔵 2.
-
-## 2. Verdict & Top Priorities
-
-1. 🟡 **Run the toolchain before merge:** `bun run typecheck && bun run lint && bun run test && bun run build`. Not executed this session (environment blocker — see TEST-1). Two new specs (`push.spec.ts`, `lampiran.spec.ts`) are expected green.
-2. 🟢 **Provision VAPID keys** to actually deliver push in production: `npx web-push generate-vapid-keys` → public to `VITE_VAPID_PUBLIC_KEY` (Vercel), private to `supabase secrets set …`, then `supabase functions deploy push-notify`. Without keys the app silently falls back to in-app notifications (by design).
-3. 🟢 **On-device UAT:** subscribe on Chrome Android (installed PWA), submit → confirm Kaprodi device notification, approve → confirm student notification + deep-link, then print Lampiran 2 (Chrome "Save as PDF").
-4. 🟢 **Confirm the official Lampiran 2 layout** with the prodi; the current sheet mirrors the captured fields (identity, judul, tema, lokasi, tahap, pembimbing I/II, tanda tangan Kaprodi) but the exact template wording/logo is an open question in PLANNING.
-
-## 3. Conformance to Contract
-
-- **PLANNING.md**: Aligned. Phase 5 deliverables (push, Lampiran 2 export) shipped; scope stayed "title submission only" — no supervision quota, no lecturer login, no §3 field. Data model unchanged (used existing `push_subscriptions`, `supervisors`, `academic_years`).
-- **AGENTS.md**:
-  - ✅ `<script setup lang="ts">` + Composition API; named exports; comments/identifiers English, UI strings Bahasa Indonesia.
-  - ✅ `.vue` files never import the Supabase client directly — push DB access goes through `src/lib/supabase/pushSubscriptions.ts`; role dispatch through `src/lib/supabase/notify.ts`.
-  - ✅ RLS untouched and respected; role-based recipient lookup deliberately moved server-side into the Edge Function (service role) rather than granting students read on staff profiles.
-  - ✅ No new npm/bun dependencies; no schema/RLS/enum/role changes (`push_subscriptions` + policies already existed).
-  - 🟡 "Lint + typecheck green before declaring done" — **not verified** (TEST-1).
-- **DESIGN.md**: Followed. Toggle uses the shared `AppToggle` (`role="switch"`), tonal `secondary-container` accents, `rounded-2xl` bordered cards without shadow, Lucide icons. Lampiran entry rows use tonal footers consistent with the card system.
-
-## 4. Findings by Area
-
-### Testing / DX
-#### 🟡 High
-- **TEST-1** · ~~issue (blocking-for-merge)~~ **resolved 2026-07-10** — `bun run typecheck/lint/test/build` all green (28 tests). Minor fixes: `push.ts` ArrayBuffer typing, `push.spec.ts` VAPID key length, `push-sw.js` unused catch binding.
-
-### Architecture & Maintainability
-#### 🟢 Medium
-- **ARCH-1** · praise/suggestion — Push logic is cleanly layered: pure helpers (`urlBase64ToUint8Array`, `buildLampiranData`) are unit-testable; side-effecting subscribe/unsubscribe isolated in `push.ts`; DB writes behind a service module. Consider extracting the repeated "approved/completed → Lampiran link" row (dashboard + list) into a small component if a third caller appears.
-- **ARCH-2** · suggestion — `sendPushToRole('kaprodi', …)` fires on every submit even when push is unconfigured (caught silently). Harmless, but a cheap `isPushConfigured`-style guard could avoid a wasted function invocation. Low priority.
-
-### Reliability
-#### 🟢 Medium
-- **REL-1** · note — SW push/click handlers live in `public/push-sw.js` and are pulled into the generated SW via `workbox.importScripts: ['push-sw.js']`. This keeps Workbox precaching intact (vs. switching to `injectManifest`). Verify after a real `bun run build` that `/push-sw.js` is emitted to `dist/` and referenced at the top of `sw.js`.
-- **REL-2** · note — `enablePush` awaits `navigator.serviceWorker.ready`; in dev the SW is disabled (`devOptions.enabled=false`), so push must be tested via `bun run preview`. Documented in DEPLOY.
-
-### UI/UX & Accessibility
-#### 🔵 Low
-- **A11Y-1** · resolved — the notification toggle carries `aria-label="Aktifkan notifikasi push"`; `AppToggle` exposes `role="switch"` + `aria-checked`. Error text uses `role="alert"`.
-- **A11Y-2** · nitpick — the Lampiran print sheet relies on visibility toggling; confirm color contrast of the printed green header on white meets AA when printed grayscale (it uses `--color-primary` `#132910` on white — passes).
-
-### Build artifacts
-#### 🔵 Low
-- **BUILD-1** · issue — `dist/` was not regenerated (build unavailable). Rebuild before deploy so the SW includes `push-sw.js` and the manifest is current.
-
-## 5. Strengths
-
-- praise — RLS-safe role fan-out: student→Kaprodi push resolves recipients server-side, avoiding any loosening of the `profiles` read policy.
-- praise — Graceful degradation is thorough: no VAPID key → toggle hidden and in-app notifications remain the primary channel; unsupported browser → toggle hidden; push failures on submit are swallowed so the critical path never breaks.
-- praise — Lampiran 2 logic is a pure function with tests covering both the populated and missing-data (dash-fallback) paths; the view is a thin renderer.
-- praise — Print isolation via `@media print { visibility … }` keeps the app chrome out of the printout without a separate print-only route tree.
-- praise — Documentation kept in lockstep (PLANNING milestone, AGENTS env + push architecture block, DEPLOY VAPID runbook, `.env.example`).
-
-## 6. Recommendations / Action Plan
-
-1. ~~Run `bun run typecheck && bun run lint && bun run test && bun run build`~~ — **Done** (2026-07-10): all green, 28 tests.
-2. Run `bun run setup:push` → set VAPID public key di Vercel + secrets Supabase → `bunx supabase functions deploy push-notify`.
-3. On-device UAT: install PWA, enable notifications, run submit→approve, verify both push directions + Lampiran 2 print.
-4. Lighthouse mobile audit (PWA ≥ 90, Perf ≥ 80) on the production build; record scores here for the sidang demo.
-5. Confirm the official Lampiran 2 template with the prodi and adjust wording/logo if required.
-
-## 7. Files Touched (this session)
-
-| File | Change |
+| Gate | Hasil |
 |------|--------|
-| `src/lib/push.ts` | **new** — support detection, subscribe/unsubscribe, `urlBase64ToUint8Array` |
-| `src/lib/supabase/pushSubscriptions.ts` | **new** — upsert/delete subscription rows (RLS-scoped) |
-| `src/lib/supabase/notify.ts` | added `sendPushToRole` |
-| `src/lib/supabase/proposals.ts` | added `getAcademicYearLabel` |
-| `supabase/functions/push-notify/index.ts` | accept `user_id` **or** `role` |
-| `public/push-sw.js` | **new** — `push` + `notificationclick` handlers |
-| `vite.config.ts` | `workbox.importScripts: ['push-sw.js']` |
-| `src/vite-env.d.ts` | typed `VITE_VAPID_PUBLIC_KEY` |
-| `src/features/proposals/lampiran.ts` | **new** — pure Lampiran 2 data builder |
-| `src/features/proposals/LampiranDua.vue` | **new** — printable Form Judul view |
-| `src/router/index.ts` | route `lampiran-form` |
-| `src/features/profile/ProfileView.vue` | Notifikasi Push toggle |
-| `src/features/proposals/ProposalForm.vue` | submit → notify Kaprodi (best-effort) |
-| `src/features/proposals/StudentDashboard.vue` | Lampiran 2 entry on approved cards |
-| `src/features/proposals/ProposalListView.vue` | Lampiran 2 entry on approved/completed |
-| `src/features/kaprodi/ReviewDetail.vue` | Lampiran 2 button on approved |
-| `src/style.css` | `@media print` sheet isolation |
-| `src/features/proposals/__tests__/lampiran.spec.ts` | **new** tests |
-| `src/lib/__tests__/push.spec.ts` | **new** tests |
-| `PLANNING.md`, `AGENTS.md`, `DEPLOY.md`, `.env.example` | docs sync |
+| `bun run lint` | 0 errors (warnings only) |
+| `bun run typecheck` | pass |
+| `bun run test` | **71/71** pass |
+| `bun run build` | pass |
+| `supabase migration list` | 0001–0014 remote ✓ · **0015 local only** |
+
+Counts — 🔴 0 open · 🟡 0 open · 🟢 remediated · 🔵 noted.
+
+---
+
+## 2. Findings & Remediation Status
+
+### 🔴 Critical
+
+| ID | Temuan | Dampak | Status |
+|----|--------|--------|--------|
+| C-1 | Dual overload `admin_dashboard_stats()` (0010 tanpa arg + 0013 scoped) | Client bisa memanggil versi tidak terfilter periode | **Fixed** — `0015_admin_stats_overload.sql` drops 0-arg overload; `adminStats.ts` RPC-first |
+| C-2 | `set_current_academic_period` tanpa WHERE eksplisit (0013) | Tombol **Aktifkan** semester → error Postgres | **Fixed** — `0014` applied remote |
+| C-3 | Migrasi 0012–0013 belum di remote (saat audit awal) | CRUD dosen / periode gagal | **Fixed** — 0012–0014 confirmed applied |
+
+### 🟡 High
+
+| ID | Temuan | Dampak | Status |
+|----|--------|--------|--------|
+| H-1 | `adminStats.ts` client-only (regresi) | Dashboard admin lambat pada skala besar | **Fixed** — RPC `admin_dashboard_stats(p_period_id)` + fallback |
+| H-2 | Lampiran tanpa ownership guard | Mahasiswa bisa membuka lampiran orang lain (jika tahu UUID) | **Fixed** — `canViewProposal()` + cek di `LampiranSatu`/`LampiranDua` |
+| H-3 | Admin bisa masuk `kaprodi-review` | Alur role tercampur | **Fixed** — meta `kaprodi` only + redirect admin → `admin-dashboard` |
+| H-4 | `verified_not_submitted` tanpa filter periode | Pengingat salah untuk mahasiswa dengan pengajuan di periode lain | **Fixed** — filter `academic_period_id` semester berjalan |
+
+### 🟢 Medium
+
+| ID | Temuan | Dampak | Status |
+|----|--------|--------|--------|
+| M-1 | Background Sync terdaftar tanpa handler SW | Dead code; misleading | **Fixed** — registrasi dihapus; dokumentasi iOS/online fallback |
+| M-2 | Docs drift (per tahun vs per periode, migrasi, Dexie, hosting) | Onboarding agent/dev salah | **Fixed** — `dokumentasi.md`, `PLANNING.md`, `README`, `DEPLOY`, `DESIGN`, `AGENTS` |
+| M-3 | `sync.ts` komentar "academic year" | Membingungkan maintainer | **Fixed** — komentar diperbarui |
+| M-4 | DB Word HTML outdated | Dokumen skripsi tidak selaras | **Fixed** — regenerate via `docs/generate-db-word-html.ts` |
+
+### 🔵 Low
+
+| ID | Temuan | Status |
+|----|--------|--------|
+| L-1 | `AdminResearchThemes` year-scoped (by design) | **Documented** — tahun disinkron via `set_current_academic_period` |
+| L-2 | Test coverage router/stats/sync/supervisors tipis | **Expanded** — 5 spec files baru |
+
+---
+
+## 3. Perubahan Kode Utama
+
+| Area | File | Perubahan |
+|------|------|-----------|
+| DB | `supabase/migrations/0015_admin_stats_overload.sql` | Drop `admin_dashboard_stats()` 0-arg |
+| Stats | `src/lib/supabase/adminStats.ts` | RPC-first + `periodId` / `allPeriods` options |
+| Router | `src/router/index.ts` | Lampiran `roles: ['student','kaprodi']`; kaprodi-review kaprodi-only; admin redirect |
+| Auth | `src/lib/proposalAccess.ts` | Ownership helper untuk lampiran |
+| Lampiran | `LampiranSatu.vue`, `LampiranDua.vue` | Access denied state |
+| Offline | `src/composables/useOfflineSync.ts` | Hapus Background Sync registration |
+| Edge | `notification-dispatch/index.ts` | Period scoping `verified_not_submitted` |
+| Tests | `router/`, `adminStats`, `sync`, `supervisors`, `proposalAccess` specs | +17 tests |
+
+---
+
+## 4. Checklist Deploy (User)
+
+Jalankan sebelum UAT produksi:
+
+```bash
+# 1. Database — apply 0015 (drops unscoped stats overload)
+bunx supabase db push
+
+# 2. Edge Functions — period-scoped verified_not_submitted
+bunx supabase functions deploy push-notify notification-dispatch
+
+# 3. Vercel — pastikan env tetap lengkap (no new vars this audit)
+#    VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_VAPID_PUBLIC_KEY (optional)
+
+# 4. Verifikasi lokal
+bun run lint && bun run typecheck && bun run test && bun run build
+
+# 5. PWA — hard refresh / reinstall di perangkat uji setelah deploy
+```
+
+**Smoke manual:**
+
+- [ ] Admin → Jadwal → **Aktifkan** semester ganjil/genap (no SQL error)
+- [ ] Admin → Ringkasan stats load cepat (RPC, bukan full-table client)
+- [ ] Mahasiswa A tidak bisa buka `/lampiran/:id` milik mahasiswa B
+- [ ] Kaprodi bisa buka lampiran dari Review Detail
+- [ ] Admin deep-link ke `/kaprodi/proposal/:id` → redirect ke `/admin`
+- [ ] Draft offline tanpa `academic_period_id` tidak di-sync (tetap dirty)
+
+---
+
+## 5. Risiko Residual
+
+| Risiko | Mitigasi |
+|--------|----------|
+| `0015` belum di-push | Jalankan `db push` sebelum production; tanpa ini RPC bisa ambigu jika kedua overload masih ada |
+| Backfill 0013 menetapkan proposal lama ke ganjil | Komunikasikan ke admin; sesuaikan manual jika perlu |
+| Kaprodi `UPDATE` proposal bisa ubah kolom di luar judul | RLS masih staff-wide; dokumentasikan — perketat di migrasi terpisah jika diperlukan |
+
+---
+
+## 6. Docs sync (2026-07-27 follow-up)
+
+Dokumentasi diselaraskan ulang dengan codebase setelah polish UX pasca-audit:
+
+| File | Sinkronisasi |
+|------|----------------|
+| `AGENTS.md` | Sidebar fluid push; mark-all-read Notifikasi; AppSelect / `useMobileKeyboard`; lampiran ownership; offline tanpa Background Sync; tren chart track `h-44` |
+| `dokumentasi.md` | Migrasi 0010–0015; ADR-002; admin gelombang; notifikasi; sidebar in-flow |
+| `PLANNING.md` | ADR-002 updated; Dexie 4 / Vercel; changelog 2026-07-27; period-scoped load |
+| `DESIGN.md` | Tren chart layout; sidebar fluid (sudah); AppSelect / keyboard |
+| `README.md` | Tree 0010–0015; sidebar push; offline events; badge Notifikasi |
+| `DEPLOY.md` | 0012–0015 (sudah dari audit) |
+
+**Invariant seragam:** 1 pengajuan aktif per **periode akademik**; Kaprodi judul saja; Admin penugasan dosen; jadwal per `academic_period_id`; institusi ditulis **Universitas Cokroaminoto Palopo** (bukan "UNCP Palopo"); nama singkat app **UNCP Skripsi** boleh untuk PWA short_name.
+
+---
+
+## 7. Verdict
+
+**Remediated in repo + docs synced.** Deploy migrasi `0015` + Edge Functions, lalu UAT manual per checklist §4.

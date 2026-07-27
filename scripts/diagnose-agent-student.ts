@@ -64,7 +64,7 @@ async function main() {
     concentration: 'rpl' as const,
     research_theme: 'E-Government / Pendidikan Tinggi',
     research_location: 'Universitas Cokroaminoto Palopo',
-    proposed_title: 'Sistem Pengajuan Skripsi Berbasis PWA untuk UNCP Palopo',
+    proposed_title: 'Sistem Pengajuan Skripsi Berbasis PWA untuk Universitas Cokroaminoto Palopo',
     problem_statement: 'word '.repeat(300).trim(),
     proposed_solution: 'word '.repeat(200).trim(),
     status: 'draft' as const,

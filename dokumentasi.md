@@ -20,7 +20,7 @@ url_produksi: "https://pengajuskripsiuncp.vercel.app"
 
 ## Abstrak
 
-Mahasiswa Program Studi Informatika UNCP Palopo mengajukan judul proposal skripsi melalui alur manual berbasis cetak formulir (Lampiran 1 & 2) yang diisi tangan dan diserahkan langsung kepada Ketua Program Studi (Kaprodi). Alur ini menimbulkan antrean yang tidak menentu, biaya cetak dan perjalanan, ketiadaan pelacakan status, serta arsip fisik yang rapuh. Penelitian ini merancang dan membangun sebuah **Progressive Web App (PWA)** *mobile-first* dan *offline-first* yang menggantikan alur kertas dengan formulir digital terstruktur yang selaras dengan template resmi. Sistem menekankan pengisian **Temuan Masalah** (≥ 300 kata) dan **Usulan Solusi** (≥ 200 kata), unggah referensi jurnal, verifikasi kelayakan, serta persetujuan Kaprodi secara asinkron dengan notifikasi *Web Push*. Arsitektur menganut pola *thin client, fat RLS*: seluruh aturan bisnis dan keamanan ditegakkan pada lapisan basis data (PostgreSQL + Row Level Security) melalui Supabase, sementara klien memperlakukan dirinya sebagai pihak tak-tepercaya. Kata kunci: *progressive web app, offline-first, row level security, Supabase, Vue 3, thesis proposal submission*.
+Mahasiswa Program Studi Informatika Universitas Cokroaminoto Palopo mengajukan judul proposal skripsi melalui alur manual berbasis cetak formulir (Lampiran 1 & 2) yang diisi tangan dan diserahkan langsung kepada Ketua Program Studi (Kaprodi). Alur ini menimbulkan antrean yang tidak menentu, biaya cetak dan perjalanan, ketiadaan pelacakan status, serta arsip fisik yang rapuh. Penelitian ini merancang dan membangun sebuah **Progressive Web App (PWA)** *mobile-first* dan *offline-first* yang menggantikan alur kertas dengan formulir digital terstruktur yang selaras dengan template resmi. Sistem menekankan pengisian **Temuan Masalah** (≥ 300 kata) dan **Usulan Solusi** (≥ 200 kata), unggah referensi jurnal, verifikasi kelayakan, serta persetujuan Kaprodi secara asinkron dengan notifikasi *Web Push*. Arsitektur menganut pola *thin client, fat RLS*: seluruh aturan bisnis dan keamanan ditegakkan pada lapisan basis data (PostgreSQL + Row Level Security) melalui Supabase, sementara klien memperlakukan dirinya sebagai pihak tak-tepercaya. Kata kunci: *progressive web app, offline-first, row level security, Supabase, Vue 3, thesis proposal submission*.
 
 ---
 
@@ -49,7 +49,7 @@ Mahasiswa Program Studi Informatika UNCP Palopo mengajukan judul proposal skrips
 
 ### 1.1 Latar Belakang
 
-Proses pengajuan judul skripsi di Prodi Informatika UNCP Palopo masih bertumpu pada berkas cetak yang diisi manual dan diserahkan secara tatap muka. Konsekuensinya: (a) antrean fisik yang tidak dapat diprediksi; (b) pemborosan biaya cetak dan transportasi; (c) status pengajuan tidak transparan bagi mahasiswa; (d) arsip rentan hilang/rusak; serta (e) rekapitulasi oleh staf akademik rawan kesalahan manusia. Digitalisasi alur ini menjadi kebutuhan untuk meningkatkan efisiensi, transparansi, dan keterlacakan.
+Proses pengajuan judul skripsi di Prodi Informatika Universitas Cokroaminoto Palopo masih bertumpu pada berkas cetak yang diisi manual dan diserahkan secara tatap muka. Konsekuensinya: (a) antrean fisik yang tidak dapat diprediksi; (b) pemborosan biaya cetak dan transportasi; (c) status pengajuan tidak transparan bagi mahasiswa; (d) arsip rentan hilang/rusak; serta (e) rekapitulasi oleh staf akademik rawan kesalahan manusia. Digitalisasi alur ini menjadi kebutuhan untuk meningkatkan efisiensi, transparansi, dan keterlacakan.
 
 ### 1.2 Rumusan Masalah
 
@@ -74,7 +74,7 @@ Sistem ini adalah **platform pengajuan judul proposal skripsi saja**, bukan alat
 - Alur: draft → submit → review Kaprodi → approve / revisi / reject.
 - Penugasan Pembimbing I & II oleh **Admin** setelah judul disetujui (visibilitas beban bimbingan untuk pembagian adil — **tanpa** hard quota / login dosen).
 - Daftar referensi jurnal (≥ 5) + unggah berkas per referensi.
-- Draf offline (IndexedDB) + sinkronisasi (Background Sync bila didukung; fallback manual di iOS).
+- Draf offline (IndexedDB) + sinkronisasi via event `online` / `visibilitychange` (universal; termasuk iOS).
 - Notifikasi Web Push via Supabase Edge Functions.
 - Ekspor Lampiran 2 setelah disetujui; log audit tindakan Kaprodi.
 
@@ -116,7 +116,7 @@ Sumber otoritatif versi: `package.json`. Palet warna: [Color Hunt `#FFBF00 #FFF7
 
 1. **Thin client, fat RLS.** Kelayakan dan transisi status ditegakkan di PostgreSQL; klien tidak tepercaya.
 2. **Offline-first.** Draf tidak boleh hilang saat sinyal terputus di tengah pengisian teks panjang.
-3. **Progressive enhancement untuk sinkronisasi.** Background Sync pada Android/Chrome; *replay* via `online` + `visibilitychange` pada iOS.
+3. **Offline-safe sync.** Replay draf via `online` + `visibilitychange` (universal, termasuk iOS). Tidak mendaftarkan Background Sync tanpa handler SW.
 4. **Penulisan idempoten offline.** Setiap draf membawa UUID (`client_id`) untuk mencegah duplikasi baris saat replay.
 5. **Monolit BaaS.** Supabase mencakup auth, DB, storage, serverless — tanpa backend Node terpisah untuk lingkup skripsi.
 
@@ -169,17 +169,19 @@ src/
 ├── layouts/           # TabShellLayout — shell persisten + keep-alive tab
 ├── components/        # AppShell, BottomNav, sidebars, SidebarAccountNav, PwaPrompt, …
 ├── composables/       # useEligibility, useOfflineSync, usePwaInstallPrompt,
-│                      # useSlidingHighlight, useShellChrome, useStudentProposalFab
-├── stores/            # auth, pwa, sync, notifications, studentNav, studentProposals
+│                      # useSlidingHighlight, useShellChrome, useStudentProposalFab,
+│                      # useMobileKeyboard
+├── stores/            # auth, pwa, sync, notifications, studentNav, studentProposals, adminNav
 ├── lib/
 │   ├── supabase/      # klien bertipe + service query (satu-satunya pintu ke Supabase)
 │   ├── db.ts          # Dexie (draf offline)
+│   ├── proposalAccess.ts  # kepemilikan lampiran
 │   └── pwaInstall.ts  # snooze prompt install & deteksi platform
 └── router/            # Vue Router + role meta guard
 
 supabase/
-├── migrations/        # skema SQL + RLS + performa (0010 indeks + admin_dashboard_stats)
-└── functions/         # Edge Functions (push-notify, notification-dispatch, push-diag)
+├── migrations/        # skema SQL + RLS + performa (0010–0015; academic_periods, NUPTK, stats)
+└── functions/         # Edge Functions (push-notify, notification-dispatch)
 
 scripts/               # smoke/e2e/provisioning (bukan Vitest)
 ```
@@ -187,11 +189,13 @@ scripts/               # smoke/e2e/provisioning (bukan Vitest)
 ### 3.4 Pola Shell & Navigasi
 
 - **Chrome bersama:** `AppShell` (header `sticky top-0 z-30`) + sidebar per peran (`lg+`) + `BottomNav` (mobile).
+- **Sidebar desktop:** sticky *in-flow* (bukan overlay fixed); rail `~76px` mengembang ke `240px` saat hover/`focus-within` dan **mendorong** kolom konten + header. Label di-layout penuh 15rem di dalam; lebar luar yang meng-*clip* lalu fade-in.
 - **Rute tab** (`/mahasiswa`, `/kaprodi`, `/admin`, `/notifikasi`, `/profil`) memakai `TabShellLayout` + `keep-alive` (state tab dipertahankan tanpa remount).
 - **Aksi akun** (Notifikasi / Profil / Keluar) berada di *footer sidebar* via `SidebarAccountNav` — **bukan** di header atas. Header hanya menampilkan judul (+ slot opsional `header-actions`).
 - **Mahasiswa:** Notifikasi & Profil tetap di nav utama; footer hanya Keluar (+ FAB bila relevan).
 - **Admin:** klik tab sidebar harus `router.push` ke `admin-dashboard` saat meninggalkan Notifikasi/Profil (dashboard ter-*unmount* jika tidak).
-- **Detail review** (`/kaprodi/proposal/:id`) dan **cetak Lampiran** (`/lampiran/:id`, `/lampiran-1/:id`) berada **di luar** tab shell (memakai `AppShell` mandiri).
+- **Detail review** (`/kaprodi/proposal/:id`) dan **cetak Lampiran** (`/lampiran/:id`, `/lampiran-1/:id`) berada **di luar** tab shell; lampiran: peran `student`/`kaprodi` + cek kepemilikan (`canViewProposal`).
+- **Form:** `AppSelect.vue` menggantikan `<select>` native; `useMobileKeyboard` menyembunyikan chrome bawah saat mengetik di mobile.
 
 ### 3.5 Invarian Arsitektur (jangan diregresi)
 
@@ -267,16 +271,20 @@ Skema, RLS, dan seed berada di `supabase/migrations/` dan diterapkan berurutan v
 | `0009_announcements.sql` | Pengumuman + aturan notifikasi otomatis |
 | `0010_perf_indexes_and_stats.sql` | Indeks performa + RPC `admin_dashboard_stats()` + RPC batch reorder |
 | `0011_supervisor_load_stats.sql` | Indeks FK pembimbing + RPC `supervisor_load_stats()` (beban Admin) |
+| `0012_supervisor_nuptk_bidang.sql` | Kolom `nuptk`, `bidang` wajib pada `supervisors` |
+| `0013_academic_periods.sql` | Tabel `academic_periods`; scope proposal & jadwal per periode; RPC `admin_dashboard_stats(uuid)` |
+| `0014_fix_set_current_period.sql` | Perbaikan `set_current_academic_period()` (WHERE clause eksplisit) |
+| `0015_admin_stats_overload.sql` | Drop overload `admin_dashboard_stats()` tanpa argumen |
 
-> **Catatan operasional.** Migrasi `0010` wajib diterapkan di remote agar RPC statistik dan indeks aktif; tanpanya UI tetap jalan lewat *fallback* client-side namun lebih lambat pada data besar.
+> **Catatan operasional.** Migrasi `0010`–`0015` wajib diterapkan di remote agar RPC statistik, periode akademik, dan indeks aktif; tanpanya UI tetap jalan lewat *fallback* client-side namun lebih lambat pada data besar.
 
 ### 4.3 Invarian Bisnis (Business Invariants)
 
-1. **Satu pipeline aktif** per mahasiswa per tahun akademik — status `draft`, `submitted`, `under_review`, atau `revision_required` dihitung aktif; maksimum satu pada satu waktu.
+1. **Satu pipeline aktif** per mahasiswa per **periode akademik** (`academic_period_id`) — status `draft`, `submitted`, `under_review`, atau `revision_required` dihitung aktif; maksimum satu pada satu waktu per periode.
 2. **`rejected`** → proposal diarsipkan (riwayat *read-only*); mahasiswa boleh memulai proposal **baru** bila masih layak.
 3. **`revision_required`** → mahasiswa mengedit **record yang sama** (tanpa duplikasi).
-4. **`approved` → `completed`** → setelah Admin menetapkan Pembimbing I & II; tidak ada pengajuan kedua di tahun akademik yang sama kecuali direset Kaprodi/admin (kasus tepi — admin saja).
-5. **`submitted`** hanya bila aturan kelayakan lolos **dan** hari saat ini termasuk `submission_schedules`.
+4. **`approved` → `completed`** → setelah Admin menetapkan Pembimbing I & II; tidak ada pengajuan kedua di **periode akademik** yang sama kecuali direset Kaprodi/admin (kasus tepi — admin saja).
+5. **`submitted`** hanya bila aturan kelayakan lolos **dan** hari saat ini termasuk `submission_schedules` untuk semester berjalan.
 6. **`pdk_completed`** harus `true` (mahasiswa telah lulus Praktek Dunia Kerja, semester 6).
 7. **Transisi status** yang diizinkan: `draft→submitted→under_review→{approved|revision_required|rejected}`; `revision_required→draft`; `approved→completed` setelah penetapan pembimbing.
 
@@ -328,20 +336,21 @@ Sumber logika: `src/stores/auth.ts` (state sesi, `role`, `needsGoogleOnboarding`
 ### 5.4 Administrasi (Admin)
 
 `AdminDashboard.vue` dengan tab tersinkron URL (`/admin?tab=…`):
-- **Ringkasan** (`AdminStatsOverview`): metrik dari RPC `admin_dashboard_stats()`.
+- **Ringkasan** (`AdminStatsOverview`): metrik dari RPC `admin_dashboard_stats(p_period_id)` (fallback client); tren 6 bulan = bar chart CSS dengan track tinggi tetap (`h-44`).
 - **Verifikasi**: antrean verifikasi NIM/kelayakan.
-- **Jadwal**: hari pengajuan (`submission_schedules`).
-- **Mahasiswa** (`AdminStudents`): cari nama/NIM/telepon/email/angkatan; tabel sortable (termasuk kolom pembimbing bila judul sudah disetujui); edit flag kelayakan.
-- **Dosen** (`AdminSupervisors`): kelola `supervisors`, tabel beban (sortable), panel penugasan dengan filter Belum/Sudah/Semua + pencarian nama/NIM/judul/dosen; RPC `supervisor_load_stats` / fallback.
-- **Formulir**: kelola `form_fields` (drag-and-drop urutan) + `research_themes`.
-- **Notifikasi**: kirim pengumuman manual + atur `notification_rules` via `notification-dispatch`.
+- **Jadwal**: hari pengajuan per `academic_period_id` + aktifkan semester berjalan (ganjil/genap).
+- **Mahasiswa** (`AdminStudents`): tab gelombang semester; cari nama/NIM/telepon/email/angkatan; tabel sortable (termasuk kolom pembimbing bila judul sudah disetujui); edit flag kelayakan.
+- **Dosen** (`AdminSupervisors`): kelola `supervisors` (NIDN/NUPTK + bidang), tabel beban (sortable), panel penugasan dengan filter periode + Belum/Sudah/Semua; RPC `supervisor_load_stats` / fallback.
+- **Formulir**: kelola `form_fields` (drag-and-drop urutan) + `research_themes` (per tahun akademik).
+- **Notifikasi**: kirim pengumuman manual + atur `notification_rules` via `notification-dispatch` (rule `verified_not_submitted` di-scope semester berjalan).
 
 ### 5.5 Notifikasi
 
-- **In-app:** `stores/notifications.ts` + `NotificationsView.vue` (badge di bottom nav). Sumber & deep-link **per peran**:
+- **In-app:** `stores/notifications.ts` + `NotificationsView.vue` (badge di bottom nav / sidebar). Sumber & deep-link **per peran**:
   - Mahasiswa → status proposal + pengumuman
   - Kaprodi → antrean tinjau → `kaprodi-review`
   - Admin → verifikasi pending (`?tab=verification`) + penugasan pembimbing (`?tab=supervisors`) — **bukan** antrean Kaprodi
+- Membuka halaman Notifikasi menandai semua item terbaca (`markAllRead`) sehingga badge merah hilang segera (termasuk saat tab `keep-alive` diaktifkan kembali).
 - **Web Push:** klien subscribe via `src/lib/push.ts` → baris di `push_subscriptions`. Edge Function `push-notify` men-*dispatch* per `user_id` atau `role` (role `student`/`admin` = JWT admin saja). Handler `push`/`notificationclick` di `public/push-sw.js` (di-*import* ke SW terbangun via `workbox.importScripts`). Fan-out di-*chunk* (~40 penerima). Tanpa VAPID, toggle push disembunyikan dan sistem *graceful degrade* ke notifikasi in-app.
 
 ### 5.6 Ekspor Lampiran
@@ -387,7 +396,7 @@ Ukuran: `sm` (min-h-9), `md` (min-h-11), `lg` (min-h-12). Radius `rounded-xl`.
 
 ### 6.4 Layout, Sticky Header, & Z-index
 
-- Breakpoint `< lg`: bottom nav (mahasiswa 5-slot; staf 3-tab). `≥ lg`: sidebar rail ikon (~76px) yang mengembang ke 240px saat hover/`focus-within`; konten mahasiswa `max-w-4xl`, Kaprodi `max-w-5xl`.
+- Breakpoint `< lg`: bottom nav (mahasiswa 5-slot; staf 3-tab). `≥ lg`: sidebar sticky in-flow, rail ~76px → 240px saat hover/`focus-within` **mendorong konten**; mahasiswa `max-w-4xl`, Kaprodi `max-w-5xl`.
 - **Header sticky:** `AppShell` `<header class="sticky top-0 z-30 …">` dengan latar `bg-surface` solid; tetap menempel saat scroll di semua peran (termasuk halaman tinjau). Toolbar cetak Lampiran memakai pola sama (`sticky top-0 z-30 shrink-0`).
 - **Overflow:** `overflow-x: clip` pada `html`/`body`/root; `overflow-x-clip` pada `main`. **Jangan** `overflow-x-hidden` pada ancestor header sticky.
 - Z-index: header `z-30`; indikator nav `z-[1]`; item interaktif `z-10`; badge `z-20`; action bar/bottom nav `z-40`; PWA prompt `z-[65]`.
@@ -407,10 +416,10 @@ Draf proposal disimpan di IndexedDB via Dexie (`src/lib/db.ts`) dan tersinkron o
 ### 7.2 Strategi Sinkronisasi (ADR-002)
 
 Implementasi `src/composables/useOfflineSync.ts` + `src/stores/sync.ts`:
-- **Primer (universal):** replay via event `online` dan `visibilitychange` (wajib untuk iOS Safari).
-- **Peningkatan (Chrome/Android):** daftarkan Background Sync (`sync-proposals`) bila `SyncManager` tersedia.
+- **Primer (universal):** replay via event `online` dan `visibilitychange` (wajib untuk iOS Safari dan dipakai di semua browser).
+- **Tidak** mendaftarkan Background Sync (`sync-proposals`) — tidak ada handler `sync` di service worker; registrasi mati hanya membingungkan.
 
-> **Batasan:** Background Sync tidak boleh menjadi satu-satunya mekanisme replay (fallback iOS wajib).
+> **Batasan:** Jangan mengandalkan Background Sync sebagai mekanisme replay.
 
 ### 7.3 Instalasi & Pembaruan
 
@@ -426,7 +435,7 @@ Target NFR: Lighthouse PWA ≥ 90, Performance ≥ 80 (mobile), FCP < 1.8s (4G),
 
 Praktik yang ditegakkan (skala staf):
 - **Select kolom lean + pagination** di `lib/supabase/proposals.ts` / `profiles.ts` (hindari `select('*')` tak terbatas; limit ~200).
-- **Statistik admin** via RPC `admin_dashboard_stats()` (`adminStats.ts`) lebih dulu; agregasi client-side hanya *fallback*.
+- **Statistik admin** via RPC `admin_dashboard_stats(p_period_id)` (`adminStats.ts`) lebih dulu; agregasi client-side hanya *fallback* (atau `allPeriods: true`).
 - **Daftar proposal mahasiswa** memakai store bersama `stores/studentProposals.ts` dengan *inflight dedupe* (FAB AppShell + views tidak menembak query ganda).
 - **Dashboard Kaprodi**: satu fetch lean + helper hitung — hindari tiga unduhan tabel penuh.
 - **Push fan-out**: Edge Functions men-*chunk* penerima (~40). Migrasi `0010_perf_indexes_and_stats.sql` wajib di remote untuk indeks + RPC.
@@ -484,7 +493,7 @@ Logika kelayakan (`useEligibility`), validasi NIM & hitung kata, replay antrean 
 
 **Tanya dulu:** menambah dependensi npm/bun; mengubah skema/RLS; mengubah enum status atau aturan kelayakan; menambah peran pengguna.
 
-**Jangan pernah:** commit rahasia; pakai `service_role` di klien; bypass RLS; edit `dist/`; jadikan §3 "Rencana Software" satu-satunya jalur tanpa `form_fields`; jadikan Background Sync satu-satunya replay; menambah kuota bimbingan/login dosen/progres bimbingan; memasang `overflow-x-hidden` pada ancestor header sticky.
+**Jangan pernah:** commit rahasia; pakai `service_role` di klien; bypass RLS; edit `dist/`; jadikan §3 "Rencana Software" satu-satunya jalur tanpa `form_fields`; mendaftarkan Background Sync tanpa handler SW; menambah kuota bimbingan/login dosen/progres bimbingan; memasang `overflow-x-hidden` pada ancestor header sticky; mengarahkan deep-link notifikasi Admin ke antrean Kaprodi.
 
 ### 11.4 Alur Kerja untuk Agen AI Baru
 
@@ -537,7 +546,7 @@ Sumber: `PLANNING.md`.
 | ADR | Keputusan | Status |
 |---|---|---|
 | 001 | Supabase menggantikan backend Node kustom | accepted |
-| 002 | Background Sync sebagai progressive enhancement (fallback iOS wajib) | accepted |
+| 002 | Offline sync via `online`/`visibilitychange` only (no Background Sync registration) | accepted |
 | 003 | Flag kelayakan dikelola admin (bukan integrasi SIAKAD) | accepted |
 | 004 | Rencana Software via `form_fields` + `extra_answers` (jsonb) | accepted (menggantikan 004-old) |
 | 005 | Lingkup pengajuan judul saja — Admin assign pembimbing + load visibility (bukan hard quota / login dosen) | accepted (updated 2026-07-13) |

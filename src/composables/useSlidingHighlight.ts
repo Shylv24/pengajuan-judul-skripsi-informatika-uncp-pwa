@@ -116,6 +116,11 @@ export function useSlidingHighlight(
     const onScroll = () => measure()
     container.addEventListener('scroll', onScroll, { passive: true })
 
+    const sidebar = container.closest('.desktop-sidebar')
+    const onSidebarExpand = () => scheduleMeasure(measure)
+    sidebar?.addEventListener('mouseenter', onSidebarExpand)
+    sidebar?.addEventListener('focusin', onSidebarExpand)
+
     const io =
       typeof IntersectionObserver !== 'undefined'
         ? new IntersectionObserver(
@@ -132,6 +137,8 @@ export function useSlidingHighlight(
       mo.disconnect()
       io?.disconnect()
       container.removeEventListener('scroll', onScroll)
+      sidebar?.removeEventListener('mouseenter', onSidebarExpand)
+      sidebar?.removeEventListener('focusin', onSidebarExpand)
     }
   }
 

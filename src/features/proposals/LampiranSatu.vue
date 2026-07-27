@@ -10,16 +10,20 @@ import { listActiveFormFields } from '@/lib/supabase/formFields'
 import { formatDate } from '@/lib/format'
 import { CONCENTRATION_LABELS, type Concentration } from '@/lib/supabase/types'
 import { buildLampiranSatuData, type LampiranSatuData } from './lampiranSatu'
+import { useAuthStore } from '@/stores/auth'
+import { canViewProposal } from '@/lib/proposalAccess'
 
 defineOptions({ name: 'LampiranSatu' })
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
 const id = route.params.id as string
 
 const loading = ref(true)
 const data = ref<LampiranSatuData | null>(null)
 const notFound = ref(false)
+const accessDenied = ref(false)
 
 const concentrationKeys = Object.keys(CONCENTRATION_LABELS) as Concentration[]
 
@@ -29,6 +33,10 @@ async function load() {
     const proposal = await getProposal(id)
     if (!proposal) {
       notFound.value = true
+      return
+    }
+    if (!canViewProposal(proposal, auth.userId, auth.role)) {
+      accessDenied.value = true
       return
     }
     const [student, references, fields, academicYearLabel] = await Promise.all([
@@ -88,6 +96,14 @@ onMounted(load)
       <div v-if="loading" class="space-y-4">
         <div class="h-40 animate-pulse rounded-2xl border border-secondary/20 bg-surface" />
         <div class="h-64 animate-pulse rounded-2xl border border-secondary/20 bg-surface" />
+      </div>
+
+      <div
+        v-else-if="accessDenied"
+        class="no-print flex flex-col items-center gap-3 rounded-2xl border border-dashed border-secondary/40 bg-surface py-14 text-center"
+      >
+        <FileWarning class="h-10 w-10 text-on-surface-variant" :stroke-width="1.75" />
+        <p class="text-body-md text-on-surface">Anda tidak memiliki akses ke lampiran ini.</p>
       </div>
 
       <div

@@ -81,7 +81,7 @@ async function onGoogle() {
         </div>
         <h1 class="text-headline-lg text-primary">Pengajuan Judul Skripsi</h1>
         <p class="mt-1 text-body-sm text-on-surface-variant">
-          Program Studi Informatika — UNCP Palopo
+          Program Studi Informatika — Universitas Cokroaminoto Palopo
         </p>
       </div>
 

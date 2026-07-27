@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Thesis title proposal submission PWA for Informatics students at UNCP Palopo",
+  "description": "Thesis title proposal submission PWA for Informatics students at Universitas Cokroaminoto Palopo",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",

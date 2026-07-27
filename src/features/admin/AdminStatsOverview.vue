@@ -23,6 +23,12 @@ const emit = defineEmits<{ navigate: [AdminTab] }>()
 const maxTrend = computed(() =>
   Math.max(1, ...(props.stats?.monthlyTrend.map((m) => m.count) ?? [1])),
 )
+
+/** Percent height inside the chart track (parent must have definite height). */
+function trendBarPercent(count: number): number {
+  if (count <= 0) return 0
+  return Math.max(8, (count / maxTrend.value) * 100)
+}
 </script>
 
 <template>
@@ -144,19 +150,38 @@ const maxTrend = computed(() =>
           <h3 class="text-headline-md text-primary">Tren pengajuan (6 bulan)</h3>
           <div
             v-if="stats.monthlyTrend.length"
-            class="mt-6 flex h-40 items-end justify-between gap-1.5 px-1"
+            class="mt-4 flex h-44 items-stretch gap-1.5 sm:gap-2"
+            role="img"
+            :aria-label="`Tren pengajuan 6 bulan. Puncak ${maxTrend} pengajuan.`"
           >
             <div
-              v-for="m in stats.monthlyTrend"
-              :key="m.label"
-              class="flex flex-1 flex-col items-center gap-2"
+              v-for="(m, idx) in stats.monthlyTrend"
+              :key="`${m.label}-${idx}`"
+              class="flex min-w-0 flex-1 flex-col"
             >
-              <div
-                class="w-full rounded-t-md bg-primary transition-all"
-                :style="{ height: `${Math.max(8, (m.count / maxTrend) * 100)}%` }"
-                :title="`${m.label}: ${m.count}`"
-              />
-              <span class="text-[10px] font-medium text-on-surface-variant">{{ m.label }}</span>
+              <div class="flex min-h-0 flex-1 flex-col justify-end">
+                <div
+                  class="relative w-full max-w-[2.75rem] self-center"
+                  :style="{ height: m.count > 0 ? `${trendBarPercent(m.count)}%` : '3px' }"
+                  :title="`${m.label}: ${m.count} pengajuan`"
+                >
+                  <span
+                    class="absolute inset-x-0 -top-4 text-center text-[10px] font-semibold tabular-nums leading-none"
+                    :class="m.count > 0 ? 'text-primary' : 'text-outline'"
+                  >
+                    {{ m.count }}
+                  </span>
+                  <div
+                    class="h-full w-full rounded-t-md"
+                    :class="m.count > 0 ? 'bg-primary' : 'bg-surface-container'"
+                  />
+                </div>
+              </div>
+              <span
+                class="mt-2 shrink-0 truncate text-center text-[10px] font-medium text-on-surface-variant"
+              >
+                {{ m.label }}
+              </span>
             </div>
           </div>
           <p v-else class="mt-4 text-body-sm text-on-surface-variant">Belum ada data tren.</p>

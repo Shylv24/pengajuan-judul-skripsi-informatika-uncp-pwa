@@ -78,8 +78,8 @@
 </tbody>
 </table>
 
-<h2>4. submission_schedules</h2>
-<p style="margin:0 0 8pt 0;font-family:'Times New Roman',serif;font-size:12pt;">Nama Tabel: submission_schedules</p>
+<h2>4. academic_periods</h2>
+<p style="margin:0 0 8pt 0;font-family:'Times New Roman',serif;font-size:12pt;">Nama Tabel: academic_periods</p>
 <table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;margin-bottom:12pt;">
 <thead>
 <tr>
@@ -92,12 +92,32 @@
 <tbody>
 <tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="text-decoration:underline;font-style:italic;">id</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">uuid</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">36</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">Primary Key</span></td></tr>
 <tr><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">academic_year_id</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">uuid</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">36</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">Foreign Key</span></td></tr>
+<tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">term</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">academic_term</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
+<tr><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">is_current</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">boolean</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">1</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
+<tr bgcolor="#D9D9D9"><td style="border-bottom:1pt solid #000000;border-left:none;border-right:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">created_at</span></td><td style="border-bottom:1pt solid #000000;border-left:none;border-right:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">timestamptz</td><td style="border-bottom:1pt solid #000000;border-left:none;border-right:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border-bottom:1pt solid #000000;border-left:none;border-right:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
+</tbody>
+</table>
+
+<h2>5. submission_schedules</h2>
+<p style="margin:0 0 8pt 0;font-family:'Times New Roman',serif;font-size:12pt;">Nama Tabel: submission_schedules</p>
+<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;margin-bottom:12pt;">
+<thead>
+<tr>
+<th style="border-top:1pt solid #000000;border-bottom:1pt solid #000000;border-left:none;border-right:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">Field Name</span></th>
+<th style="border-top:1pt solid #000000;border-bottom:1pt solid #000000;border-left:none;border-right:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">Tipe Data</th>
+<th style="border-top:1pt solid #000000;border-bottom:1pt solid #000000;border-left:none;border-right:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">Length</span></th>
+<th style="border-top:1pt solid #000000;border-bottom:1pt solid #000000;border-left:none;border-right:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">Keterangan</span></th>
+</tr>
+</thead>
+<tbody>
+<tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="text-decoration:underline;font-style:italic;">id</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">uuid</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">36</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">Primary Key</span></td></tr>
+<tr><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">academic_period_id</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">uuid</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">36</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">Foreign Key</span></td></tr>
 <tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">day_of_week</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">smallint</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">2</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
 <tr><td style="border-bottom:1pt solid #000000;border-left:none;border-right:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">is_active</span></td><td style="border-bottom:1pt solid #000000;border-left:none;border-right:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">boolean</td><td style="border-bottom:1pt solid #000000;border-left:none;border-right:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">1</td><td style="border-bottom:1pt solid #000000;border-left:none;border-right:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
 </tbody>
 </table>
 
-<h2>5. supervisors</h2>
+<h2>6. supervisors</h2>
 <p style="margin:0 0 8pt 0;font-family:'Times New Roman',serif;font-size:12pt;">Nama Tabel: supervisors</p>
 <table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;margin-bottom:12pt;">
 <thead>
@@ -119,7 +139,7 @@
 </tbody>
 </table>
 
-<h2>6. proposals</h2>
+<h2>7. proposals</h2>
 <p style="margin:0 0 8pt 0;font-family:'Times New Roman',serif;font-size:12pt;">Nama Tabel: proposals</p>
 <table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;margin-bottom:12pt;">
 <thead>
@@ -135,27 +155,28 @@
 <tr><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">client_id</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">uuid</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">36</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
 <tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">student_id</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">uuid</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">36</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">Foreign Key</span></td></tr>
 <tr><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">academic_year_id</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">uuid</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">36</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">Foreign Key</span></td></tr>
-<tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">concentration</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">concentration</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
-<tr><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">research_theme</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">text</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
-<tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">research_location</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">text</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
-<tr><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">proposed_title</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">text</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
-<tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">problem_statement</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">text</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
-<tr><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">proposed_solution</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">text</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
-<tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">extra_answers</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">jsonb</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
-<tr><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">status</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">proposal_status</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
-<tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">submission_stage</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">text</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
-<tr><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">revision_notes</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">text</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
-<tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">supervisor_1_id</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">uuid</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">36</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">Foreign Key</span></td></tr>
-<tr><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">supervisor_2_id</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">uuid</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">36</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">Foreign Key</span></td></tr>
-<tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">approved_by</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">uuid</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">36</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">Foreign Key</span></td></tr>
-<tr><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">approved_at</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">timestamptz</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
-<tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">submitted_at</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">timestamptz</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
-<tr><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">created_at</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">timestamptz</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
-<tr bgcolor="#D9D9D9"><td style="border-bottom:1pt solid #000000;border-left:none;border-right:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">updated_at</span></td><td style="border-bottom:1pt solid #000000;border-left:none;border-right:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">timestamptz</td><td style="border-bottom:1pt solid #000000;border-left:none;border-right:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border-bottom:1pt solid #000000;border-left:none;border-right:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
+<tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">academic_period_id</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">uuid</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">36</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">Foreign Key</span></td></tr>
+<tr><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">concentration</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">concentration</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
+<tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">research_theme</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">text</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
+<tr><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">research_location</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">text</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
+<tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">proposed_title</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">text</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
+<tr><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">problem_statement</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">text</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
+<tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">proposed_solution</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">text</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
+<tr><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">extra_answers</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">jsonb</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
+<tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">status</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">proposal_status</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
+<tr><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">submission_stage</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">text</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
+<tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">revision_notes</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">text</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
+<tr><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">supervisor_1_id</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">uuid</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">36</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">Foreign Key</span></td></tr>
+<tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">supervisor_2_id</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">uuid</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">36</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">Foreign Key</span></td></tr>
+<tr><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">approved_by</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">uuid</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">36</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">Foreign Key</span></td></tr>
+<tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">approved_at</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">timestamptz</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
+<tr><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">submitted_at</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">timestamptz</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
+<tr bgcolor="#D9D9D9"><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">created_at</span></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">timestamptz</td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
+<tr><td style="border-bottom:1pt solid #000000;border-left:none;border-right:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"><span style="font-style:italic;">updated_at</span></td><td style="border-bottom:1pt solid #000000;border-left:none;border-right:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;">timestamptz</td><td style="border-bottom:1pt solid #000000;border-left:none;border-right:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td><td style="border-bottom:1pt solid #000000;border-left:none;border-right:none;padding:4px 6px;font-family:'Times New Roman',serif;font-size:11pt;font-weight:normal;text-align:center;"></td></tr>
 </tbody>
 </table>
 
-<h2>7. proposal_references</h2>
+<h2>8. proposal_references</h2>
 <p style="margin:0 0 8pt 0;font-family:'Times New Roman',serif;font-size:12pt;">Nama Tabel: proposal_references</p>
 <table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;margin-bottom:12pt;">
 <thead>
@@ -176,7 +197,7 @@
 </tbody>
 </table>
 
-<h2>8. approval_logs</h2>
+<h2>9. approval_logs</h2>
 <p style="margin:0 0 8pt 0;font-family:'Times New Roman',serif;font-size:12pt;">Nama Tabel: approval_logs</p>
 <table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;margin-bottom:12pt;">
 <thead>
@@ -197,7 +218,7 @@
 </tbody>
 </table>
 
-<h2>9. push_subscriptions</h2>
+<h2>10. push_subscriptions</h2>
 <p style="margin:0 0 8pt 0;font-family:'Times New Roman',serif;font-size:12pt;">Nama Tabel: push_subscriptions</p>
 <table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;margin-bottom:12pt;">
 <thead>
@@ -218,7 +239,7 @@
 </tbody>
 </table>
 
-<h2>10. eligibility_verification_requests</h2>
+<h2>11. eligibility_verification_requests</h2>
 <p style="margin:0 0 8pt 0;font-family:'Times New Roman',serif;font-size:12pt;">Nama Tabel: eligibility_verification_requests</p>
 <table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;margin-bottom:12pt;">
 <thead>
@@ -242,7 +263,7 @@
 </tbody>
 </table>
 
-<h2>11. form_fields</h2>
+<h2>12. form_fields</h2>
 <p style="margin:0 0 8pt 0;font-family:'Times New Roman',serif;font-size:12pt;">Nama Tabel: form_fields</p>
 <table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;margin-bottom:12pt;">
 <thead>
@@ -275,7 +296,7 @@
 </tbody>
 </table>
 
-<h2>12. research_themes</h2>
+<h2>13. research_themes</h2>
 <p style="margin:0 0 8pt 0;font-family:'Times New Roman',serif;font-size:12pt;">Nama Tabel: research_themes</p>
 <table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;margin-bottom:12pt;">
 <thead>
@@ -299,7 +320,7 @@
 </tbody>
 </table>
 
-<h2>13. announcements</h2>
+<h2>14. announcements</h2>
 <p style="margin:0 0 8pt 0;font-family:'Times New Roman',serif;font-size:12pt;">Nama Tabel: announcements</p>
 <table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;margin-bottom:12pt;">
 <thead>
@@ -326,7 +347,7 @@
 </tbody>
 </table>
 
-<h2>14. announcement_reads</h2>
+<h2>15. announcement_reads</h2>
 <p style="margin:0 0 8pt 0;font-family:'Times New Roman',serif;font-size:12pt;">Nama Tabel: announcement_reads</p>
 <table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;margin-bottom:12pt;">
 <thead>
@@ -344,7 +365,7 @@
 </tbody>
 </table>
 
-<h2>15. notification_rules</h2>
+<h2>16. notification_rules</h2>
 <p style="margin:0 0 8pt 0;font-family:'Times New Roman',serif;font-size:12pt;">Nama Tabel: notification_rules</p>
 <table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;margin-bottom:12pt;">
 <thead>
@@ -372,7 +393,7 @@
 </tbody>
 </table>
 
-<h2>16. notification_rule_runs</h2>
+<h2>17. notification_rule_runs</h2>
 <p style="margin:0 0 8pt 0;font-family:'Times New Roman',serif;font-size:12pt;">Nama Tabel: notification_rule_runs</p>
 <table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;margin-bottom:12pt;">
 <thead>
@@ -390,7 +411,7 @@
 </tbody>
 </table>
 
-<h2>17. notification_rule_deliveries</h2>
+<h2>18. notification_rule_deliveries</h2>
 <p style="margin:0 0 8pt 0;font-family:'Times New Roman',serif;font-size:12pt;">Nama Tabel: notification_rule_deliveries</p>
 <table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;margin-bottom:12pt;">
 <thead>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onActivated } from 'vue'
 import { useRouter } from 'vue-router'
 import { CheckCircle2, FilePen, XCircle, Info, BellOff } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
@@ -36,7 +36,14 @@ function openNotification(n: NotificationItem) {
   }
 }
 
-onMounted(() => notifications.refresh(auth.role, auth.userId))
+/** Opening the notification center counts as read — clear badge immediately, then sync. */
+async function onNotificationsOpen() {
+  notifications.markAllRead()
+  await notifications.refresh(auth.role, auth.userId)
+  notifications.markAllRead()
+}
+
+onActivated(onNotificationsOpen)
 </script>
 
 <template>

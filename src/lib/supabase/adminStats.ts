@@ -1,3 +1,4 @@
+import { supabase } from './client'
 import { listStudents } from '@/lib/supabase/profiles'
 import { listAllProposals } from '@/lib/supabase/proposals'
 import { countPendingVerificationRequests } from '@/lib/supabase/verification'
@@ -46,6 +47,13 @@ export interface AdminDashboardStats {
   recentActivity: AdminRecentActivity[]
 }
 
+export interface LoadAdminStatsOptions {
+  /** Scope stats to a specific academic period; omit for current semester. */
+  periodId?: string | null
+  /** When true, aggregate across all periods (client fallback only). */
+  allPeriods?: boolean
+}
+
 const REVIEW_STATUSES: ProposalStatus[] = ['submitted', 'under_review', 'revision_required']
 const SUBMITTED_STATUSES: ProposalStatus[] = [
   'submitted',
@@ -55,6 +63,28 @@ const SUBMITTED_STATUSES: ProposalStatus[] = [
   'rejected',
   'completed',
 ]
+
+interface RpcAdminStats {
+  totalProposals: number
+  submitted: number
+  approved: number
+  rejected: number
+  pendingReview: number
+  totalStudents: number
+  verifiedStudents: number
+  pendingVerification: number
+  reviewedPercent: number
+  pendingPercent: number
+  concentrations: { key: string; count: number; percent: number }[]
+  monthlyTrend: { key: string; count: number }[]
+  recentActivity: {
+    id: string
+    studentName: string
+    title: string
+    status: ProposalStatus
+    updatedAt: string
+  }[]
+}
 
 function monthKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
@@ -67,7 +97,7 @@ function monthLabel(key: string): string {
   )
 }
 
-function buildMonthlyTrend(proposals: Proposal[]): AdminMonthlyTrend[] {
+export function buildMonthlyTrend(proposals: Proposal[]): AdminMonthlyTrend[] {
   const keys: string[] = []
   const now = new Date()
   for (let i = 5; i >= 0; i--) {
@@ -99,6 +129,54 @@ function buildConcentrations(proposals: Proposal[]): AdminConcentrationStat[] {
       percent: Math.round((count / total) * 100),
     }))
     .sort((a, b) => b.count - a.count)
+}
+
+function mapRpcStats(raw: RpcAdminStats): AdminDashboardStats {
+  const trend =
+    raw.monthlyTrend?.length
+      ? raw.monthlyTrend.map((m) => ({
+          label: monthLabel(m.key),
+          count: m.count,
+        }))
+      : buildMonthlyTrend([])
+
+  return {
+    totalProposals: raw.totalProposals,
+    submitted: raw.submitted,
+    approved: raw.approved,
+    rejected: raw.rejected,
+    pendingReview: raw.pendingReview,
+    totalStudents: raw.totalStudents,
+    verifiedStudents: raw.verifiedStudents,
+    pendingVerification: raw.pendingVerification,
+    reviewedPercent: raw.reviewedPercent,
+    pendingPercent: raw.pendingPercent,
+    concentrations: (raw.concentrations ?? []).map((c) => ({
+      key: c.key as Concentration,
+      label: CONCENTRATION_LABELS[c.key as Concentration] ?? c.key,
+      count: c.count,
+      percent: c.percent,
+    })),
+    monthlyTrend: trend,
+    recentActivity: (raw.recentActivity ?? []).map((r) => ({
+      id: r.id,
+      studentName: r.studentName,
+      title: r.title,
+      status: r.status,
+      date: formatDate(r.updatedAt),
+    })),
+  }
+}
+
+async function fetchAdminDashboardStatsFromRpc(
+  periodId: string | null | undefined,
+): Promise<AdminDashboardStats> {
+  const { data, error } = await supabase.rpc('admin_dashboard_stats', {
+    p_period_id: periodId ?? null,
+  })
+  if (error) throw error
+  if (!data) throw new Error('admin_dashboard_stats returned empty')
+  return mapRpcStats(data as RpcAdminStats)
 }
 
 export async function fetchAdminDashboardStats(
@@ -143,11 +221,33 @@ export async function fetchAdminDashboardStats(
   }
 }
 
-export async function loadAdminDashboardStats(): Promise<AdminDashboardStats> {
+async function loadAdminDashboardStatsClient(
+  options?: LoadAdminStatsOptions,
+): Promise<AdminDashboardStats> {
   const [students, proposals, pendingVerification] = await Promise.all([
     listStudents(),
-    listAllProposals({ allPeriods: true }),
+    listAllProposals(
+      options?.allPeriods
+        ? { allPeriods: true }
+        : options?.periodId
+          ? { periodId: options.periodId }
+          : {},
+    ),
     countPendingVerificationRequests(),
   ])
   return fetchAdminDashboardStats(students, proposals, pendingVerification)
+}
+
+/** Prefer server RPC; fall back to lean client aggregation when RPC fails or allPeriods is set. */
+export async function loadAdminDashboardStats(
+  options?: LoadAdminStatsOptions,
+): Promise<AdminDashboardStats> {
+  if (!options?.allPeriods) {
+    try {
+      return await fetchAdminDashboardStatsFromRpc(options?.periodId ?? null)
+    } catch (err) {
+      console.warn('admin_dashboard_stats RPC failed, using client fallback:', err)
+    }
+  }
+  return loadAdminDashboardStatsClient(options)
 }

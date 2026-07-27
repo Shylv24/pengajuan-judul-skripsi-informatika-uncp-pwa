@@ -349,13 +349,15 @@ body::-webkit-scrollbar {
   }
 }
 
-/* Desktop rail sidebar — fixed full-height, expands over content on hover */
+/* Desktop rail sidebar — in-flow sticky; expands and pushes main content fluidly */
 .desktop-sidebar {
-  position: fixed;
-  inset: 0 auto 0 0;
+  position: sticky;
+  top: 0;
   z-index: 40;
   display: none;
+  height: 100dvh;
   width: 4.75rem;
+  flex-shrink: 0;
   flex-direction: column;
   overflow: hidden;
   border-right: 1px solid color-mix(in srgb, var(--color-secondary, #4a635c) 35%, transparent);
@@ -375,28 +377,21 @@ body::-webkit-scrollbar {
 .desktop-sidebar:focus-within {
   width: 15rem; /* w-60 */
   box-shadow:
-    8px 0 28px -8px rgb(0 0 0 / 0.14),
-    2px 0 0 0 color-mix(in srgb, var(--color-secondary, #4a635c) 12%, transparent);
+    4px 0 20px -8px rgb(0 0 0 / 0.1),
+    1px 0 0 0 color-mix(in srgb, var(--color-secondary, #4a635c) 10%, transparent);
 }
 
+/* Inner columns stay at expanded width; outer width clips then reveals labels cleanly */
 .desktop-sidebar__brand {
   display: flex;
+  box-sizing: border-box;
+  width: 15rem;
   height: 4rem; /* align with shell header h-16 */
   flex-shrink: 0;
   align-items: center;
-  gap: 0;
-  overflow: hidden;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-secondary, #4a635c) 22%, transparent);
-  padding-inline: 0.625rem;
-  transition:
-    gap 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    padding 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.desktop-sidebar:hover .desktop-sidebar__brand,
-.desktop-sidebar:focus-within .desktop-sidebar__brand {
   gap: 0.75rem;
-  padding-inline: 1.25rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-secondary, #4a635c) 22%, transparent);
+  padding-inline: 1.125rem;
 }
 
 .desktop-sidebar__brand-icon {
@@ -413,93 +408,70 @@ body::-webkit-scrollbar {
 
 .desktop-sidebar__label-block {
   min-width: 0;
-  max-width: 0;
   flex: 1;
   overflow: hidden;
   opacity: 0;
-  transition:
-    max-width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.28s ease;
+  transition: opacity 0.2s ease 0.12s;
 }
 
 .desktop-sidebar:hover .desktop-sidebar__label-block,
 .desktop-sidebar:focus-within .desktop-sidebar__label-block {
-  max-width: 10rem;
   opacity: 1;
 }
 
 .desktop-sidebar__nav {
   display: flex;
+  box-sizing: border-box;
+  width: 15rem;
   min-height: 0;
   flex: 1;
   flex-direction: column;
   gap: 0.25rem;
   overflow-x: hidden;
   overflow-y: auto;
-  padding: 0.5rem;
-  transition: padding 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.desktop-sidebar:hover .desktop-sidebar__nav,
-.desktop-sidebar:focus-within .desktop-sidebar__nav {
-  padding: 0.75rem;
+  padding: 0.5rem 0.625rem;
 }
 
 .desktop-sidebar__item {
   position: relative;
-  z-index: 10;
+  z-index: 1;
   display: flex;
+  width: 100%;
   align-items: center;
-  justify-content: center;
-  gap: 0;
+  justify-content: flex-start;
+  gap: 0.75rem;
   border-radius: 0.75rem;
-  padding: 0.625rem 0.5rem;
+  padding: 0.625rem 0.75rem;
   text-align: left;
   font-size: 0.875rem;
   line-height: 1.25rem;
-  transition:
-    color 0.15s ease,
-    gap 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    padding 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    justify-content 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.desktop-sidebar:hover .desktop-sidebar__item,
-.desktop-sidebar:focus-within .desktop-sidebar__item {
-  justify-content: flex-start;
-  gap: 0.75rem;
-  padding-inline: 0.75rem;
+  transition: color 0.15s ease;
 }
 
 .desktop-sidebar__item-label {
+  position: relative;
+  z-index: 1;
   min-width: 0;
-  max-width: 0;
   flex: 1;
   overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   opacity: 0;
-  transition:
-    max-width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.28s ease 0.04s;
+  transition: opacity 0.2s ease 0.12s;
 }
 
 .desktop-sidebar:hover .desktop-sidebar__item-label,
 .desktop-sidebar:focus-within .desktop-sidebar__item-label {
-  max-width: 11rem;
   opacity: 1;
 }
 
 .desktop-sidebar__footer {
+  box-sizing: border-box;
+  width: 15rem;
   margin-top: auto;
   flex-shrink: 0;
   border-top: 1px solid color-mix(in srgb, var(--color-secondary, #4a635c) 22%, transparent);
-  padding: 0.75rem 0.5rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
-  transition: padding 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.desktop-sidebar:hover .desktop-sidebar__footer,
-.desktop-sidebar:focus-within .desktop-sidebar__footer {
-  padding-inline: 1rem;
+  padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 .desktop-sidebar__footer--empty {
@@ -516,20 +488,16 @@ body::-webkit-scrollbar {
 
 .desktop-sidebar__hint {
   margin-bottom: 0.5rem;
-  max-height: 0;
   overflow: hidden;
   font-size: 0.75rem;
   line-height: 1rem;
   color: var(--color-on-surface-variant, #5c6b66);
   opacity: 0;
-  transition:
-    max-height 0.38s ease,
-    opacity 0.28s ease;
+  transition: opacity 0.2s ease 0.12s;
 }
 
 .desktop-sidebar:hover .desktop-sidebar__hint,
 .desktop-sidebar:focus-within .desktop-sidebar__hint {
-  max-height: 4rem;
   opacity: 1;
 }
 
@@ -538,16 +506,12 @@ body::-webkit-scrollbar {
   min-height: 2.75rem;
   width: 100%;
   align-items: center;
-  justify-content: center;
-  gap: 0;
+  justify-content: flex-start;
+  gap: 0.5rem;
   border-radius: 0.75rem;
-  padding-inline: 0.5rem;
+  padding-inline: 0.75rem;
   font-weight: 600;
-  transition:
-    gap 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    padding 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    justify-content 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.15s ease;
+  transition: transform 0.15s ease;
 }
 
 .desktop-sidebar__cta:active {
@@ -559,24 +523,14 @@ body::-webkit-scrollbar {
   opacity: 0.55;
 }
 
-.desktop-sidebar:hover .desktop-sidebar__cta,
-.desktop-sidebar:focus-within .desktop-sidebar__cta {
-  justify-content: flex-start;
-  gap: 0.5rem;
-  padding-inline: 1rem;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .desktop-sidebar,
-  .desktop-sidebar__brand,
   .desktop-sidebar__label-block,
-  .desktop-sidebar__nav,
-  .desktop-sidebar__item,
   .desktop-sidebar__item-label,
-  .desktop-sidebar__footer,
   .desktop-sidebar__hint,
   .desktop-sidebar__cta {
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 }
 

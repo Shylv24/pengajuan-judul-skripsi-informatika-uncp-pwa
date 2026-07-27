@@ -35,9 +35,6 @@ const studentNav = useStudentNavStore()
 const { fab: studentFabState } = storeToRefs(studentNav)
 
 const isStudentShell = computed(() => props.nav === 'student')
-const hasDesktopSidebar = computed(
-  () => isStudentShell.value || props.nav === 'admin' || props.nav === 'kaprodi',
-)
 const hasActions = computed(() => Boolean(slots.actions))
 const hasNav = computed(() => Boolean(props.nav))
 
@@ -110,13 +107,6 @@ function goBack() {
 
 <template>
   <div class="flex min-h-dvh bg-background">
-    <!-- Reserve collapsed rail width; actual sidebar is fixed so it stays while scrolling -->
-    <div
-      v-if="hasDesktopSidebar"
-      class="hidden w-[4.75rem] shrink-0 lg:block"
-      aria-hidden="true"
-    />
-
     <StudentSidebar v-if="isStudentShell" />
     <KaprodiSidebar v-if="nav === 'kaprodi'" />
     <AdminSidebar v-if="nav === 'admin'" />

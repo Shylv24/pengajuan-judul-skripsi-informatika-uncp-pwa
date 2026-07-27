@@ -1,7 +1,7 @@
 ---
 version: beta
 name: UNCP Skripsi Proposal
-description: Mobile-first academic PWA for thesis title submission at UNCP Palopo Informatics.
+description: Mobile-first academic PWA for thesis title submission — Program Studi Informatika, Universitas Cokroaminoto Palopo.
 source_palette: "https://colorhunt.co/palette/ffbf00fff78d467235283f24"
 last_updated: 2026-07-13
 colors:
@@ -36,7 +36,7 @@ spacing:
 
 ## Overview
 
-PWA pengajuan judul skripsi Prodi Informatika UNCP Palopo. Dipakai mahasiswa (ponsel, koneksi tidak stabil) dan staf (Kaprodi/Admin). Nada visual: **formal, tenang, terpercaya** — alat administrasi akademik, bukan landing page startup.
+PWA pengajuan judul skripsi Prodi Informatika Universitas Cokroaminoto Palopo. Dipakai mahasiswa (ponsel, koneksi tidak stabil) dan staf (Kaprodi/Admin). Nada visual: **formal, tenang, terpercaya** — alat administrasi akademik, bukan landing page startup.
 
 Palette: [Color Hunt #FFBF00 #FFF78D #467235 #283F24](https://colorhunt.co/palette/ffbf00fff78d467235283f24). Token implementasi di `src/style.css` (Material Design 3–inspired).
 
@@ -81,7 +81,7 @@ Palette: [Color Hunt #FFBF00 #FFF78D #467235 #283F24](https://colorhunt.co/palet
 | Breakpoint | Mahasiswa | Staf (Kaprodi/Admin) |
 |------------|-----------|----------------------|
 | `< lg` (< 1024px) | Bottom nav 5-slot (2 + FAB + 2), `pb-[5.75rem]` pada main | Bottom nav 3-tab (Beranda · Notifikasi · Profil) + sliding highlight; Admin: segmented 3×2 di konten |
-| `≥ lg` | Sidebar kiri rail ikon (~76px), expand ke 240px saat hover/`focus-within`; konten `max-w-4xl` | Admin: pola sama; Kaprodi: `max-w-5xl`; bottom nav disembunyikan; Notifikasi / Profil / Keluar di **footer sidebar** |
+| `≥ lg` | Sidebar kiri rail ikon (~76px), expand ke 240px saat hover/`focus-within` **mendorong konten utama** (fluid); label fade-in; konten `max-w-4xl` | Admin: pola sama; Kaprodi: `max-w-5xl`; bottom nav disembunyikan; Notifikasi / Profil / Keluar di **footer sidebar** |
 
 - Padding horizontal konten: `16px` (`px-4`).
 - Jarak antar section: `20–24px` (`space-y-5` / `space-y-6`).
@@ -104,6 +104,22 @@ Palette: [Color Hunt #FFBF00 #FFF78D #467235 #283F24](https://colorhunt.co/palet
 | Scrollbar global | Disembunyikan di `html` / `body` (`scrollbar-width: none`) |
 | Area scroll lokal | Kelas `scrollbar-hide` pada tabel, modal, textarea panjang |
 | Scroll tetap aktif | Touch swipe, mouse wheel, keyboard — hanya UI bar yang hilang |
+
+## Form controls — `AppSelect`
+
+Ganti `<select>` native dengan **`AppSelect.vue`** (Headless UI Listbox + Teleport) di seluruh admin form, jadwal, filter penugasan, dan `ProposalForm`.
+
+- Label pakai elemen HTML `<label>` (bukan `ListboxLabel` di luar tree).
+- `ref` pada wrapper tombol, bukan pada `ListboxButton` langsung.
+- Dropdown di-teleport ke `body`; posisi dihitung ulang saat scroll/resize.
+- Opsi panjang: truncate + `title` tooltip.
+
+## Mobile keyboard chrome
+
+Composable **`useMobileKeyboard`** (di `App.vue`) menambahkan kelas `keyboard-open` pada `<html>` saat input/textarea fokus di viewport mobile. **`BottomNav`** dan action bar shell disembunyikan agar field tidak tertutup keyboard.
+
+- `index.html`: `viewport-fit=cover` + `interactive-widget=resizes-content`.
+- Layar auth (`LoginView`, `RegisterView`, `StaffLoginView`) scrollable penuh saat keyboard terbuka.
 | Jangan | Scrollbar default OS pada tab nav; panah scroll Windows pada strip horizontal; `overflow-x-hidden` di parent sticky header |
 
 ```html
@@ -159,11 +175,11 @@ Saat masuk dashboard admin, tampil **AdminStatsOverview**:
 
 - Grid 4 metrik: total pengajuan, disetujui, ditolak, menunggu review
 - Kartu mahasiswa terdaftar & antrian verifikasi (tap → navigasi tab)
-- Tren 6 bulan (bar chart CSS) + distribusi konsentrasi
-- Status peninjauan (semua lebar layar) + aktivitas terbaru (tabel desktop / daftar mobile)
+- Tren 6 bulan: bar chart CSS — track `h-44`, batang `%` relatif ke track (bukan parent tinggi auto); angka di atas batang
+- Distribusi konsentrasi + status peninjauan + aktivitas terbaru (tabel desktop / daftar mobile)
 
-Tab **Mahasiswa**: tabel desktop sortable (klik header) + pencarian nama/NIM/telepon/email/angkatan + kolom pembimbing; mobile daftar kompak tap-to-edit.
-Tab **Dosen**: panel penugasan di atas (filter Belum/Sudah/Semua + cari) dengan tabel sortable; di bawah daftar beban dosen (sortable). Dropdown opsi dosen menampilkan `(N mhs)`.
+Tab **Mahasiswa**: tab gelombang **Semester berjalan** / **Semua mahasiswa** / per tahun Ganjil–Genap; tabel desktop sortable (klik header) + pencarian nama/NIM/telepon/email/angkatan + kolom pembimbing; mobile daftar kompak tap-to-edit.
+Tab **Dosen**: sub-tab **Kelola Dosen** (CRUD) + **Penugasan**; filter periode gelombang; panel penugasan dengan filter Belum/Sudah/Semua + cari; beban dosen sortable.
 
 ## Navigation — Mahasiswa
 
@@ -185,7 +201,7 @@ Konfigurasi nav terpusat: `src/features/proposals/studentNav.ts` (`STUDENT_NAV_I
 ### Desktop (`StudentSidebar.vue` / `AdminSidebar.vue` / `KaprodiSidebar.vue`, `lg+`)
 
 - **Fixed** `inset-y-0 left-0` full viewport height (tetap terlihat saat scroll).
-- Layout: spacer `w-[4.75rem]` di `AppShell`; sidebar expand ke `15rem` sebagai overlay + shadow (konten tidak bergeser).
+- Layout: sidebar sticky in-flow; hover melebar `4.75rem` → `15rem` dan **mendorong** kolom konten + header. Label di dalam layout 15rem, diungkap oleh clip (bukan overlay tetap).
 - Brand row `h-16` sejajar header; footer akun (`SidebarAccountNav`: Notifikasi / Profil / Keluar) di bawah — **bukan** di header.
 - Mahasiswa: Notifikasi & Profil tetap di nav utama; footer hanya **Keluar** (+ FAB jika ada).
 - Hover / `focus-within`: width + label fade ~380ms.

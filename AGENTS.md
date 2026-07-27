@@ -1,4 +1,4 @@
-# AGENTS.md — Skripsi Proposal PWA (UNCP Palopo)
+# AGENTS.md — Skripsi Proposal PWA (Universitas Cokroaminoto Palopo)
 
 > Bun + Vite + Vue 3 + TypeScript + Tailwind + Supabase PWA for thesis title proposals.
 > Full technical blueprint (living reference): dokumentasi.md — read for complete architecture, data model, flows, and dev guide before deep work.
@@ -54,7 +54,7 @@ Supabase local (when initialized):
 
 ```bash
 supabase start               # local Supabase stack
-supabase db push             # apply pending migrations (… 0013 academic_periods; 0014 fix set_current_period)
+supabase db push             # apply pending migrations (0010–0015; see migrations/)
 supabase functions serve     # local Edge Functions
 ```
 
@@ -74,46 +74,52 @@ src/
 ├── components/        # AppShell, BottomNav, StudentSidebar, KaprodiSidebar,
 │                      # AdminSidebar, SidebarAccountNav, PwaPrompt, …
 ├── composables/       # useEligibility, useOfflineSync, usePwaInstallPrompt,
-│                      # useSlidingHighlight, useShellChrome, useStudentProposalFab
+│                      # useSlidingHighlight, useShellChrome, useStudentProposalFab,
+│                      # useMobileKeyboard
 ├── stores/            # auth, pwa, sync, notifications, studentNav, studentProposals, adminNav
 ├── lib/
 │   ├── supabase/      # typed client + query helpers (only entry to Supabase)
 │   ├── db.ts          # Dexie offline drafts
+│   ├── proposalAccess.ts  # lampiran ownership helper
 │   └── pwaInstall.ts  # install prompt snooze & platform detection
 └── router/            # Vue Router + role meta guards
 
 supabase/
-├── migrations/        # SQL schema + RLS + perf (0010 stats; 0011 supervisor_load_stats; 0013 academic_periods)
+├── migrations/        # SQL schema + RLS + perf (0010–0015; academic_periods, supervisor NUPTK, stats RPC)
 └── functions/         # Edge Functions (push-notify, notification-dispatch)
 ```
 
-**Data flow:** View → Pinia/composable → `lib/supabase` service → Supabase (RLS enforced). Offline drafts → Dexie → sync queue → replay on `online`.
+**Data flow:** View → Pinia/composable → `lib/supabase` service → Supabase (RLS enforced). Offline drafts → Dexie → sync queue → replay on `online` / `visibilitychange` only (no Background Sync registration — SW has no `sync` handler).
 
 **PWA flow:** `vite-plugin-pwa` registers SW → `PwaPrompt.vue` handles update/offline/install UI → `usePwaInstallPrompt` schedules install banner → `stores/pwa.ts` holds `beforeinstallprompt` deferred event.
 
 **Roles (do not mix workflows):**
 - **Student** — draft/submit proposals, track status, print Lampiran when eligible.
 - **Kaprodi** — approve / revise / reject **titles only**. No `submission_stage` UI; no Pembimbing I/II selection. Home: `/kaprodi` only (`roles: ['kaprodi']`).
-- **Admin** — schedules, eligibility verification, students, **assign Pembimbing I & II** after `approved` (tab Dosen), load visibility per dosen, form fields, announcements. Never land on Kaprodi home (router redirects `kaprodi-dashboard` → `admin-dashboard`).
+- **Admin** — schedules, eligibility verification, students, **assign Pembimbing I & II** after `approved` (tab Dosen), load visibility per dosen, form fields, announcements. Never land on Kaprodi routes (router redirects `kaprodi-dashboard` / `kaprodi-review` → `admin-dashboard`).
 
 **In-app notifications (`stores/notifications.ts`):**
 - Student → own proposal status + announcements → student dashboard / notifications.
 - Kaprodi → review queue → `kaprodi-review`.
 - Admin → pending verification (`?tab=verification`) + approved awaiting supervisors (`?tab=supervisors`) — **not** Kaprodi queue.
+- Opening `/notifikasi` (`NotificationsView`) marks all visible items read (`markAllRead`) so the red badge clears immediately (also on `keep-alive` re-activate).
 
 **Shell / nav pattern:**
 - Shared chrome: `AppShell` (sticky header `z-30`) + role sidebars (`lg+`) + `BottomNav` (mobile).
+- Desktop sidebar (`lg+`): sticky **in-flow** rail `4.75rem` → expands to `15rem` on hover/`focus-within` and **pushes** main content (not a fixed overlay). Inner layout stays 15rem; outer width clips then reveals labels (fade-in). Styles in `src/style.css` (`.desktop-sidebar*`).
 - Tab routes (`/mahasiswa`, `/kaprodi`, `/admin`, `/notifikasi`, `/profil`) use `TabShellLayout` + `keep-alive`.
 - Account actions (Notifikasi / Profil / Keluar) live in sidebar footer via `SidebarAccountNav` — **not** in the top header. Header shows title (+ optional `header-actions` slot) only.
 - Student: Notifikasi & Profil stay in main nav; footer is Keluar (+ FAB when applicable).
 - Admin sidebar tab clicks must `router.push` to `admin-dashboard` when leaving Notifikasi/Profil (dashboard unmounts otherwise).
 - Active tabs: `NavSlidingHighlight` + `data-nav-key` + `useSlidingHighlight`. Student config: `features/proposals/studentNav.ts`; admin tabs: `features/admin/adminNav.ts`.
-- Dynamic Lampiran fields: `form_fields` + `proposals.extra_answers`. Print: `/lampiran-1/:id`, `/lampiran/:id`.
+- Forms: prefer `AppSelect.vue` (Headless UI) over native `<select>`. Mobile keyboard: `useMobileKeyboard` hides bottom chrome while typing.
+- Dynamic Lampiran fields: `form_fields` + `proposals.extra_answers`. Print: `/lampiran-1/:id`, `/lampiran/:id` — `meta.roles: ['student','kaprodi']` + `canViewProposal` ownership check (student = own only; kaprodi may open from review).
 - Review detail back/home (`ReviewDetail.vue`) uses role: admin → `admin-dashboard`, kaprodi → `kaprodi-dashboard`.
 
 **Admin staff UI (search / sort):**
-- `AdminStudents` — search nama/NIM/telepon/email/angkatan; sortable columns including pembimbing when assigned.
-- `AdminSupervisors` — sub-tab **Kelola Dosen** (CRUD: nama, NIDN/NUPTK min satu, bidang wajib) + **Penugasan** (filter pending/done/all + search); `assignProposalSupervisors` → `completed` when both I & II set.
+- `AdminStudents` — gelombang tabs (Semester berjalan / Semua / Ganjil–Genap per tahun); search nama/NIM/telepon/email/angkatan; sortable columns including pembimbing when assigned.
+- `AdminSupervisors` — sub-tab **Kelola Dosen** (CRUD: nama, NIDN/NUPTK min satu, bidang wajib) + **Penugasan** (period filter + pending/done/all + search); `assignProposalSupervisors` → `completed` when both I & II set.
+- `AdminStatsOverview` — monthly trend bar chart needs a definite-height track (`h-44`); bars use `%` height inside that track (do not nest `%` height in auto-height flex columns).
 
 **Sticky header (do not regress):**
 - `AppShell` header is `sticky top-0`. Ancestors must **not** use `overflow-x: hidden` (breaks sticky in browsers). Use `overflow-x: clip` on `html`/`body`/`App.vue` root, and `overflow-x-clip` on `main` only.
@@ -125,11 +131,11 @@ supabase/
 
 **Performance (staff scale):**
 - Prefer lean column selects + pagination in `lib/supabase/proposals.ts` / `profiles.ts` (avoid unbounded `select('*')`).
-- Admin dashboard stats: call `admin_dashboard_stats()` RPC first (`adminStats.ts`); client aggregation is fallback only.
+- Admin dashboard stats: call `admin_dashboard_stats(p_period_id)` RPC first (`adminStats.ts`); client aggregation is fallback only (or when `allPeriods: true`).
 - Supervisor load: `supervisor_load_stats()` RPC first (`supervisors.ts`); client aggregation is fallback.
 - Student proposal list: shared `stores/studentProposals.ts` with inflight dedupe (AppShell FAB + views).
 - Kaprodi dashboard: single lean fetch + count helpers — avoid triple full-table downloads.
-- Push fan-out: Edge Functions chunk recipients (~40). Migrations `0010`–`0014` must be applied on remote for RPCs + indexes.
+- Push fan-out: Edge Functions chunk recipients (~40). Migrations `0010`–`0015` must be applied on remote for RPCs + indexes.
 - **Academic periods:** `academic_periods` (ganjil/genap + `is_current`) scopes submission schedules, proposal pipeline (one active per period), staff filters, and `is_submission_day_open()`. Admin sets semester berjalan in tab Jadwal.
 
 ## Code Style
@@ -181,7 +187,7 @@ supabase/
 - Bypass RLS with unchecked anon policies on proposals
 - Edit `dist/` or build output
 - Implement §3 "Rencana Software" as the only path without `form_fields` — use Admin Formulir / `extra_answers` instead
-- Rely on Background Sync as the only offline replay mechanism (iOS fallback required)
+- Register Background Sync (`sync-proposals`) — there is no SW `sync` handler; use `online` / `visibilitychange` only (`useOfflineSync.ts`)
 - Add hard supervision quota, lecturer login, or bimbingan progress features (title submission only; Admin load **visibility** is allowed)
 - Put `overflow-x-hidden` on ancestors of the sticky `AppShell` header (use `overflow-x-clip` instead)
 - Route Admin notification deep-links into Kaprodi queue/home (use admin tabs instead)

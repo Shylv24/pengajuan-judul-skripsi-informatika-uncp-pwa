@@ -339,7 +339,7 @@ async function install() {
           v-if="showHelp"
           class="border-t border-secondary/15 bg-surface-container-low/50 px-4 py-3 text-body-sm text-on-surface-variant"
         >
-          Butuh bantuan? Hubungi admin Program Studi Informatika UNCP atau kirim email ke
+          Butuh bantuan? Hubungi admin Program Studi Informatika Universitas Cokroaminoto Palopo atau kirim email ke
           <span class="font-medium text-primary">informatika@uncp.ac.id</span>.
         </p>
 

@@ -68,26 +68,26 @@ curl -X POST "$SUPABASE_URL/functions/v1/notification-dispatch" \
 
 Admin juga bisa **Kirim sekarang** / **Jalankan sekarang** dari `/admin?tab=notifications` tanpa menunggu cron. Pengumuman terjadwal diproses saat cron (atau tombol jalankan) berjalan.
 
-### Performa dashboard staf (migration `0010` / `0011`)
+### Performa dashboard staf (migration `0010`–`0015`)
 
-Jalankan `supabase db push` (atau SQL Editor) agar:
+Jalankan `bunx supabase db push` (atau SQL Editor) agar:
 
-- RPC `admin_dashboard_stats()` + indeks performa tersedia (`0010`)
-- RPC `supervisor_load_stats()` + indeks FK pembimbing tersedia (`0011`) — beban bimbingan di tab Admin Dosen
+- Indeks pada `proposals` / `profiles` / `push_subscriptions` aktif (`0010`)
+- RPC `supervisor_load_stats()` + indeks FK pembimbing (`0011`) — beban bimbingan di tab Admin Dosen
+- Kolom `supervisors.nuptk` + `bidang` wajib (`0012`)
+- Tabel `academic_periods` + kolom `academic_period_id` pada `proposals` dan `submission_schedules` (`0013`)
+- Perbaikan `set_current_academic_period()` — tombol **Aktifkan** semester (`0014`)
+- Hapus overload `admin_dashboard_stats()` tanpa argumen; gunakan `admin_dashboard_stats(uuid default null)` saja (`0015`)
 
-### Semester berjalan ganjil/genap (migration `0013`)
+### Semester berjalan ganjil/genap
 
-Jalankan `bunx supabase db push` agar:
+Setelah migrasi `0013`–`0014`:
 
-- Tabel `academic_periods` + kolom `academic_period_id` pada `proposals` dan `submission_schedules`
-- RPC `set_current_academic_period()` — admin set semester berjalan dari tab Jadwal
-- Pipeline pengajuan: satu mahasiswa satu pengajuan aktif **per periode** (bukan per tahun)
+- Admin set semester berjalan dari tab **Jadwal** (`set_current_academic_period`)
+- Pipeline pengajuan: satu mahasiswa satu pengajuan aktif **per periode akademik** (bukan per tahun)
+- Jadwal hari pengajuan (`submission_schedules`) di-scope per `academic_period_id`
 
-- indeks pada `proposals` / `profiles` / `push_subscriptions` aktif (`0010`)
-- RPC `admin_dashboard_stats()` tersedia (`0010`)
-- RPC `supervisor_load_stats()` + indeks FK pembimbing tersedia (`0011`) — beban bimbingan di tab Admin Dosen
-
-Tanpa migrasi ini, UI tetap jalan lewat fallback client-side, tetapi lebih lambat pada data besar.
+Tanpa migrasi ini, UI tetap jalan lewat fallback client-side, tetapi lebih lambat pada data besar dan beberapa fitur (aktifkan semester, statistik scoped) bisa gagal.
 
 ## 3. Supabase Auth (wajib)
 

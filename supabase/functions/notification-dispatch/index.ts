@@ -206,6 +206,15 @@ async function sendManualAnnouncement(announcementId: string) {
   return { sent: true, pushCount }
 }
 
+async function getCurrentAcademicPeriodId(): Promise<string | null> {
+  const { data } = await supabase
+    .from('academic_periods')
+    .select('id')
+    .eq('is_current', true)
+    .maybeSingle()
+  return (data?.id as string | undefined) ?? null
+}
+
 async function getActiveSubmissionDays(): Promise<Set<number>> {
   const { data: period } = await supabase
     .from('academic_periods')
@@ -316,10 +325,14 @@ async function runVerifiedNotSubmitted(
   const studentIds = (students ?? []).map((s) => s.id as string)
   if (studentIds.length === 0) return { skipped: false, reminded: 0 }
 
+  const periodId = await getCurrentAcademicPeriodId()
+  if (!periodId) return { skipped: true, reason: 'no_current_period', reminded: 0 }
+
   const { data: props } = await supabase
     .from('proposals')
     .select('student_id')
     .in('student_id', studentIds)
+    .eq('academic_period_id', periodId)
     .in('status', ['submitted', 'under_review', 'approved'])
 
   const hasActive = new Set((props ?? []).map((p) => p.student_id as string))

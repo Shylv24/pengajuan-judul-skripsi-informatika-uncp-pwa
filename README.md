@@ -1,4 +1,4 @@
-# Sistem Pengajuan Judul Proposal Skripsi — UNCP Palopo
+# Sistem Pengajuan Judul Proposal Skripsi — Universitas Cokroaminoto Palopo
 
 Progressive Web App (PWA) untuk pengajuan judul proposal skripsi mahasiswa Program Studi Informatika Universitas Cokroaminoto Palopo. Menggantikan alur cetak-isi-serahkan manual dengan formulir digital yang cepat, hemat kuota, dan mendukung offline-first.
 
@@ -62,7 +62,7 @@ Terapkan skema & RLS dari folder `supabase/migrations/` melalui Supabase SQL edi
 supabase db push
 ```
 
-Migrasi seed mengisi aturan kelayakan default (SKS ≥ 130, semester ≥ 7, PDK lulus, registrasi aktif) dan jadwal hari pengajuan contoh.
+Migrasi seed mengisi aturan kelayakan default (SKS ≥ 130, semester ≥ 7, PDK lulus, registrasi aktif) dan jadwal hari pengajuan contoh. Terapkan semua migrasi hingga `0015_admin_stats_overload.sql`.
 
 ### Membuat akun awal
 
@@ -123,28 +123,32 @@ src/
 │   └── profile/        # profil & akun
 ├── layouts/            # TabShellLayout (shell + keep-alive)
 ├── components/         # AppShell, BottomNav, sidebars, SidebarAccountNav, PwaPrompt, …
-├── composables/        # useEligibility, useOfflineSync, usePwaInstallPrompt, useShellChrome, …
-├── stores/             # auth, pwa, sync, notifications, studentNav, studentProposals
+├── composables/        # useEligibility, useOfflineSync, usePwaInstallPrompt, useShellChrome, useMobileKeyboard, …
+├── stores/             # auth, pwa, sync, notifications, studentNav, studentProposals, adminNav
 ├── lib/
 │   ├── supabase/       # satu-satunya pintu ke Supabase dari UI
 │   ├── db.ts           # Dexie (draft offline)
+│   ├── proposalAccess.ts
 │   └── pwaInstall.ts   # logika snooze & deteksi platform install
 └── router/             # Vue Router + role guards
 supabase/
-├── migrations/         # skema + RLS + indeks performa (0010)
+├── migrations/         # skema + RLS + indeks/RPC (0010–0015)
 └── functions/          # Edge Functions (push-notify, notification-dispatch)
 scripts/                # smoke test, e2e, provisioning agent
 ```
 
-**Navigasi desktop:** sidebar rail (mahasiswa / Kaprodi / admin) dengan Notifikasi · Profil · Keluar di footer (`SidebarAccountNav`). Header atas sticky — hanya judul (dan tombol kembali di halaman detail).
+**Navigasi desktop:** sidebar sticky in-flow (rail ~76px → 240px saat hover, **mendorong** konten) untuk mahasiswa / Kaprodi / admin; Notifikasi · Profil · Keluar di footer (`SidebarAccountNav`). Header atas sticky — hanya judul (dan tombol kembali di halaman detail).
 
-**Skala data staf:** statistik admin memakai RPC `admin_dashboard_stats()`; daftar proposal/mahasiswa memakai select kolom lean + pagination. Setelah pull migration baru, jalankan `bunx supabase db push` agar indeks + RPC `0010` aktif di remote.
+**Skala data staf:** statistik admin memakai RPC `admin_dashboard_stats(p_period_id)`; daftar proposal/mahasiswa memakai select kolom lean + pagination. Setelah pull migration baru, jalankan `bunx supabase db push` agar indeks + RPC hingga `0015` aktif di remote.
+
+**Notifikasi in-app:** membuka `/notifikasi` menandai semua item terbaca sehingga badge merah hilang.
+
 ## PWA & offline
 
 ### Draft offline
 
 - Draft proposal disimpan di IndexedDB (Dexie) dan otomatis tersinkron saat online.
-- **Background Sync** hanya didukung di Chrome/Android. Di iOS Safari, sinkronisasi memakai fallback event `online` / `visibilitychange` (lihat `PLANNING.md` ADR-002).
+- Sinkronisasi memakai event `online` / `visibilitychange` (semua browser, termasuk iOS). Background Sync **tidak** didaftarkan (lihat `PLANNING.md` ADR-002).
 
 ### Instalasi aplikasi
 

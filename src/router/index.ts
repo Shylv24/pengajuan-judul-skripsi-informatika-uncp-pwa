@@ -123,19 +123,19 @@ const routes: RouteRecordRaw[] = [
     path: '/kaprodi/proposal/:id',
     name: 'kaprodi-review',
     component: () => import('@/features/kaprodi/ReviewDetail.vue'),
-    meta: { requiresAuth: true, roles: ['kaprodi', 'admin'] },
+    meta: { requiresAuth: true, roles: ['kaprodi'] },
   },
   {
     path: '/lampiran/:id',
     name: 'lampiran-form',
     component: () => import('@/features/proposals/LampiranDua.vue'),
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, roles: ['student', 'kaprodi'] },
   },
   {
     path: '/lampiran-1/:id',
     name: 'lampiran-satu',
     component: () => import('@/features/proposals/LampiranSatu.vue'),
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, roles: ['student', 'kaprodi'] },
   },
   {
     path: '/:pathMatch(.*)*',
@@ -182,6 +182,11 @@ router.beforeEach(async (to) => {
     return { name: 'complete-google-profile' }
   }
 
+  // Admin must not land on Kaprodi routes via deep links / back navigation.
+  if (auth.role === 'admin' && (to.name === 'kaprodi-dashboard' || to.name === 'kaprodi-review')) {
+    return { name: 'admin-dashboard' }
+  }
+
   if (to.meta.roles && auth.role && !to.meta.roles.includes(auth.role)) {
     return { name: 'home-redirect' }
   }
@@ -189,11 +194,6 @@ router.beforeEach(async (to) => {
   const tabChild = to.matched.find((r) => r.meta.roles?.length)
   if (tabChild?.meta.roles && auth.role && !tabChild.meta.roles.includes(auth.role)) {
     return { name: 'home-redirect' }
-  }
-
-  // Admin must not land on Kaprodi home via deep links / back navigation.
-  if (auth.role === 'admin' && to.name === 'kaprodi-dashboard') {
-    return { name: 'admin-dashboard' }
   }
 
   return true

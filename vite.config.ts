@@ -13,7 +13,7 @@ export default defineConfig({
       injectRegister: 'auto',
       includeAssets: ['favicon.svg'],
       manifest: {
-        name: 'Pengajuan Judul Proposal Skripsi — UNCP Palopo',
+        name: 'Pengajuan Judul Proposal Skripsi — Universitas Cokroaminoto Palopo',
         short_name: 'UNCP Skripsi',
         description:
           'Sistem pengajuan judul proposal skripsi Program Studi Informatika Universitas Cokroaminoto Palopo (UNCP)',

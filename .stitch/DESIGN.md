@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: UNCP Skripsi Proposal
-description: Mobile-first academic PWA for thesis title submission at UNCP Palopo Informatics.
+description: Mobile-first academic PWA for thesis title submission — Program Studi Informatika, Universitas Cokroaminoto Palopo.
 source_palette: "https://colorhunt.co/palette/ffbf00fff78d467235283f24"
 colors:
   primary: "#283F24"

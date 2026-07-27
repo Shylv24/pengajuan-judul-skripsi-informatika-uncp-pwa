@@ -19,7 +19,7 @@ const previousTitle = document.title
 let robotsMeta: HTMLMetaElement | null = null
 
 onMounted(async () => {
-  document.title = 'Portal Staf — UNCP'
+  document.title = 'Portal Staf — Universitas Cokroaminoto Palopo'
   robotsMeta = document.createElement('meta')
   robotsMeta.name = 'robots'
   robotsMeta.content = 'noindex, nofollow'

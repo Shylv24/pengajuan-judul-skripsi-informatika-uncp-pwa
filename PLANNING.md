@@ -1,19 +1,19 @@
 ---
 status: active
 version: 0.1.0
-last_updated: 2026-07-13T10
-owners: [Agung Prasetyo — Prodi Informatika UNCP Palopo]
+last_updated: 2026-07-27T14
+owners: [Agung Prasetyo — Prodi Informatika Universitas Cokroaminoto Palopo]
 related: [README.md, AGENTS.md, DESIGN.md, REVIEW.md]
 ---
 
-# PLANNING.md — Skripsi Proposal PWA (UNCP Palopo)
+# PLANNING.md — Skripsi Proposal PWA (Universitas Cokroaminoto Palopo)
 
 > Digital thesis title proposal system for Informatics students at Universitas Cokroaminoto Palopo, replacing manual PDF print-and-submit workflow with a mobile-first PWA. Status: **Phase 4–5 (core built, polish & UAT)**. Read this first.
 > Human docs: README.md • Agent rules: AGENTS.md • UI: DESIGN.md • Review log: REVIEW.md • Full technical blueprint: dokumentasi.md
 
 ## Vision & Problem
 
-Informatics students at UNCP Palopo currently submit thesis title proposals using a printed PDF template (Lampiran 1 & 2), filled by hand and delivered in person to the Head of Program (Kaprodi). This creates unpredictable queues, wasted travel and printing costs, opaque status tracking, and fragile physical archiving. Academic staff face inefficient recap and human-error-prone filing.
+Informatics students at Universitas Cokroaminoto Palopo currently submit thesis title proposals using a printed PDF template (Lampiran 1 & 2), filled by hand and delivered in person to the Head of Program (Kaprodi). This creates unpredictable queues, wasted travel and printing costs, opaque status tracking, and fragile physical archiving. Academic staff face inefficient recap and human-error-prone filing.
 
 This PWA replaces the paper workflow with a structured digital form aligned to the official template — focusing on **Temuan Masalah** (≥300 words) and **Usulan Solusi** (≥200 words), journal reference uploads, and Kaprodi approval — while prioritizing high performance, low data usage, and offline-first draft saving on mobile devices.
 
@@ -38,7 +38,7 @@ This PWA replaces the paper workflow with a structured digital form aligned to t
 - Kaprodi approve / revise / reject titles only (no `submission_stage` UI; no supervisor assignment)
 - Admin assigns Pembimbing I & II after approval (search/sort on Dosen + Mahasiswa tabs; **load visibility** for fair distribution, **no hard quota**)
 - Journal reference list (≥5) + file upload per reference
-- Offline draft persistence (IndexedDB) with online sync (Background Sync where supported; manual fallback on iOS)
+- Offline draft persistence (IndexedDB) with online sync via `online` / `visibilitychange` (universal; including iOS)
 - Web Push notifications via Supabase Edge Functions
 - Export / generate Lampiran 2 (Form Judul) after approval
 - Audit log of all Kaprodi actions
@@ -106,7 +106,7 @@ Student fills form → save draft to IndexedDB (always)
 |---|---|
 | **Thin client, fat RLS** | Eligibility and status transitions enforced in PostgreSQL; client is untrusted |
 | **Offline-first drafts** | Students may lose signal while writing long text fields; drafts must never be lost |
-| **Progressive enhancement for sync** | Background Sync on Android/Chrome; `online` + `visibilitychange` replay on iOS |
+| **Offline-safe sync** | Replay drafts on `online` + `visibilitychange` (all browsers, including iOS). Do not register Background Sync without a SW handler. |
 | **Idempotent offline writes** | Each draft carries a client-generated UUID to prevent duplicate rows on replay |
 | **BaaS monolith** | Supabase covers auth, DB, storage, serverless — no separate Node backend for skripsi scope |
 
@@ -144,10 +144,10 @@ Student fills form → save draft to IndexedDB (always)
 | Supabase client | `@supabase/supabase-js` | 2.x | Official client |
 | Serverless | Supabase Edge Functions | Deno | Push triggers; separate Express server rejected (overkill) |
 | PWA | `vite-plugin-pwa` + Workbox | latest | Industry-standard SW generation; hand-written SW rejected (error-prone) |
-| Offline storage | Dexie.js | 3.x | IndexedDB wrapper; raw IndexedDB rejected (verbose) |
+| Offline storage | Dexie.js | 4.x | IndexedDB wrapper; raw IndexedDB rejected (verbose) |
 | Form validation | VeeValidate + Zod | latest | Word counts, required fields; ad-hoc validation rejected |
 | Testing | Vitest + `@vue/test-utils` | latest | Unit/component tests aligned with Vite |
-| Deploy (frontend) | Cloudflare Pages or Vercel | — | Static hosting; TBD — confirm before Phase 1 |
+| Deploy (frontend) | Vercel | — | Production: `pengajuskripsiuncp.vercel.app` |
 
 ## Constraints & Assumptions
 
@@ -157,7 +157,7 @@ Student fills form → save draft to IndexedDB (always)
 - **UI language:** Bahasa Indonesia for all user-facing labels
 - **Code/comments:** English
 - **No secrets in repo** — `.env.local` only; Supabase keys via env vars
-- **Background Sync is not universal** — iOS Safari does not support it; manual sync fallback is mandatory, not optional
+- **Offline sync is universal via page events** — do not register Background Sync without a service-worker `sync` handler; `online`/`visibilitychange` is the supported path (including iOS)
 - **Kaprodi has full approval authority** — no supervisor pre-approval required for title
 - **Supervisor assignment is prodi-controlled** — manual in v1
 
@@ -165,7 +165,7 @@ Student fills form → save draft to IndexedDB (always)
 
 - v1 student profile data (SKS, semester, PDK flag, registration) is **admin-maintained** (no SIAKAD API) — *risky; validate with prodi before UAT*
 - Students use modern mobile browsers (Chrome Android, Safari iOS 16.4+ for push if installed to Home Screen)
-- Single academic year active at a time
+- Single **academic period** (`academic_periods.is_current`) active for submission pipeline at a time; tahun akademik may have ganjil + genap periods
 - Journal reference files are PDF, ≤ 5 MB each
 - UI colors follow Color Hunt palette `#FFBF00 #FFF78D #467235 #283F24` (see DESIGN.md)
 
@@ -183,7 +183,7 @@ Student fills form → save draft to IndexedDB (always)
 - [x] **Phase 1 — Foundation**: Vite+Vue+TS+Tailwind+Supabase scaffold, auth (NIM + Google + staff portal), roles, route guards.
 - [x] **Phase 2 — Core workflow**: Proposal CRUD, eligibility gate, submission day check, Kaprodi review actions.
 - [x] **Phase 3 — References & admin**: Journal uploads (Storage), admin schedule + eligibility UI, student profile flags, verification queue.
-- [x] **Phase 4 — Offline & PWA**: Dexie drafts, Workbox caching, sync queue, Background Sync + iOS fallback, install prompt with snooze.
+- [x] **Phase 4 — Offline & PWA**: Dexie drafts, Workbox caching, sync queue via `online`/`visibilitychange`, install prompt with snooze.
 - [x] **Phase 5 — Push & polish**: Web Push end-to-end (client subscribe + SW handlers + `push-notify` by user/role), Lampiran 2 (Form Judul) printable export after approval, notification toggle in Profil. Remaining: Lighthouse ≥ 90 audit + UAT sign-off on-device.
 
 ## Non-Functional Requirements
@@ -204,10 +204,10 @@ Student fills form → save draft to IndexedDB (always)
 - **Decision:** Supabase BaaS.
 - **Consequences:** Faster delivery; vendor lock-in acceptable for scope; Edge Functions for push only.
 
-#### ADR-002: Background Sync as progressive enhancement (Status: accepted, 2026-07-08)
-- **Context:** iOS Safari does not support Background Sync API.
-- **Decision:** Primary sync via `online`/`visibilitychange` replay; register Background Sync when `SyncManager` available.
-- **Consequences:** Thesis can honestly compare Android vs iOS behavior; slightly more client code.
+#### ADR-002: Offline sync via page lifecycle events (Status: accepted, updated 2026-07-27)
+- **Context:** iOS Safari does not support Background Sync API; registering `sync-proposals` without a SW `sync` handler is dead code.
+- **Decision:** Sync exclusively via `online` / `visibilitychange` replay in `useOfflineSync.ts` + `stores/sync.ts`. Do not register Background Sync.
+- **Consequences:** One code path for all browsers; slightly less opportunistic background flush on Chrome Android when the tab is closed (acceptable for title-draft scope).
 
 #### ADR-003: Admin-managed eligibility flags over SIAKAD integration (Status: accepted, 2026-07-08)
 - **Context:** No SIAKAD API available for v1.
@@ -224,7 +224,7 @@ Student fills form → save draft to IndexedDB (always)
 
 #### ADR-005: Title submission only — load visibility without hard quota (Status: accepted, updated 2026-07-13)
 - **Context:** Research scope limits the system to thesis **title proposal** submission, not full bimbingan management. Fair distribution of supervisors still needs visibility.
-- **Decision:** No hard lecturer quota, no dosen login, no bimbingan progress. Kaprodi only approves/rejects/revises titles. **Admin** assigns Pembimbing I & II after approval and sees per-dosen load counts (approved/completed in current academic year) to distribute fairly.
+- **Decision:** No hard lecturer quota, no dosen login, no bimbingan progress. Kaprodi only approves/rejects/revises titles. **Admin** assigns Pembimbing I & II after approval and sees per-dosen load counts (approved/completed in current **academic period**) to distribute fairly.
 - **Consequences:** Simpler Kaprodi review; Admin Dosen tab owns assignment + load badges; hard caps and lecturer dashboards remain out of scope.
 
 ## Data Model
@@ -284,11 +284,11 @@ push_subscriptions
 
 ### Key invariants
 
-- Only **one active proposal pipeline** per student per academic year — statuses `draft`, `submitted`, `under_review`, or `revision_required` count as active; at most one such record at a time
+- Only **one active proposal pipeline** per student per **academic period** (`academic_period_id`, ganjil/genap) — statuses `draft`, `submitted`, `under_review`, or `revision_required` count as active; at most one such record at a time per period
 - On `rejected`: archive that proposal (read-only history); student may start a **new** proposal if still eligible
 - On `revision_required`: student edits the **same** proposal record (no duplicate)
-- On `approved` → `completed`: no second submission in the same academic year unless Kaprodi/admin resets *(edge case — admin only)*
-- `submitted` only if eligibility rules pass AND current day is in `submission_schedules`
+- On `approved` → `completed`: no second submission in the same academic period unless Kaprodi/admin resets *(edge case — admin only)*
+- `submitted` only if eligibility rules pass AND current day is in `submission_schedules` for the **current** academic period
 - `pdk_completed` must be `true` (student has **passed** Praktek Dunia Kerja, semester 6)
 - Status transitions only: `draft→submitted→under_review→{approved|revision_required|rejected}`; `revision_required→draft`; `approved→completed` after Admin assigns both Pembimbing I & II
 - Admin may reassign supervisors on `approved`/`completed`; incomplete pair keeps/reverts status to `approved`
@@ -303,10 +303,10 @@ push_subscriptions
 | `require_registration` | true (current semester registration) |
 | `min_ipk` | none |
 
-#### ADR-006: One proposal pipeline per student per year (Status: accepted, 2026-07-08)
-- **Context:** Need a clear rule for concurrent submissions within one academic year.
-- **Decision:** Option A — one active pipeline; revision reuses the same record; rejection archives and allows a new submission.
-- **Consequences:** Simple student dashboard and Kaprodi queue; rejected proposals kept as audit history.
+#### ADR-006: One proposal pipeline per student per academic period (Status: accepted 2026-07-08, updated 2026-07-27)
+- **Context:** Need a clear rule for concurrent submissions; years now split into ganjil/genap (`academic_periods`).
+- **Decision:** One active pipeline **per academic period**; revision reuses the same record; rejection archives and allows a new submission (still within eligibility / schedule rules).
+- **Consequences:** Students can have separate pipelines across ganjil vs genap; Admin Jadwal sets `is_current` period.
 
 #### ADR-007: Deferred PWA install prompt with platform-specific UX (Status: accepted, 2026-07-09)
 - **Context:** Native `beforeinstallprompt` is Chrome/Android-only; iOS requires manual Add to Home Screen; immediate popup on login feels intrusive.
@@ -325,7 +325,7 @@ push_subscriptions
 
 | Risk | L / I | Mitigation |
 |---|---|---|
-| iOS no Background Sync | H / M | Manual replay queue; document in thesis |
+| iOS / closed-tab sync | H / M | Rely on `online`/`visibilitychange` when app reopens; document in thesis |
 | Admin-managed SKS data stale | M / H | CSV import Phase 2; validation UI for admin |
 | Push not granted on iOS | M / M | In-app notification center as fallback |
 | Scope creep (SIAKAD, bimbingan module) | H / H | Non-goals enforced; ADR log |
@@ -334,7 +334,7 @@ push_subscriptions
 |---|---|---|
 | No SIAKAD integration | No API v1 | CSV bulk import |
 | Dynamic form field versioning | Soft deactivate only | Snapshot answers at submit if campus needs audit of old form versions |
-| Remote may lack migration `0010` / `0011` | Perf RPC/indexes + supervisor load shipped in repo; need `supabase db push` | Apply before load testing / UAT staff dashboards |
+| Remote may lack migration `0010`–`0015` | Perf RPC/indexes + academic periods + stats overload cleanup shipped in repo; need `supabase db push` | Apply before load testing / UAT staff dashboards |
 
 ## Open Questions & Decision Changelog
 
@@ -342,7 +342,7 @@ push_subscriptions
 
 | Question | Blocking? | Owner |
 |---|---|---|
-| Frontend hosting provider | No | Dev |
+| Frontend hosting provider | **Resolved — Vercel** (`pengajuskripsiuncp.vercel.app`) | — |
 | Lampiran 2 PDF template exact layout | No | Kaprodi |
 
 ### Changelog
@@ -361,3 +361,4 @@ push_subscriptions
 | 2026-07-13 | Sidebar account footer; sticky AppShell header (`overflow-x: clip`); accent/Revisi contrast; lean queries + migration `0010` (`admin_dashboard_stats`, indexes); `studentProposals` store | Nav UX + a11y contrast + staff-scale perf — AGENTS/DESIGN/README sync |
 | 2026-07-13 | Admin assigns Pembimbing I & II + load visibility; Kaprodi title-only decisions; migration `0011_supervisor_load_stats` | Fair distribution without hard quota — ADR-005 update |
 | 2026-07-13 | Remove Kaprodi `submission_stage` UI; Admin students/supervisors search+sort; role-split notifications (admin ≠ kaprodi queue) | UX + role hygiene — AGENTS/dokumentasi sync |
+| 2026-07-27 | Academic periods (0013–0015); fluid sidebar pushes content; mark-all-read on Notifikasi open; AppSelect + mobile keyboard; remove dead Background Sync registration; admin trend chart height fix; institution naming → Universitas Cokroaminoto Palopo | Audit remediation + UX polish — full docs sync |
