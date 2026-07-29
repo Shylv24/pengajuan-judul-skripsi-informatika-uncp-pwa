@@ -24,8 +24,14 @@ const emit = defineEmits<{ confirm: []; cancel: [] }>()
 </script>
 
 <template>
-  <TransitionRoot :show="props.open" as="template">
-    <Dialog class="relative z-[70]" @close="emit('cancel')">
+  <TransitionRoot
+    :show="props.open"
+    as="template"
+  >
+    <Dialog
+      class="relative z-[70]"
+      @close="emit('cancel')"
+    >
       <TransitionChild
         as="template"
         enter="duration-200 ease-out"
@@ -35,7 +41,10 @@ const emit = defineEmits<{ confirm: []; cancel: [] }>()
         leave-from="opacity-100"
         leave-to="opacity-0"
       >
-        <div class="fixed inset-0 bg-primary/50 backdrop-blur-sm" aria-hidden="true" />
+        <div
+          class="fixed inset-0 bg-primary/50 backdrop-blur-sm"
+          aria-hidden="true"
+        />
       </TransitionChild>
 
       <div class="fixed inset-0 flex items-end justify-center p-3 sm:items-center sm:p-4">
@@ -51,15 +60,25 @@ const emit = defineEmits<{ confirm: []; cancel: [] }>()
           <DialogPanel
             class="w-full max-w-md rounded-2xl border border-secondary/40 bg-surface p-5 shadow-2xl"
           >
-            <DialogTitle class="text-headline-md text-primary">{{ title }}</DialogTitle>
+            <DialogTitle class="text-headline-md text-primary">
+              {{ title }}
+            </DialogTitle>
             <div class="mt-2 text-body-sm text-on-surface-variant">
               <slot />
             </div>
             <div class="mt-6 flex justify-end gap-3">
-              <AppButton variant="ghost" :disabled="loading" @click="emit('cancel')">
+              <AppButton
+                variant="ghost"
+                :disabled="loading"
+                @click="emit('cancel')"
+              >
                 {{ cancelLabel }}
               </AppButton>
-              <AppButton :variant="variant" :loading="loading" @click="emit('confirm')">
+              <AppButton
+                :variant="variant"
+                :loading="loading"
+                @click="emit('confirm')"
+              >
                 {{ confirmLabel }}
               </AppButton>
             </div>

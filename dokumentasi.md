@@ -4,8 +4,8 @@ subjudul: "Cetak Biru Arsitektur, Perancangan, dan Panduan Pengembangan"
 institusi: "Program Studi Informatika, Universitas Cokroaminoto Palopo (UNCP)"
 penyusun: "Agung Prasetyo"
 status: living-document
-versi: "1.2.0"
-selaras_dengan_kode: "2026-07-13"
+versi: "1.3.0"
+selaras_dengan_kode: "2026-07-29"
 dokumen_terkait: [README.md, AGENTS.md, PLANNING.md, DESIGN.md, DEPLOY.md, REVIEW.md]
 url_produksi: "https://pengajuskripsiuncp.vercel.app"
 ---
@@ -435,7 +435,9 @@ Implementasi `src/composables/useOfflineSync.ts` + `src/stores/sync.ts`:
 
 Target NFR: Lighthouse PWA ≥ 90, Performance ≥ 80 (mobile), FCP < 1.8s (4G), bundel awal < 200 KB gzip, latensi simpan draf < 500 ms.
 
-Praktik yang ditegakkan (skala staf):
+Praktik yang ditegakkan (skala staf & optimasi frontend):
+- **Vite Chunk Splitting:** Konfigurasi `manualChunks` yang eksplisit memisahkan `vendor-core` (Vue, Router, Pinia) dan `vendor-forms` agar peringatan "Unused JavaScript" pada *main chunk* dapat ditekan dan latensi muat awal (FCP) menjadi lebih cepat.
+- **GPU-Accelerated Animations:** Memakai CSS `transform` dan `opacity` alih-alih `filter: blur` atau memanipulasi posisi (`left`/`top`) untuk menghindari repaints *main-thread* yang berat.
 - **Select kolom lean + pagination** di `lib/supabase/proposals.ts` / `profiles.ts` (hindari `select('*')` tak terbatas; limit ~200).
 - **Statistik admin** via RPC `admin_dashboard_stats(p_period_id)` (`adminStats.ts`) lebih dulu; agregasi client-side hanya *fallback* (atau `allPeriods: true`).
 - **Daftar proposal mahasiswa** memakai store bersama `stores/studentProposals.ts` dengan *inflight dedupe* (FAB AppShell + views tidak menembak query ganda).
@@ -585,3 +587,4 @@ Dokumen ini **hidup bersama kode**. Perbarui ketika terjadi perubahan materiil:
 | 1.0.0 | 2026-07-13 | Penyusunan awal — sintesis PLANNING/AGENTS/DESIGN/README/DEPLOY menjadi cetak biru ilmiah tunggal |
 | 1.1.0 | 2026-07-13 | Penugasan pembimbing pindah ke Admin + visibilitas beban; Kaprodi hanya keputusan judul |
 | 1.2.0 | 2026-07-13 | Hapus UI tahap Kaprodi; notifikasi per peran; Admin cari/urut mahasiswa & dosen; sinkron AGENTS/README/PLANNING |
+| 1.3.0 | 2026-07-29 | Optimasi Lighthouse (GPU animations, chunk splitting, font preload); penambahan troubleshooting Windows untuk Bun/Vitest |

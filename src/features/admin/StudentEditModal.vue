@@ -94,8 +94,12 @@ async function save() {
       >
         <div class="flex items-center justify-between border-b border-secondary/20 px-4 py-3">
           <div class="min-w-0 pr-2">
-            <h2 class="truncate text-headline-md text-primary">{{ draft.full_name }}</h2>
-            <p class="truncate text-caption text-on-surface-variant">{{ draft.nim || draft.email }}</p>
+            <h2 class="truncate text-headline-md text-primary">
+              {{ draft.full_name }}
+            </h2>
+            <p class="truncate text-caption text-on-surface-variant">
+              {{ draft.nim || draft.email }}
+            </p>
           </div>
           <button
             type="button"
@@ -103,19 +107,33 @@ async function save() {
             aria-label="Tutup"
             @click="close"
           >
-            <X class="h-5 w-5" :stroke-width="2" />
+            <X
+              class="h-5 w-5"
+              :stroke-width="2"
+            />
           </button>
         </div>
 
-        <form class="scrollbar-hide max-h-[min(70dvh,32rem)] space-y-4 overflow-y-auto px-4 py-4" @submit.prevent="save">
+        <form
+          class="scrollbar-hide max-h-[min(70dvh,32rem)] space-y-4 overflow-y-auto px-4 py-4"
+          @submit.prevent="save"
+        >
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label class="text-label-sm text-on-surface-variant">
               NIM
-              <input v-model="draft.nim" type="text" :class="fieldClass" />
+              <input
+                v-model="draft.nim"
+                type="text"
+                :class="fieldClass"
+              >
             </label>
             <label class="text-label-sm text-on-surface-variant">
               No. HP
-              <input v-model="draft.phone" type="text" :class="fieldClass" />
+              <input
+                v-model="draft.phone"
+                type="text"
+                :class="fieldClass"
+              >
             </label>
             <AppSelect
               v-if="draft"
@@ -131,7 +149,12 @@ async function save() {
             />
             <label class="text-label-sm text-on-surface-variant">
               Total SKS
-              <input v-model.number="draft.total_sks" type="number" min="0" :class="fieldClass" />
+              <input
+                v-model.number="draft.total_sks"
+                type="number"
+                min="0"
+                :class="fieldClass"
+              >
             </label>
             <label class="text-label-sm text-on-surface-variant">
               Semester
@@ -140,7 +163,7 @@ async function save() {
                 type="number"
                 min="1"
                 :class="fieldClass"
-              />
+              >
             </label>
           </div>
 
@@ -159,12 +182,27 @@ async function save() {
             </div>
           </div>
 
-          <p v-if="error" class="text-caption text-error" role="alert">{{ error }}</p>
+          <p
+            v-if="error"
+            class="text-caption text-error"
+            role="alert"
+          >
+            {{ error }}
+          </p>
         </form>
 
         <div class="border-t border-secondary/20 px-4 py-3">
-          <AppButton type="button" block size="lg" :loading="saving" @click="save">
-            <Save class="h-4 w-4" :stroke-width="2" />
+          <AppButton
+            type="button"
+            block
+            size="lg"
+            :loading="saving"
+            @click="save"
+          >
+            <Save
+              class="h-4 w-4"
+              :stroke-width="2"
+            />
             Simpan Perubahan
           </AppButton>
         </div>

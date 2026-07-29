@@ -39,7 +39,10 @@ onMounted(async () => {
       <div
         class="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-container text-on-primary shadow-lg"
       >
-        <GraduationCap class="h-7 w-7" :stroke-width="1.75" />
+        <GraduationCap
+          class="h-7 w-7"
+          :stroke-width="1.75"
+        />
       </div>
     </div>
     <div

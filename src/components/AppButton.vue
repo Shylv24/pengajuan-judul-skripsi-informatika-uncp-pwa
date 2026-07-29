@@ -43,7 +43,11 @@ const classes = computed(() => {
 </script>
 
 <template>
-  <button :type="type" :class="classes" :disabled="disabled || loading">
+  <button
+    :type="type"
+    :class="classes"
+    :disabled="disabled || loading"
+  >
     <span
       v-if="loading"
       class="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"

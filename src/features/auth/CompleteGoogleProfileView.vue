@@ -64,9 +64,14 @@ async function onSubmit() {
         <div
           class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-container text-on-primary shadow-lg"
         >
-          <GraduationCap class="h-7 w-7" :stroke-width="1.75" />
+          <GraduationCap
+            class="h-7 w-7"
+            :stroke-width="1.75"
+          />
         </div>
-        <h1 class="text-headline-lg text-primary">Lengkapi Profil</h1>
+        <h1 class="text-headline-lg text-primary">
+          Lengkapi Profil
+        </h1>
         <p class="mt-1 text-body-sm text-on-surface-variant">
           Satu NIM hanya untuk satu Gmail. Isi data sesuai KTM Anda.
         </p>
@@ -81,7 +86,10 @@ async function onSubmit() {
         </div>
 
         <div class="space-y-1.5">
-          <label class="text-label-sm text-on-surface" for="name">Nama Lengkap</label>
+          <label
+            class="text-label-sm text-on-surface"
+            for="name"
+          >Nama Lengkap</label>
           <div class="relative">
             <User
               class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
@@ -94,12 +102,15 @@ async function onSubmit() {
               required
               class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-3 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary"
               placeholder="Nama sesuai KTM"
-            />
+            >
           </div>
         </div>
 
         <div class="space-y-1.5">
-          <label class="text-label-sm text-on-surface" for="nim">NIM</label>
+          <label
+            class="text-label-sm text-on-surface"
+            for="nim"
+          >NIM</label>
           <div class="relative">
             <Hash
               class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
@@ -113,12 +124,15 @@ async function onSubmit() {
               required
               class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-3 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary"
               placeholder="Contoh: 2204411184"
-            />
+            >
           </div>
         </div>
 
         <div class="space-y-1.5">
-          <label class="text-label-sm text-on-surface" for="phone">No. Telepon</label>
+          <label
+            class="text-label-sm text-on-surface"
+            for="phone"
+          >No. Telepon</label>
           <div class="relative">
             <Phone
               class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
@@ -131,7 +145,7 @@ async function onSubmit() {
               required
               class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-3 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary"
               placeholder="08xxxxxxxxxx"
-            />
+            >
           </div>
         </div>
 
@@ -143,7 +157,14 @@ async function onSubmit() {
           {{ error }}
         </p>
 
-        <AppButton type="submit" size="lg" block :loading="loading">Simpan &amp; Lanjutkan</AppButton>
+        <AppButton
+          type="submit"
+          size="lg"
+          block
+          :loading="loading"
+        >
+          Simpan &amp; Lanjutkan
+        </AppButton>
       </form>
     </div>
   </div>

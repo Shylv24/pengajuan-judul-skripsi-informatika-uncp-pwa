@@ -134,7 +134,10 @@ watch(
       @next="goNext"
     />
 
-    <Transition name="shell-content-fade" mode="out-in">
+    <Transition
+      name="shell-content-fade"
+      mode="out-in"
+    >
       <AdminStatsOverview
         v-if="tab === 'overview'"
         key="overview"
@@ -147,12 +150,30 @@ watch(
         key="verification"
         @updated="onVerificationUpdated"
       />
-      <AdminSchedules v-else-if="tab === 'schedules'" key="schedules" />
-      <AdminRules v-else-if="tab === 'rules'" key="rules" />
-      <AdminFormFields v-else-if="tab === 'form'" key="form" />
-      <AdminNotifications v-else-if="tab === 'notifications'" key="notifications" />
-      <AdminStudents v-else-if="tab === 'students'" key="students" />
-      <AdminSupervisors v-else key="supervisors" />
+      <AdminSchedules
+        v-else-if="tab === 'schedules'"
+        key="schedules"
+      />
+      <AdminRules
+        v-else-if="tab === 'rules'"
+        key="rules"
+      />
+      <AdminFormFields
+        v-else-if="tab === 'form'"
+        key="form"
+      />
+      <AdminNotifications
+        v-else-if="tab === 'notifications'"
+        key="notifications"
+      />
+      <AdminStudents
+        v-else-if="tab === 'students'"
+        key="students"
+      />
+      <AdminSupervisors
+        v-else
+        key="supervisors"
+      />
     </Transition>
   </div>
 </template>

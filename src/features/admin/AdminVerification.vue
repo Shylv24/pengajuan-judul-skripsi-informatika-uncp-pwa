@@ -172,11 +172,18 @@ onMounted(load)
       registrasi, konsentrasi, angkatan).
     </p>
 
-    <p v-if="error" class="rounded-xl bg-error-container px-3 py-2 text-caption text-on-error-container" role="alert">
+    <p
+      v-if="error"
+      class="rounded-xl bg-error-container px-3 py-2 text-caption text-on-error-container"
+      role="alert"
+    >
       {{ error }}
     </p>
 
-    <div v-if="loading" class="space-y-3">
+    <div
+      v-if="loading"
+      class="space-y-3"
+    >
       <div
         v-for="i in 2"
         :key="i"
@@ -184,7 +191,10 @@ onMounted(load)
       />
     </div>
 
-    <ul v-else-if="requests.length" class="space-y-4">
+    <ul
+      v-else-if="requests.length"
+      class="space-y-4"
+    >
       <li
         v-for="req in requests"
         :key="req.id"
@@ -196,12 +206,24 @@ onMounted(load)
               {{ req.student?.full_name || 'Mahasiswa' }}
             </p>
             <p class="mt-0.5 flex flex-wrap items-center gap-3 text-caption text-on-surface-variant">
-              <span v-if="req.student?.nim" class="inline-flex items-center gap-1">
-                <Hash class="h-3.5 w-3.5" :stroke-width="1.75" />
+              <span
+                v-if="req.student?.nim"
+                class="inline-flex items-center gap-1"
+              >
+                <Hash
+                  class="h-3.5 w-3.5"
+                  :stroke-width="1.75"
+                />
                 {{ req.student.nim }}
               </span>
-              <span v-if="req.student?.phone" class="inline-flex items-center gap-1">
-                <Phone class="h-3.5 w-3.5" :stroke-width="1.75" />
+              <span
+                v-if="req.student?.phone"
+                class="inline-flex items-center gap-1"
+              >
+                <Phone
+                  class="h-3.5 w-3.5"
+                  :stroke-width="1.75"
+                />
                 {{ req.student.phone }}
               </span>
             </p>
@@ -221,11 +243,19 @@ onMounted(load)
         <div class="grid grid-cols-2 gap-3">
           <label class="text-label-sm text-on-surface-variant">
             NIM
-            <input v-model="draftFor(req).nim" type="text" :class="fieldClass" />
+            <input
+              v-model="draftFor(req).nim"
+              type="text"
+              :class="fieldClass"
+            >
           </label>
           <label class="text-label-sm text-on-surface-variant">
             No. HP
-            <input v-model="draftFor(req).phone" type="text" :class="fieldClass" />
+            <input
+              v-model="draftFor(req).phone"
+              type="text"
+              :class="fieldClass"
+            >
           </label>
           <AppSelect
             :model-value="draftFor(req).cohort_year"
@@ -241,7 +271,12 @@ onMounted(load)
           />
           <label class="text-label-sm text-on-surface-variant">
             Total SKS
-            <input v-model.number="draftFor(req).total_sks" type="number" min="0" :class="fieldClass" />
+            <input
+              v-model.number="draftFor(req).total_sks"
+              type="number"
+              min="0"
+              :class="fieldClass"
+            >
           </label>
           <label class="text-label-sm text-on-surface-variant">
             Semester
@@ -250,7 +285,7 @@ onMounted(load)
               type="number"
               min="1"
               :class="fieldClass"
-            />
+            >
           </label>
         </div>
 
@@ -280,7 +315,10 @@ onMounted(load)
             :loading="savingId === req.id"
             @click="complete(req, 'approved')"
           >
-            <CheckCircle2 class="h-4 w-4" :stroke-width="2" />
+            <CheckCircle2
+              class="h-4 w-4"
+              :stroke-width="2"
+            />
             Selesai &amp; Setujui
           </AppButton>
           <AppButton
@@ -288,14 +326,20 @@ onMounted(load)
             :loading="savingId === req.id"
             @click="complete(req, 'rejected')"
           >
-            <XCircle class="h-4 w-4" :stroke-width="2" />
+            <XCircle
+              class="h-4 w-4"
+              :stroke-width="2"
+            />
             Tolak
           </AppButton>
         </div>
       </li>
     </ul>
 
-    <p v-else class="py-10 text-center text-body-sm text-on-surface-variant">
+    <p
+      v-else
+      class="py-10 text-center text-body-sm text-on-surface-variant"
+    >
       Tidak ada permintaan verifikasi yang menunggu.
     </p>
   </div>

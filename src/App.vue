@@ -55,7 +55,9 @@ watch(
       class="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-6 text-center"
       role="alert"
     >
-      <p class="text-headline-md text-error">Konfigurasi server belum lengkap</p>
+      <p class="text-headline-md text-error">
+        Konfigurasi server belum lengkap
+      </p>
       <p class="text-body-sm text-on-surface-variant">
         Variabel <code class="text-label-sm">VITE_SUPABASE_URL</code> dan
         <code class="text-label-sm">VITE_SUPABASE_ANON_KEY</code> belum tersedia saat build.
@@ -69,9 +71,15 @@ watch(
           name="route-fade"
           mode="out-in"
         >
-          <component :is="Component" :key="route.path" />
+          <component
+            :is="Component"
+            :key="route.path"
+          />
         </Transition>
-        <component v-else :is="Component" />
+        <component
+          :is="Component"
+          v-else
+        />
       </RouterView>
       <OfflineBar />
       <PwaPrompt />

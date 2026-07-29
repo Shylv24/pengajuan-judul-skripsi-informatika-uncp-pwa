@@ -18,8 +18,12 @@ const activeIndex = computed(() => ADMIN_NAV_ITEMS.findIndex((item) => item.id =
 <template>
   <div class="space-y-2 lg:hidden">
     <div class="flex items-center justify-between px-0.5">
-      <p class="text-label-sm font-medium text-on-surface-variant">Menu pengaturan</p>
-      <p class="text-caption text-on-surface-variant">{{ activeIndex }} dari {{ ADMIN_NAV_ITEMS.length }}</p>
+      <p class="text-label-sm font-medium text-on-surface-variant">
+        Menu pengaturan
+      </p>
+      <p class="text-caption text-on-surface-variant">
+        {{ activeIndex }} dari {{ ADMIN_NAV_ITEMS.length }}
+      </p>
     </div>
 
     <NavSlidingHighlight
@@ -43,7 +47,11 @@ const activeIndex = computed(() => ADMIN_NAV_ITEMS.findIndex((item) => item.id =
         @click="adminNav.setTab(item.id)"
       >
         <span class="relative">
-          <component :is="item.icon" class="h-4 w-4" :stroke-width="2" />
+          <component
+            :is="item.icon"
+            class="h-4 w-4"
+            :stroke-width="2"
+          />
           <span
             v-if="item.id === 'verification' && pendingCount > 0"
             class="absolute -right-2 -top-1.5 z-20 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-bold text-on-error"

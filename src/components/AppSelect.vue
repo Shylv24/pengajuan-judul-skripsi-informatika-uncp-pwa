@@ -105,7 +105,10 @@ onBeforeUnmount(unbindPositionListeners)
 
 <template>
   <div class="space-y-1">
-    <label v-if="label" class="block text-label-sm text-primary">
+    <label
+      v-if="label"
+      class="block text-label-sm text-primary"
+    >
       {{ label }}
     </label>
     <Listbox
@@ -114,8 +117,15 @@ onBeforeUnmount(unbindPositionListeners)
       :disabled="disabled"
       @update:model-value="emit('update:modelValue', $event)"
     >
-      <ListboxOpenSync :open="open" @opened="onListboxOpened" @closed="onListboxClosed" />
-      <div ref="anchorRef" class="relative">
+      <ListboxOpenSync
+        :open="open"
+        @opened="onListboxOpened"
+        @closed="onListboxClosed"
+      />
+      <div
+        ref="anchorRef"
+        class="relative"
+      >
         <ListboxButton
           class="flex w-full items-center justify-between gap-2 rounded-xl border border-outline-variant bg-surface px-3 text-left text-body-sm transition-all focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary disabled:cursor-not-allowed disabled:bg-surface-container-low disabled:opacity-70"
           :class="[heightClass, isPlaceholder ? 'text-outline-variant' : 'text-on-surface']"

@@ -66,7 +66,9 @@ onMounted(load)
 <template>
   <div class="space-y-3">
     <div class="flex items-center justify-between">
-      <h3 class="sr-only">Daftar referensi</h3>
+      <h3 class="sr-only">
+        Daftar referensi
+      </h3>
       <span
         class="rounded-full px-2.5 py-0.5 text-label-sm font-semibold"
         :class="refs.length >= 5 ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-container-high text-on-surface-variant'"
@@ -82,7 +84,10 @@ onMounted(load)
       Simpan draf terlebih dahulu untuk menambahkan referensi jurnal.
     </p>
 
-    <ul v-if="refs.length" class="space-y-2">
+    <ul
+      v-if="refs.length"
+      class="space-y-2"
+    >
       <li
         v-for="r in refs"
         :key="r.id"
@@ -92,10 +97,15 @@ onMounted(load)
           <span
             class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary-container text-on-secondary-container"
           >
-            <BookOpen class="h-5 w-5" :stroke-width="1.75" />
+            <BookOpen
+              class="h-5 w-5"
+              :stroke-width="1.75"
+            />
           </span>
           <div class="min-w-0">
-            <p class="text-body-sm text-on-surface">{{ r.citation_text }}</p>
+            <p class="text-body-sm text-on-surface">
+              {{ r.citation_text }}
+            </p>
             <a
               v-if="r.file_path"
               :href="referenceFileUrl(r.file_path)"
@@ -103,7 +113,10 @@ onMounted(load)
               rel="noopener"
               class="mt-1 inline-flex items-center gap-1 text-caption font-medium text-secondary hover:underline"
             >
-              <Paperclip class="h-3.5 w-3.5" :stroke-width="1.75" /> Lihat berkas
+              <Paperclip
+                class="h-3.5 w-3.5"
+                :stroke-width="1.75"
+              /> Lihat berkas
             </a>
           </div>
         </div>
@@ -113,7 +126,10 @@ onMounted(load)
           aria-label="Hapus referensi"
           @click="remove(r.id)"
         >
-          <Trash2 class="h-4 w-4" :stroke-width="1.75" />
+          <Trash2
+            class="h-4 w-4"
+            :stroke-width="1.75"
+          />
         </button>
       </li>
     </ul>
@@ -133,10 +149,23 @@ onMounted(load)
         accept="application/pdf"
         class="block w-full text-caption text-on-surface-variant file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-on-primary"
         @change="onFile"
-      />
-      <p v-if="error" class="text-caption text-error">{{ error }}</p>
-      <AppButton variant="ghost" :loading="busy" :disabled="!citation.trim()" @click="add">
-        <Plus class="h-4 w-4" :stroke-width="2" /> Tambah Referensi
+      >
+      <p
+        v-if="error"
+        class="text-caption text-error"
+      >
+        {{ error }}
+      </p>
+      <AppButton
+        variant="ghost"
+        :loading="busy"
+        :disabled="!citation.trim()"
+        @click="add"
+      >
+        <Plus
+          class="h-4 w-4"
+          :stroke-width="2"
+        /> Tambah Referensi
       </AppButton>
     </div>
   </div>

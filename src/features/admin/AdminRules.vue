@@ -58,7 +58,10 @@ onMounted(load)
       Kriteria kelayakan yang diperiksa saat mahasiswa mengirim pengajuan.
     </p>
 
-    <div v-if="loading" class="space-y-2">
+    <div
+      v-if="loading"
+      class="space-y-2"
+    >
       <div
         v-for="i in 4"
         :key="i"
@@ -66,13 +69,19 @@ onMounted(load)
       />
     </div>
 
-    <ul v-else class="space-y-3">
+    <ul
+      v-else
+      class="space-y-3"
+    >
       <li
         v-for="rule in rules"
         :key="rule.rule_key"
         class="rounded-2xl border border-secondary/20 bg-surface p-4"
       >
-        <div v-if="isBoolean(rule.rule_key)" class="flex items-center gap-3">
+        <div
+          v-if="isBoolean(rule.rule_key)"
+          class="flex items-center gap-3"
+        >
           <label class="min-w-0 flex-1 text-body-md font-medium text-on-surface">
             {{ RULE_LABELS[rule.rule_key] ?? rule.rule_key }}
           </label>
@@ -93,8 +102,12 @@ onMounted(load)
               type="text"
               inputmode="numeric"
               class="h-11 flex-1 rounded-xl border border-secondary bg-surface px-3 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary"
-            />
-            <AppButton variant="ghost" :loading="savingKey === rule.rule_key" @click="save(rule)">
+            >
+            <AppButton
+              variant="ghost"
+              :loading="savingKey === rule.rule_key"
+              @click="save(rule)"
+            >
               Simpan
             </AppButton>
           </div>
@@ -106,7 +119,10 @@ onMounted(load)
       v-if="message"
       class="flex items-center gap-1.5 text-caption font-medium text-success"
     >
-      <CheckCircle2 class="h-4 w-4" :stroke-width="2" /> {{ message }}
+      <CheckCircle2
+        class="h-4 w-4"
+        :stroke-width="2"
+      /> {{ message }}
     </p>
   </div>
 </template>

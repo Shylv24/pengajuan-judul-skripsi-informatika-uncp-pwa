@@ -37,6 +37,8 @@ cp .env.example .env.local   # isi kredensial Supabase
 bun run dev                  # http://localhost:5173 (atau port berikutnya jika 5173 dipakai)
 ```
 
+> **Troubleshooting Windows:** Jika muncul peringatan `bun is not recognized` setelah instalasi, tutup terminal/VS Code Anda lalu buka kembali untuk memuat ulang variabel PATH.
+
 Isi `.env.local`:
 
 ```

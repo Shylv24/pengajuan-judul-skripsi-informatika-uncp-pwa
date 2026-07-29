@@ -5,6 +5,9 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  esbuild: {
+    drop: ['console', 'debugger'],
+  },
   plugins: [
     vue(),
     tailwindcss(),
@@ -89,6 +92,8 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
+            if (id.includes('vue') || id.includes('pinia') || id.includes('vue-router')) return 'vendor-core'
+            if (id.includes('vee-validate') || id.includes('zod')) return 'vendor-forms'
             if (id.includes('@supabase')) return 'vendor-supabase'
             if (id.includes('lucide-vue-next') || id.includes('@headlessui')) return 'vendor-ui'
             if (id.includes('dexie')) return 'vendor-dexie'

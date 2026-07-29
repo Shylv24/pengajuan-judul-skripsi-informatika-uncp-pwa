@@ -31,7 +31,10 @@ function onInput(e: Event) {
   <div class="space-y-1.5">
     <div class="flex items-end justify-between">
       <label class="text-label-sm text-primary">{{ label }}</label>
-      <span class="text-label-sm font-bold" :class="met ? 'text-success' : 'text-on-surface-variant'">
+      <span
+        class="text-label-sm font-bold"
+        :class="met ? 'text-success' : 'text-on-surface-variant'"
+      >
         {{ count }}/{{ minWords }} kata
       </span>
     </div>
@@ -51,8 +54,16 @@ function onInput(e: Event) {
         :style="{ width: `${progress}%` }"
       />
     </div>
-    <p v-if="hint" class="text-caption italic text-on-surface-variant">{{ hint }}</p>
-    <p v-if="!disabled && !met && count > 0" class="text-caption text-error">
+    <p
+      v-if="hint"
+      class="text-caption italic text-on-surface-variant"
+    >
+      {{ hint }}
+    </p>
+    <p
+      v-if="!disabled && !met && count > 0"
+      class="text-caption text-error"
+    >
       Minimal {{ minWords }} kata (kurang {{ minWords - count }} kata).
     </p>
   </div>

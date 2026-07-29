@@ -34,13 +34,21 @@ const tone = computed(() =>
       style="bottom: calc(env(safe-area-inset-bottom) + 4.75rem)"
       role="status"
     >
-      <WifiOff v-if="!sync.online" class="h-4 w-4" :stroke-width="2" />
+      <WifiOff
+        v-if="!sync.online"
+        class="h-4 w-4"
+        :stroke-width="2"
+      />
       <RefreshCw
         v-else-if="sync.syncing"
         class="h-4 w-4 animate-spin"
         :stroke-width="2"
       />
-      <CloudUpload v-else class="h-4 w-4" :stroke-width="2" />
+      <CloudUpload
+        v-else
+        class="h-4 w-4"
+        :stroke-width="2"
+      />
       {{ message }}
     </div>
   </Transition>

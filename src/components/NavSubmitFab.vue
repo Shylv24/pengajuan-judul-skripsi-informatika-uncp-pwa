@@ -37,7 +37,10 @@ const emit = defineEmits<{ click: [] }>()
             : 'bg-primary text-on-primary'
         "
       >
-        <Plus class="h-7 w-7" :stroke-width="2.25" />
+        <Plus
+          class="h-7 w-7"
+          :stroke-width="2.25"
+        />
       </span>
     </span>
     <span

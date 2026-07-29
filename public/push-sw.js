@@ -1,4 +1,4 @@
-/* eslint-disable no-undef */
+ 
 // Extra service-worker logic imported into the Workbox-generated SW
 // (see vite.config.ts -> workbox.importScripts). Precaching and runtime
 // caching remain owned by the generated SW; this file only adds Web Push

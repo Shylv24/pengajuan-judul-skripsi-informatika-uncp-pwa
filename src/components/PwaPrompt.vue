@@ -100,11 +100,18 @@ function reload() {
         <span
           class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary-container text-on-secondary-container"
         >
-          <RefreshCw class="h-5 w-5" :stroke-width="2" />
+          <RefreshCw
+            class="h-5 w-5"
+            :stroke-width="2"
+          />
         </span>
         <div class="min-w-0 flex-1">
-          <p class="text-body-sm font-semibold text-primary">Versi baru tersedia</p>
-          <p class="text-caption text-on-surface-variant">Muat ulang untuk memperbarui aplikasi.</p>
+          <p class="text-body-sm font-semibold text-primary">
+            Versi baru tersedia
+          </p>
+          <p class="text-caption text-on-surface-variant">
+            Muat ulang untuk memperbarui aplikasi.
+          </p>
         </div>
         <button
           class="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-label-sm font-bold text-on-primary active:scale-95"
@@ -138,12 +145,18 @@ function reload() {
             class="h-11 w-11 shrink-0 rounded-xl shadow-sm"
             width="44"
             height="44"
-          />
+          >
           <div class="min-w-0 flex-1">
-            <p id="pwa-install-title" class="text-body-sm font-semibold text-primary">
+            <p
+              id="pwa-install-title"
+              class="text-body-sm font-semibold text-primary"
+            >
               {{ installTitle }}
             </p>
-            <p id="pwa-install-desc" class="mt-0.5 text-caption text-on-surface-variant">
+            <p
+              id="pwa-install-desc"
+              class="mt-0.5 text-caption text-on-surface-variant"
+            >
               {{ installBody }}
             </p>
           </div>
@@ -152,7 +165,10 @@ function reload() {
             aria-label="Tutup"
             @click="dismissInstall('dismiss')"
           >
-            <X class="h-4 w-4" :stroke-width="2" />
+            <X
+              class="h-4 w-4"
+              :stroke-width="2"
+            />
           </button>
         </div>
 
@@ -160,10 +176,16 @@ function reload() {
           v-if="iosGuide && showIosSteps"
           class="flex items-center gap-2 border-t border-secondary/15 bg-surface-container-low/50 px-3 py-2.5 text-caption text-on-surface-variant"
         >
-          <Share class="h-4 w-4 shrink-0 text-secondary" :stroke-width="2" />
+          <Share
+            class="h-4 w-4 shrink-0 text-secondary"
+            :stroke-width="2"
+          />
           <span>Share</span>
           <span aria-hidden="true">→</span>
-          <Smartphone class="h-4 w-4 shrink-0 text-secondary" :stroke-width="2" />
+          <Smartphone
+            class="h-4 w-4 shrink-0 text-secondary"
+            :stroke-width="2"
+          />
           <span>Tambahkan ke Layar Utama</span>
         </div>
 
@@ -178,8 +200,16 @@ function reload() {
             class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-label-sm font-bold text-on-primary active:scale-95"
             @click="install"
           >
-            <Download v-if="!iosGuide" class="h-4 w-4" :stroke-width="2" />
-            <Share v-else class="h-4 w-4" :stroke-width="2" />
+            <Download
+              v-if="!iosGuide"
+              class="h-4 w-4"
+              :stroke-width="2"
+            />
+            <Share
+              v-else
+              class="h-4 w-4"
+              :stroke-width="2"
+            />
             {{
               iosGuide
                 ? showIosSteps
@@ -207,18 +237,28 @@ function reload() {
         role="status"
       >
         <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-success text-white">
-          <CheckCircle2 class="h-5 w-5" :stroke-width="2" />
+          <CheckCircle2
+            class="h-5 w-5"
+            :stroke-width="2"
+          />
         </span>
         <div class="min-w-0 flex-1">
-          <p class="text-body-sm font-semibold text-primary">Siap digunakan offline</p>
-          <p class="text-caption text-on-surface-variant">Aplikasi tersimpan di perangkat Anda.</p>
+          <p class="text-body-sm font-semibold text-primary">
+            Siap digunakan offline
+          </p>
+          <p class="text-caption text-on-surface-variant">
+            Aplikasi tersimpan di perangkat Anda.
+          </p>
         </div>
         <button
           class="shrink-0 rounded-full p-1 text-on-surface-variant hover:bg-surface-variant/60"
           aria-label="Tutup"
           @click="offlineDismissed = true"
         >
-          <X class="h-4 w-4" :stroke-width="2" />
+          <X
+            class="h-4 w-4"
+            :stroke-width="2"
+          />
         </button>
       </div>
     </Transition>

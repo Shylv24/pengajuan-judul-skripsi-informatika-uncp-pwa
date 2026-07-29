@@ -65,7 +65,12 @@ watch(
         <!-- Keyed component inside keep-alive: cache tab views without wrapping Transition
              (wrapping Transition breaks caching; mode="out-in" deadlocks leaving Profile). -->
         <keep-alive :max="8">
-          <component :is="Child" v-if="Child" :key="route.name" class="shell-tab-pane" />
+          <component
+            :is="Child"
+            v-if="Child"
+            :key="route.name"
+            class="shell-tab-pane"
+          />
         </keep-alive>
       </div>
     </RouterView>

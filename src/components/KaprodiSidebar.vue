@@ -25,7 +25,10 @@ const activeKey = computed(() => {
       title="Antrian"
     >
       <span class="desktop-sidebar__brand-icon">
-        <GraduationCap class="h-5 w-5" :stroke-width="1.75" />
+        <GraduationCap
+          class="h-5 w-5"
+          :stroke-width="1.75"
+        />
       </span>
       <div class="desktop-sidebar__label-block">
         <p class="truncate whitespace-nowrap text-body-sm font-semibold text-primary">

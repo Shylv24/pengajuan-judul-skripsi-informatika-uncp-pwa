@@ -60,7 +60,10 @@ async function logout() {
         "
       >
         <span class="relative shrink-0">
-          <Bell class="h-5 w-5" :stroke-width="isActive('notifications') ? 2.25 : 1.75" />
+          <Bell
+            class="h-5 w-5"
+            :stroke-width="isActive('notifications') ? 2.25 : 1.75"
+          />
           <span
             v-if="unreadCount > 0"
             class="absolute -right-1 -top-1 z-30 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-bold text-on-error"
@@ -81,7 +84,10 @@ async function logout() {
             : 'text-on-surface-variant hover:text-on-surface'
         "
       >
-        <User class="h-5 w-5 shrink-0" :stroke-width="isActive('profile') ? 2.25 : 1.75" />
+        <User
+          class="h-5 w-5 shrink-0"
+          :stroke-width="isActive('profile') ? 2.25 : 1.75"
+        />
         <span class="desktop-sidebar__item-label">Profil</span>
       </RouterLink>
     </NavSlidingHighlight>
@@ -94,7 +100,10 @@ async function logout() {
       aria-label="Keluar"
       @click="logout"
     >
-      <LogOut class="h-5 w-5 shrink-0" :stroke-width="1.75" />
+      <LogOut
+        class="h-5 w-5 shrink-0"
+        :stroke-width="1.75"
+      />
       <span class="desktop-sidebar__item-label">Keluar</span>
     </button>
   </div>

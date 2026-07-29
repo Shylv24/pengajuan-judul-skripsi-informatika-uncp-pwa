@@ -187,14 +187,19 @@ async function install() {
         >
           {{ initials }}
         </div>
-        <h2 class="text-headline-md text-on-surface">{{ auth.profile?.full_name || '—' }}</h2>
+        <h2 class="text-headline-md text-on-surface">
+          {{ auth.profile?.full_name || '—' }}
+        </h2>
         <p class="text-body-sm text-on-surface-variant">
           {{ auth.profile?.nim ? `NIM ${auth.profile.nim}` : auth.profile?.email }}
         </p>
         <span
           class="mt-2 inline-flex items-center gap-1 rounded-full border border-secondary/30 bg-surface-container-high px-3 py-1 text-label-sm text-on-surface"
         >
-          <ShieldCheck class="h-3.5 w-3.5 text-secondary" :stroke-width="2" />
+          <ShieldCheck
+            class="h-3.5 w-3.5 text-secondary"
+            :stroke-width="2"
+          />
           {{ roleLabel[navRole] }}
         </span>
       </section>
@@ -255,8 +260,18 @@ async function install() {
           :loading="linkBusy"
           @click="linkGoogle"
         />
-        <p v-if="linkMsg" class="mt-2 text-caption text-success">{{ linkMsg }}</p>
-        <p v-if="linkError" class="mt-2 text-caption text-error">{{ linkError }}</p>
+        <p
+          v-if="linkMsg"
+          class="mt-2 text-caption text-success"
+        >
+          {{ linkMsg }}
+        </p>
+        <p
+          v-if="linkError"
+          class="mt-2 text-caption text-error"
+        >
+          {{ linkError }}
+        </p>
       </section>
 
       <!-- Notifications -->
@@ -268,10 +283,15 @@ async function install() {
           <span
             class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container"
           >
-            <Bell class="h-5 w-5" :stroke-width="2" />
+            <Bell
+              class="h-5 w-5"
+              :stroke-width="2"
+            />
           </span>
           <div class="min-w-0 flex-1">
-            <p class="text-body-md text-on-surface">Notifikasi Push</p>
+            <p class="text-body-md text-on-surface">
+              Notifikasi Push
+            </p>
             <p class="text-caption text-on-surface-variant">
               Terima kabar status pengajuan meski aplikasi tertutup.
             </p>
@@ -284,7 +304,13 @@ async function install() {
             @update:model-value="togglePush"
           />
         </div>
-        <p v-if="pushError" class="mt-2 text-caption text-error" role="alert">{{ pushError }}</p>
+        <p
+          v-if="pushError"
+          class="mt-2 text-caption text-error"
+          role="alert"
+        >
+          {{ pushError }}
+        </p>
       </section>
 
       <!-- Settings menu -->
@@ -294,10 +320,16 @@ async function install() {
           @click="showPwd = true"
         >
           <span class="flex items-center gap-3">
-            <Lock class="h-5 w-5 text-secondary" :stroke-width="1.75" />
+            <Lock
+              class="h-5 w-5 text-secondary"
+              :stroke-width="1.75"
+            />
             <span class="text-body-md text-on-surface">Ganti Kata Sandi</span>
           </span>
-          <ChevronRight class="h-5 w-5 text-outline-variant" :stroke-width="2" />
+          <ChevronRight
+            class="h-5 w-5 text-outline-variant"
+            :stroke-width="2"
+          />
         </button>
 
         <button
@@ -306,18 +338,27 @@ async function install() {
           @click="install"
         >
           <span class="flex items-center gap-3">
-            <Download class="h-5 w-5 text-secondary" :stroke-width="1.75" />
+            <Download
+              class="h-5 w-5 text-secondary"
+              :stroke-width="1.75"
+            />
             <span class="text-body-md text-on-surface">
               {{ iosGuide ? 'Cara Pasang di Layar Utama' : 'Pasang Aplikasi' }}
             </span>
           </span>
-          <ChevronRight class="h-5 w-5 text-outline-variant" :stroke-width="2" />
+          <ChevronRight
+            class="h-5 w-5 text-outline-variant"
+            :stroke-width="2"
+          />
         </button>
         <div
           v-else-if="installed"
           class="flex items-center gap-3 border-t border-secondary/15 px-4 py-4 text-on-surface-variant"
         >
-          <Smartphone class="h-5 w-5 text-secondary" :stroke-width="1.75" />
+          <Smartphone
+            class="h-5 w-5 text-secondary"
+            :stroke-width="1.75"
+          />
           <span class="text-body-md">Aplikasi sudah terpasang</span>
         </div>
 
@@ -326,7 +367,10 @@ async function install() {
           @click="showHelp = !showHelp"
         >
           <span class="flex items-center gap-3">
-            <LifeBuoy class="h-5 w-5 text-secondary" :stroke-width="1.75" />
+            <LifeBuoy
+              class="h-5 w-5 text-secondary"
+              :stroke-width="1.75"
+            />
             <span class="text-body-md text-on-surface">Bantuan</span>
           </span>
           <ChevronRight
@@ -347,7 +391,10 @@ async function install() {
           class="flex w-full items-center gap-3 border-t border-secondary/15 px-4 py-4 text-error transition-colors hover:bg-error-container/40"
           @click="showLogout = true"
         >
-          <LogOut class="h-5 w-5" :stroke-width="1.75" />
+          <LogOut
+            class="h-5 w-5"
+            :stroke-width="1.75"
+          />
           <span class="text-body-md font-medium">Keluar</span>
         </button>
       </section>
@@ -358,72 +405,98 @@ async function install() {
     </div>
 
     <Teleport to="body">
-    <!-- Change password modal -->
-    <ConfirmModal
-      :open="showPwd"
-      title="Ganti Kata Sandi"
-      :confirm-label="pwdDone ? 'Berhasil' : 'Simpan'"
-      :loading="pwdBusy"
-      @confirm="changePassword"
-      @cancel="showPwd = false"
-    >
-      <div class="space-y-3 text-left">
-        <div class="space-y-1">
-          <label class="text-label-sm text-primary">Kata Sandi Baru</label>
-          <div class="relative">
-            <input
-              v-model="newPwd"
-              :type="showNewPwd ? 'text' : 'password'"
-              placeholder="Min. 8 karakter"
-              class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 pr-11 text-body-sm focus:border-secondary focus:ring-2 focus:ring-secondary"
-            >
-            <button
-              type="button"
-              class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-outline hover:text-primary"
-              :aria-label="showNewPwd ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
-              @click="showNewPwd = !showNewPwd"
-            >
-              <EyeOff v-if="showNewPwd" class="h-5 w-5" :stroke-width="1.75" />
-              <Eye v-else class="h-5 w-5" :stroke-width="1.75" />
-            </button>
+      <!-- Change password modal -->
+      <ConfirmModal
+        :open="showPwd"
+        title="Ganti Kata Sandi"
+        :confirm-label="pwdDone ? 'Berhasil' : 'Simpan'"
+        :loading="pwdBusy"
+        @confirm="changePassword"
+        @cancel="showPwd = false"
+      >
+        <div class="space-y-3 text-left">
+          <div class="space-y-1">
+            <label class="text-label-sm text-primary">Kata Sandi Baru</label>
+            <div class="relative">
+              <input
+                v-model="newPwd"
+                :type="showNewPwd ? 'text' : 'password'"
+                placeholder="Min. 8 karakter"
+                class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 pr-11 text-body-sm focus:border-secondary focus:ring-2 focus:ring-secondary"
+              >
+              <button
+                type="button"
+                class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-outline hover:text-primary"
+                :aria-label="showNewPwd ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                @click="showNewPwd = !showNewPwd"
+              >
+                <EyeOff
+                  v-if="showNewPwd"
+                  class="h-5 w-5"
+                  :stroke-width="1.75"
+                />
+                <Eye
+                  v-else
+                  class="h-5 w-5"
+                  :stroke-width="1.75"
+                />
+              </button>
+            </div>
           </div>
-        </div>
-        <div class="space-y-1">
-          <label class="text-label-sm text-primary">Konfirmasi Kata Sandi</label>
-          <div class="relative">
-            <input
-              v-model="confirmPwd"
-              :type="showConfirmPwd ? 'text' : 'password'"
-              placeholder="Ulangi kata sandi"
-              class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 pr-11 text-body-sm focus:border-secondary focus:ring-2 focus:ring-secondary"
-            >
-            <button
-              type="button"
-              class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-outline hover:text-primary"
-              :aria-label="showConfirmPwd ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
-              @click="showConfirmPwd = !showConfirmPwd"
-            >
-              <EyeOff v-if="showConfirmPwd" class="h-5 w-5" :stroke-width="1.75" />
-              <Eye v-else class="h-5 w-5" :stroke-width="1.75" />
-            </button>
+          <div class="space-y-1">
+            <label class="text-label-sm text-primary">Konfirmasi Kata Sandi</label>
+            <div class="relative">
+              <input
+                v-model="confirmPwd"
+                :type="showConfirmPwd ? 'text' : 'password'"
+                placeholder="Ulangi kata sandi"
+                class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 pr-11 text-body-sm focus:border-secondary focus:ring-2 focus:ring-secondary"
+              >
+              <button
+                type="button"
+                class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-outline hover:text-primary"
+                :aria-label="showConfirmPwd ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                @click="showConfirmPwd = !showConfirmPwd"
+              >
+                <EyeOff
+                  v-if="showConfirmPwd"
+                  class="h-5 w-5"
+                  :stroke-width="1.75"
+                />
+                <Eye
+                  v-else
+                  class="h-5 w-5"
+                  :stroke-width="1.75"
+                />
+              </button>
+            </div>
           </div>
+          <p
+            v-if="pwdError"
+            class="text-caption text-error"
+          >
+            {{ pwdError }}
+          </p>
+          <p
+            v-if="pwdDone"
+            class="text-caption font-medium text-success"
+          >
+            Kata sandi diperbarui.
+          </p>
         </div>
-        <p v-if="pwdError" class="text-caption text-error">{{ pwdError }}</p>
-        <p v-if="pwdDone" class="text-caption font-medium text-success">Kata sandi diperbarui.</p>
-      </div>
-    </ConfirmModal>
+      </ConfirmModal>
 
-    <!-- Logout confirm -->
-    <ConfirmModal
-      :open="showLogout"
-      title="Keluar dari akun?"
-      confirm-label="Keluar"
-      variant="danger"
-      @confirm="doLogout"
-      @cancel="showLogout = false"
-    >
-      Anda akan keluar dari sesi ini dan kembali ke halaman masuk.
-    </ConfirmModal>
+      <!-- Logout confirm -->
+      <ConfirmModal
+        :open="showLogout"
+        title="Keluar dari akun?"
+        confirm-label="Keluar"
+        variant="danger"
+        @confirm="doLogout"
+        @cancel="showLogout = false"
+      >
+        Anda akan keluar dari sesi ini dan kembali ke halaman masuk.
+      </ConfirmModal>
     </Teleport>
   </div>
 </template>

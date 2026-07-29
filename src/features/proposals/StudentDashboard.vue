@@ -130,189 +130,244 @@ onActivated(() => {
 
 <template>
   <div class="space-y-5 lg:space-y-6">
-      <section
-        v-if="proposalsReady && !canCreate && disabledHint"
-        class="rounded-xl border border-outline-variant/60 bg-surface-container-low/40 px-3 py-2.5 text-caption text-on-surface-variant lg:hidden"
-        role="status"
-      >
-        {{ disabledHint }}
-      </section>
+    <section
+      v-if="proposalsReady && !canCreate && disabledHint"
+      class="rounded-xl border border-outline-variant/60 bg-surface-container-low/40 px-3 py-2.5 text-caption text-on-surface-variant lg:hidden"
+      role="status"
+    >
+      {{ disabledHint }}
+    </section>
 
-      <section class="rounded-2xl border border-secondary/25 bg-surface p-4 lg:p-5">
-        <div class="mb-3 flex items-center justify-between">
-          <h3 class="text-headline-md text-primary">Status Kelayakan</h3>
-          <BadgeCheck
-            v-if="allChecksOk"
-            class="h-6 w-6 text-success"
-            :stroke-width="2"
-            fill="currentColor"
-            fill-opacity="0.12"
-          />
-        </div>
-        <EligibilityChecklist :items="checklist" variant="grid" />
-        <p
-          v-if="currentPeriodLabel"
-          class="mt-3 rounded-xl bg-secondary-container/20 px-3 py-2 text-caption text-on-surface-variant"
-        >
-          Semester berjalan: <span class="font-medium text-on-surface">{{ currentPeriodLabel }}</span>
+    <section class="rounded-2xl border border-secondary/25 bg-surface p-4 lg:p-5">
+      <div class="mb-3 flex items-center justify-between">
+        <h3 class="text-headline-md text-primary">
+          Status Kelayakan
+        </h3>
+        <BadgeCheck
+          v-if="allChecksOk"
+          class="h-6 w-6 text-success"
+          :stroke-width="2"
+          fill="currentColor"
+          fill-opacity="0.12"
+        />
+      </div>
+      <EligibilityChecklist
+        :items="checklist"
+        variant="grid"
+      />
+      <p
+        v-if="currentPeriodLabel"
+        class="mt-3 rounded-xl bg-secondary-container/20 px-3 py-2 text-caption text-on-surface-variant"
+      >
+        Semester berjalan: <span class="font-medium text-on-surface">{{ currentPeriodLabel }}</span>
+      </p>
+      <p
+        v-else
+        class="mt-3 rounded-xl bg-error-container/30 px-3 py-2 text-caption text-on-error-container"
+      >
+        Semester berjalan belum diatur. Hubungi admin prodi.
+      </p>
+      <p
+        v-if="submissionOpen === false"
+        class="mt-3 rounded-xl bg-tertiary-fixed-dim/25 px-3 py-2 text-caption text-on-tertiary-fixed-variant"
+      >
+        Hari ini bukan jadwal pengajuan. Pengajuan hanya dibuka pada hari yang ditentukan prodi.
+      </p>
+      <p
+        v-if="result && !result.ok"
+        class="mt-2 text-caption text-error"
+      >
+        {{ result.reason }}
+      </p>
+
+      <div
+        v-if="!allChecksOk"
+        class="mt-4 space-y-3 rounded-xl border border-secondary/25 bg-surface-container-low/50 p-3"
+      >
+        <p class="text-body-sm text-on-surface-variant">
+          Data kelayakan Anda belum lengkap atau belum diverifikasi admin. Minta admin prodi untuk
+          mencocokkan data Anda secara manual (SKS, semester, PDK, registrasi, konsentrasi, angkatan).
         </p>
-        <p
-          v-else
-          class="mt-3 rounded-xl bg-error-container/30 px-3 py-2 text-caption text-on-error-container"
-        >
-          Semester berjalan belum diatur. Hubungi admin prodi.
-        </p>
-        <p
-          v-if="submissionOpen === false"
-          class="mt-3 rounded-xl bg-tertiary-fixed-dim/25 px-3 py-2 text-caption text-on-tertiary-fixed-variant"
-        >
-          Hari ini bukan jadwal pengajuan. Pengajuan hanya dibuka pada hari yang ditentukan prodi.
-        </p>
-        <p v-if="result && !result.ok" class="mt-2 text-caption text-error">{{ result.reason }}</p>
 
         <div
-          v-if="!allChecksOk"
-          class="mt-4 space-y-3 rounded-xl border border-secondary/25 bg-surface-container-low/50 p-3"
+          v-if="verificationPending"
+          class="flex items-start gap-2 rounded-lg bg-tertiary-fixed-dim/20 px-3 py-2 text-caption text-on-surface"
         >
-          <p class="text-body-sm text-on-surface-variant">
-            Data kelayakan Anda belum lengkap atau belum diverifikasi admin. Minta admin prodi untuk
-            mencocokkan data Anda secara manual (SKS, semester, PDK, registrasi, konsentrasi, angkatan).
-          </p>
-
-          <div
-            v-if="verificationPending"
-            class="flex items-start gap-2 rounded-lg bg-tertiary-fixed-dim/20 px-3 py-2 text-caption text-on-surface"
-          >
-            <Clock class="mt-0.5 h-4 w-4 shrink-0 text-on-tertiary-container" :stroke-width="2" />
-            <span>
-              Permintaan verifikasi sedang diproses admin.
-              <span v-if="verification?.created_at">
-                Diajukan {{ formatDate(verification.created_at) }}.
-              </span>
+          <Clock
+            class="mt-0.5 h-4 w-4 shrink-0 text-on-tertiary-container"
+            :stroke-width="2"
+          />
+          <span>
+            Permintaan verifikasi sedang diproses admin.
+            <span v-if="verification?.created_at">
+              Diajukan {{ formatDate(verification.created_at) }}.
             </span>
-          </div>
-
-          <div
-            v-else-if="verificationRejected"
-            class="flex items-start gap-2 rounded-lg bg-error-container/60 px-3 py-2 text-caption text-on-error-container"
-          >
-            <XCircle class="mt-0.5 h-4 w-4 shrink-0" :stroke-width="2" />
-            <span>
-              Verifikasi sebelumnya ditolak.
-              <span v-if="verification?.admin_note"> Catatan: {{ verification.admin_note }}</span>
-              Anda dapat mengajukan ulang.
-            </span>
-          </div>
-
-          <p
-            v-if="requestSuccess"
-            class="rounded-lg bg-secondary-container/40 px-3 py-2 text-caption text-on-surface"
-          >
-            Permintaan verifikasi terkirim. Admin akan mengecek data Anda.
-          </p>
-          <p v-if="requestError" class="text-caption text-error" role="alert">{{ requestError }}</p>
-
-          <AppButton
-            v-if="canRequestVerification"
-            variant="tonal"
-            block
-            :loading="requesting"
-            @click="submitVerificationRequest"
-          >
-            <ClipboardCheck class="h-4 w-4" :stroke-width="2" />
-            Minta Verifikasi Kelayakan
-          </AppButton>
+          </span>
         </div>
-      </section>
 
-      <section>
-        <div class="mb-3 flex items-center justify-between">
-          <h3 class="text-headline-md text-primary">Pengajuan Saya</h3>
-          <RouterLink
-            v-if="proposals.length > recent.length"
-            :to="{ name: 'student-proposals' }"
-            class="flex items-center gap-1 text-label-sm text-secondary hover:underline"
+        <div
+          v-else-if="verificationRejected"
+          class="flex items-start gap-2 rounded-lg bg-error-container/60 px-3 py-2 text-caption text-on-error-container"
+        >
+          <XCircle
+            class="mt-0.5 h-4 w-4 shrink-0"
+            :stroke-width="2"
+          />
+          <span>
+            Verifikasi sebelumnya ditolak.
+            <span v-if="verification?.admin_note"> Catatan: {{ verification.admin_note }}</span>
+            Anda dapat mengajukan ulang.
+          </span>
+        </div>
+
+        <p
+          v-if="requestSuccess"
+          class="rounded-lg bg-secondary-container/40 px-3 py-2 text-caption text-on-surface"
+        >
+          Permintaan verifikasi terkirim. Admin akan mengecek data Anda.
+        </p>
+        <p
+          v-if="requestError"
+          class="text-caption text-error"
+          role="alert"
+        >
+          {{ requestError }}
+        </p>
+
+        <AppButton
+          v-if="canRequestVerification"
+          variant="tonal"
+          block
+          :loading="requesting"
+          @click="submitVerificationRequest"
+        >
+          <ClipboardCheck
+            class="h-4 w-4"
+            :stroke-width="2"
+          />
+          Minta Verifikasi Kelayakan
+        </AppButton>
+      </div>
+    </section>
+
+    <section>
+      <div class="mb-3 flex items-center justify-between">
+        <h3 class="text-headline-md text-primary">
+          Pengajuan Saya
+        </h3>
+        <RouterLink
+          v-if="proposals.length > recent.length"
+          :to="{ name: 'student-proposals' }"
+          class="flex items-center gap-1 text-label-sm text-secondary hover:underline"
+        >
+          Lihat Semua <ArrowRight
+            class="h-4 w-4"
+            :stroke-width="2"
+          />
+        </RouterLink>
+      </div>
+
+      <div
+        v-if="loading"
+        class="space-y-3"
+      >
+        <div
+          v-for="i in 2"
+          :key="i"
+          class="h-24 animate-pulse rounded-2xl border border-secondary/20 bg-surface"
+        />
+      </div>
+
+      <div
+        v-else-if="recent.length"
+        class="flex flex-col gap-3"
+      >
+        <div
+          v-for="p in recent"
+          :key="p.id || p.client_id"
+          class="overflow-hidden rounded-2xl border border-secondary/25 bg-surface"
+        >
+          <button
+            class="flex w-full flex-col gap-2.5 p-4 text-left transition-colors hover:bg-surface-variant/30 active:scale-[0.99] motion-reduce:transform-none"
+            @click="openProposal(p)"
           >
-            Lihat Semua <ArrowRight class="h-4 w-4" :stroke-width="2" />
+            <div class="flex min-w-0 items-start justify-between gap-3">
+              <h4 class="min-w-0 flex-1 line-clamp-2 text-body-md font-bold text-primary">
+                {{ p.proposed_title || 'Tanpa judul' }}
+              </h4>
+              <StatusChip
+                class="shrink-0"
+                :status="p.status"
+                size="sm"
+              />
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span
+                class="rounded-lg bg-surface-container-high px-2.5 py-1 text-label-sm text-primary"
+              >
+                {{ CONCENTRATION_LABELS[p.concentration] }}
+              </span>
+              <span class="flex items-center gap-1 text-caption text-on-surface-variant">
+                <Calendar
+                  class="h-3.5 w-3.5"
+                  :stroke-width="1.75"
+                />
+                {{ formatDate(p.updated_at) }}
+              </span>
+            </div>
+          </button>
+          <RouterLink
+            v-if="p.status !== 'draft'"
+            :to="{ name: 'lampiran-satu', params: { id: p.id } }"
+            class="flex items-center justify-center gap-1.5 border-t border-secondary/20 bg-surface py-2.5 text-label-sm font-medium text-secondary transition-colors hover:bg-surface-container-low"
+          >
+            <FileDown
+              class="h-4 w-4"
+              :stroke-width="2"
+            /> Cetak Lampiran 1
+          </RouterLink>
+          <RouterLink
+            v-if="p.status === 'approved' || p.status === 'completed'"
+            :to="{ name: 'lampiran-form', params: { id: p.id } }"
+            class="flex items-center justify-center gap-1.5 border-t border-secondary/20 bg-secondary-container/40 py-2.5 text-label-sm font-medium text-on-secondary-container transition-colors hover:bg-secondary-container/70"
+          >
+            <FileDown
+              class="h-4 w-4"
+              :stroke-width="2"
+            /> Cetak Form Judul (Lampiran 2)
           </RouterLink>
         </div>
+      </div>
 
-        <div v-if="loading" class="space-y-3">
-          <div
-            v-for="i in 2"
-            :key="i"
-            class="h-24 animate-pulse rounded-2xl border border-secondary/20 bg-surface"
+      <div
+        v-else
+        class="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-secondary/40 bg-surface/60 py-10 text-center"
+      >
+        <div
+          class="flex h-12 w-12 items-center justify-center rounded-full bg-surface-container-high text-secondary"
+        >
+          <FileText
+            class="h-6 w-6"
+            :stroke-width="1.75"
           />
         </div>
-
-        <div v-else-if="recent.length" class="flex flex-col gap-3">
-          <div
-            v-for="p in recent"
-            :key="p.id || p.client_id"
-            class="overflow-hidden rounded-2xl border border-secondary/25 bg-surface"
-          >
-            <button
-              class="flex w-full flex-col gap-2.5 p-4 text-left transition-colors hover:bg-surface-variant/30 active:scale-[0.99] motion-reduce:transform-none"
-              @click="openProposal(p)"
-            >
-              <div class="flex min-w-0 items-start justify-between gap-3">
-                <h4 class="min-w-0 flex-1 line-clamp-2 text-body-md font-bold text-primary">
-                  {{ p.proposed_title || 'Tanpa judul' }}
-                </h4>
-                <StatusChip class="shrink-0" :status="p.status" size="sm" />
-              </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <span
-                  class="rounded-lg bg-surface-container-high px-2.5 py-1 text-label-sm text-primary"
-                >
-                  {{ CONCENTRATION_LABELS[p.concentration] }}
-                </span>
-                <span class="flex items-center gap-1 text-caption text-on-surface-variant">
-                  <Calendar class="h-3.5 w-3.5" :stroke-width="1.75" />
-                  {{ formatDate(p.updated_at) }}
-                </span>
-              </div>
-            </button>
-            <RouterLink
-              v-if="p.status !== 'draft'"
-              :to="{ name: 'lampiran-satu', params: { id: p.id } }"
-              class="flex items-center justify-center gap-1.5 border-t border-secondary/20 bg-surface py-2.5 text-label-sm font-medium text-secondary transition-colors hover:bg-surface-container-low"
-            >
-              <FileDown class="h-4 w-4" :stroke-width="2" /> Cetak Lampiran 1
-            </RouterLink>
-            <RouterLink
-              v-if="p.status === 'approved' || p.status === 'completed'"
-              :to="{ name: 'lampiran-form', params: { id: p.id } }"
-              class="flex items-center justify-center gap-1.5 border-t border-secondary/20 bg-secondary-container/40 py-2.5 text-label-sm font-medium text-on-secondary-container transition-colors hover:bg-secondary-container/70"
-            >
-              <FileDown class="h-4 w-4" :stroke-width="2" /> Cetak Form Judul (Lampiran 2)
-            </RouterLink>
-          </div>
-        </div>
-
-        <div
-          v-else
-          class="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-secondary/40 bg-surface/60 py-10 text-center"
-        >
-          <div
-            class="flex h-12 w-12 items-center justify-center rounded-full bg-surface-container-high text-secondary"
-          >
-            <FileText class="h-6 w-6" :stroke-width="1.75" />
-          </div>
-          <p class="text-body-sm text-on-surface-variant">
-            Belum ada pengajuan. Mulai dengan mengajukan judul.
-          </p>
-        </div>
-      </section>
-
-      <section
-        class="flex items-start gap-3 rounded-2xl border border-tertiary-container/20 bg-tertiary-fixed-dim/10 p-4"
-      >
-        <Info class="mt-0.5 h-5 w-5 shrink-0 text-on-tertiary-container" :stroke-width="2" />
         <p class="text-body-sm text-on-surface-variant">
-          Pastikan seluruh syarat kelayakan terpenuhi dan hari ini merupakan jadwal pengajuan yang
-          ditetapkan prodi sebelum mengirim judul.
+          Belum ada pengajuan. Mulai dengan mengajukan judul.
         </p>
-      </section>
+      </div>
+    </section>
+
+    <section
+      class="flex items-start gap-3 rounded-2xl border border-tertiary-container/20 bg-tertiary-fixed-dim/10 p-4"
+    >
+      <Info
+        class="mt-0.5 h-5 w-5 shrink-0 text-on-tertiary-container"
+        :stroke-width="2"
+      />
+      <p class="text-body-sm text-on-surface-variant">
+        Pastikan seluruh syarat kelayakan terpenuhi dan hari ini merupakan jadwal pengajuan yang
+        ditetapkan prodi sebelum mengirim judul.
+      </p>
+    </section>
   </div>
 </template>

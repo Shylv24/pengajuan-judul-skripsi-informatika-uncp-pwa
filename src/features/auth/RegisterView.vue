@@ -106,10 +106,17 @@ async function onGoogleRegister() {
         <div
           class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-container text-on-primary shadow-lg"
         >
-          <GraduationCap class="h-7 w-7" :stroke-width="1.75" />
+          <GraduationCap
+            class="h-7 w-7"
+            :stroke-width="1.75"
+          />
         </div>
-        <h1 class="text-headline-lg text-primary">Daftar Akun Mahasiswa</h1>
-        <p class="mt-1 text-body-sm text-on-surface-variant">Portal Pengajuan Skripsi Terpadu</p>
+        <h1 class="text-headline-lg text-primary">
+          Daftar Akun Mahasiswa
+        </h1>
+        <p class="mt-1 text-body-sm text-on-surface-variant">
+          Portal Pengajuan Skripsi Terpadu
+        </p>
       </div>
 
       <div
@@ -119,14 +126,24 @@ async function onGoogleRegister() {
         <div
           class="mx-auto mb-3 flex h-14 w-14 animate-pop items-center justify-center rounded-full bg-success text-white"
         >
-          <CheckCircle2 class="h-8 w-8" :stroke-width="2" />
+          <CheckCircle2
+            class="h-8 w-8"
+            :stroke-width="2"
+          />
         </div>
-        <h2 class="text-headline-md text-primary">Pendaftaran Berhasil</h2>
+        <h2 class="text-headline-md text-primary">
+          Pendaftaran Berhasil
+        </h2>
         <p class="mt-2 text-body-sm text-on-surface-variant">
           Akun Anda telah dibuat. Masuk dengan NIM dan kata sandi. Data kelayakan akan diverifikasi
           secara manual oleh admin prodi sebelum Anda dapat mengajukan judul.
         </p>
-        <AppButton class="mt-5" size="lg" block @click="router.push({ name: 'login' })">
+        <AppButton
+          class="mt-5"
+          size="lg"
+          block
+          @click="router.push({ name: 'login' })"
+        >
           Ke Halaman Masuk
         </AppButton>
       </div>
@@ -136,7 +153,11 @@ async function onGoogleRegister() {
         class="space-y-4 rounded-2xl border border-secondary/40 bg-surface p-6 shadow-xl"
         @submit.prevent="onSubmit"
       >
-        <GoogleAuthButton label="Daftar dengan Google" :loading="googleLoading" @click="onGoogleRegister" />
+        <GoogleAuthButton
+          label="Daftar dengan Google"
+          :loading="googleLoading"
+          @click="onGoogleRegister"
+        />
 
         <div class="flex items-center gap-3">
           <span class="h-px flex-1 bg-outline-variant/50" />
@@ -145,7 +166,10 @@ async function onGoogleRegister() {
         </div>
 
         <div class="space-y-1.5">
-          <label class="text-label-sm text-on-surface" for="name">Nama Lengkap</label>
+          <label
+            class="text-label-sm text-on-surface"
+            for="name"
+          >Nama Lengkap</label>
           <div class="relative">
             <User
               class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
@@ -158,12 +182,15 @@ async function onGoogleRegister() {
               required
               class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-3 text-body-sm text-on-surface transition-all placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary"
               placeholder="Nama sesuai KTM"
-            />
+            >
           </div>
         </div>
 
         <div class="space-y-1.5">
-          <label class="text-label-sm text-on-surface" for="nim">NIM</label>
+          <label
+            class="text-label-sm text-on-surface"
+            for="nim"
+          >NIM</label>
           <div class="relative">
             <Hash
               class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
@@ -177,12 +204,15 @@ async function onGoogleRegister() {
               required
               class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-3 text-body-sm text-on-surface transition-all placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary"
               placeholder="Contoh: 2204411184"
-            />
+            >
           </div>
         </div>
 
         <div class="space-y-1.5">
-          <label class="text-label-sm text-on-surface" for="phone">No. Telepon</label>
+          <label
+            class="text-label-sm text-on-surface"
+            for="phone"
+          >No. Telepon</label>
           <div class="relative">
             <Phone
               class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
@@ -196,12 +226,15 @@ async function onGoogleRegister() {
               autocomplete="tel"
               class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-3 text-body-sm text-on-surface transition-all placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary"
               placeholder="08xxxxxxxxxx"
-            />
+            >
           </div>
         </div>
 
         <div class="space-y-1.5">
-          <label class="text-label-sm text-on-surface" for="password">Kata Sandi</label>
+          <label
+            class="text-label-sm text-on-surface"
+            for="password"
+          >Kata Sandi</label>
           <div class="relative">
             <Lock
               class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
@@ -215,21 +248,32 @@ async function onGoogleRegister() {
               minlength="8"
               class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-11 text-body-sm text-on-surface transition-all placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary"
               placeholder="Min. 8 karakter"
-            />
+            >
             <button
               type="button"
               class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-outline transition-colors hover:text-primary"
               :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
               @click="showPassword = !showPassword"
             >
-              <EyeOff v-if="showPassword" class="h-5 w-5" :stroke-width="1.75" />
-              <Eye v-else class="h-5 w-5" :stroke-width="1.75" />
+              <EyeOff
+                v-if="showPassword"
+                class="h-5 w-5"
+                :stroke-width="1.75"
+              />
+              <Eye
+                v-else
+                class="h-5 w-5"
+                :stroke-width="1.75"
+              />
             </button>
           </div>
         </div>
 
         <div class="space-y-1.5">
-          <label class="text-label-sm text-on-surface" for="confirm">Konfirmasi Kata Sandi</label>
+          <label
+            class="text-label-sm text-on-surface"
+            for="confirm"
+          >Konfirmasi Kata Sandi</label>
           <div class="relative">
             <KeyRound
               class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
@@ -247,9 +291,12 @@ async function onGoogleRegister() {
                   : 'border-secondary focus:border-secondary focus:ring-secondary'
               "
               placeholder="Ulangi kata sandi"
-            />
+            >
           </div>
-          <p v-if="passwordMismatch" class="text-caption text-error">
+          <p
+            v-if="passwordMismatch"
+            class="text-caption text-error"
+          >
             Konfirmasi kata sandi tidak cocok.
           </p>
         </div>
@@ -259,7 +306,7 @@ async function onGoogleRegister() {
             v-model="agree"
             type="checkbox"
             class="mt-0.5 h-4 w-4 rounded border-secondary text-primary focus:ring-primary"
-          />
+          >
           <span>
             Saya menyetujui
             <span class="font-semibold text-primary">Syarat &amp; Ketentuan</span> serta
@@ -275,10 +322,20 @@ async function onGoogleRegister() {
           {{ error }}
         </p>
 
-        <AppButton type="submit" size="lg" block :loading="loading">Daftar</AppButton>
+        <AppButton
+          type="submit"
+          size="lg"
+          block
+          :loading="loading"
+        >
+          Daftar
+        </AppButton>
         <p class="text-center text-body-sm text-on-surface-variant">
           Sudah punya akun?
-          <RouterLink :to="{ name: 'login' }" class="font-semibold text-secondary hover:underline">
+          <RouterLink
+            :to="{ name: 'login' }"
+            class="font-semibold text-secondary hover:underline"
+          >
             Masuk
           </RouterLink>
         </p>

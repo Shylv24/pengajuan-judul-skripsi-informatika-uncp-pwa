@@ -154,7 +154,11 @@ function onFabClick() {
           :disabled="fab.disabled"
           @click="onFabClick"
         />
-        <div v-else class="h-14 w-14" aria-hidden="true" />
+        <div
+          v-else
+          class="h-14 w-14"
+          aria-hidden="true"
+        />
       </div>
 
       <RouterLink

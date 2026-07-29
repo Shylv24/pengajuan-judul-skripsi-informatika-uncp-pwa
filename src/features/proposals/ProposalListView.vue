@@ -118,7 +118,10 @@ onActivated(() => {
       </button>
     </NavSlidingHighlight>
 
-    <div v-if="loading" class="space-y-3">
+    <div
+      v-if="loading"
+      class="space-y-3"
+    >
       <div
         v-for="i in 3"
         :key="i"
@@ -126,7 +129,10 @@ onActivated(() => {
       />
     </div>
 
-    <div v-else-if="filtered.length" class="flex flex-col gap-3">
+    <div
+      v-else-if="filtered.length"
+      class="flex flex-col gap-3"
+    >
       <div
         v-for="p in filtered"
         :key="p.id || p.client_id"
@@ -140,14 +146,21 @@ onActivated(() => {
             <h4 class="min-w-0 flex-1 line-clamp-2 text-body-md font-bold text-primary">
               {{ p.proposed_title || 'Tanpa judul' }}
             </h4>
-            <StatusChip class="shrink-0" :status="p.status" size="sm" />
+            <StatusChip
+              class="shrink-0"
+              :status="p.status"
+              size="sm"
+            />
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <span class="rounded-lg bg-surface-container-high px-2.5 py-1 text-label-sm text-primary">
               {{ CONCENTRATION_LABELS[p.concentration] }}
             </span>
             <span class="flex items-center gap-1 text-caption text-on-surface-variant">
-              <Calendar class="h-3.5 w-3.5" :stroke-width="1.75" />
+              <Calendar
+                class="h-3.5 w-3.5"
+                :stroke-width="1.75"
+              />
               {{ formatDate(p.updated_at) }}
             </span>
           </div>
@@ -157,14 +170,20 @@ onActivated(() => {
           :to="{ name: 'lampiran-satu', params: { id: p.id } }"
           class="flex items-center justify-center gap-1.5 border-t border-secondary/20 bg-surface py-2.5 text-label-sm font-medium text-secondary transition-colors hover:bg-surface-container-low"
         >
-          <FileDown class="h-4 w-4" :stroke-width="2" /> Cetak Lampiran 1
+          <FileDown
+            class="h-4 w-4"
+            :stroke-width="2"
+          /> Cetak Lampiran 1
         </RouterLink>
         <RouterLink
           v-if="p.status === 'approved' || p.status === 'completed'"
           :to="{ name: 'lampiran-form', params: { id: p.id } }"
           class="flex items-center justify-center gap-1.5 border-t border-secondary/20 bg-secondary-container/40 py-2.5 text-label-sm font-medium text-on-secondary-container transition-colors hover:bg-secondary-container/70"
         >
-          <FileDown class="h-4 w-4" :stroke-width="2" /> Cetak Form Judul (Lampiran 2)
+          <FileDown
+            class="h-4 w-4"
+            :stroke-width="2"
+          /> Cetak Form Judul (Lampiran 2)
         </RouterLink>
       </div>
     </div>
@@ -174,9 +193,14 @@ onActivated(() => {
       class="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-secondary/40 bg-surface/60 py-12 text-center"
     >
       <div class="flex h-12 w-12 items-center justify-center rounded-full bg-surface-container-high text-secondary">
-        <FileText class="h-6 w-6" :stroke-width="1.75" />
+        <FileText
+          class="h-6 w-6"
+          :stroke-width="1.75"
+        />
       </div>
-      <p class="text-body-sm text-on-surface-variant">Tidak ada pengajuan pada kategori ini.</p>
+      <p class="text-body-sm text-on-surface-variant">
+        Tidak ada pengajuan pada kategori ini.
+      </p>
     </div>
   </div>
 </template>

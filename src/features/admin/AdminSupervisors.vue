@@ -485,10 +485,18 @@ watch(assignPeriodFilter, () => {
     </header>
 
     <!-- Penugasan -->
-    <section v-if="panel === 'penugasan'" class="space-y-3">
+    <section
+      v-if="panel === 'penugasan'"
+      class="space-y-3"
+    >
       <div class="flex flex-wrap items-center gap-2">
-        <UserCog class="h-5 w-5 text-secondary" :stroke-width="2" />
-        <h3 class="text-body-md font-semibold text-primary">Penugasan pembimbing</h3>
+        <UserCog
+          class="h-5 w-5 text-secondary"
+          :stroke-width="2"
+        />
+        <h3 class="text-body-md font-semibold text-primary">
+          Penugasan pembimbing
+        </h3>
       </div>
 
       <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
@@ -521,16 +529,16 @@ watch(assignPeriodFilter, () => {
             class="w-full sm:w-52"
           />
           <div class="relative w-full sm:min-w-[14rem] lg:max-w-sm">
-          <Search
-            class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline"
-            :stroke-width="1.75"
-          />
-          <input
-            v-model="assignQuery"
-            type="search"
-            placeholder="Cari nama, NIM, judul, atau dosen…"
-            :class="searchClass"
-          />
+            <Search
+              class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline"
+              :stroke-width="1.75"
+            />
+            <input
+              v-model="assignQuery"
+              type="search"
+              placeholder="Cari nama, NIM, judul, atau dosen…"
+              :class="searchClass"
+            >
           </div>
         </div>
       </div>
@@ -550,7 +558,10 @@ watch(assignPeriodFilter, () => {
         {{ assignOk }}
       </p>
 
-      <div v-if="loading" class="space-y-2">
+      <div
+        v-if="loading"
+        class="space-y-2"
+      >
         <div
           v-for="i in 3"
           :key="i"
@@ -622,17 +633,29 @@ watch(assignPeriodFilter, () => {
                     />
                   </button>
                 </th>
-                <th class="px-3 py-3 font-medium">Pembimbing I</th>
-                <th class="px-3 py-3 font-medium">Pembimbing II</th>
-                <th class="px-3 py-3 font-medium text-right">Aksi</th>
+                <th class="px-3 py-3 font-medium">
+                  Pembimbing I
+                </th>
+                <th class="px-3 py-3 font-medium">
+                  Pembimbing II
+                </th>
+                <th class="px-3 py-3 font-medium text-right">
+                  Aksi
+                </th>
               </tr>
             </thead>
             <tbody class="divide-y divide-outline-variant/40">
-              <tr v-for="p in filteredAssignments" :key="p.id" class="align-top">
+              <tr
+                v-for="p in filteredAssignments"
+                :key="p.id"
+                class="align-top"
+              >
                 <td class="px-3 py-3 font-semibold text-primary">
                   {{ p.student?.full_name || '—' }}
                 </td>
-                <td class="px-3 py-3 text-on-surface-variant">{{ p.student?.nim || '—' }}</td>
+                <td class="px-3 py-3 text-on-surface-variant">
+                  {{ p.student?.nim || '—' }}
+                </td>
                 <td class="max-w-[14rem] px-3 py-3 text-on-surface-variant">
                   <span class="line-clamp-2">{{ p.proposed_title }}</span>
                 </td>
@@ -648,7 +671,10 @@ watch(assignPeriodFilter, () => {
                     {{ isPending(p) ? 'Belum lengkap' : 'Lengkap' }}
                   </span>
                 </td>
-                <td class="px-3 py-3" v-if="draft[p.id]">
+                <td
+                  v-if="draft[p.id]"
+                  class="px-3 py-3"
+                >
                   <AppSelect
                     v-model="draft[p.id].s1"
                     :options="supervisorSelectOptions(p)"
@@ -656,7 +682,10 @@ watch(assignPeriodFilter, () => {
                     @open="ensureDraft(p)"
                   />
                 </td>
-                <td class="px-3 py-3" v-if="draft[p.id]">
+                <td
+                  v-if="draft[p.id]"
+                  class="px-3 py-3"
+                >
                   <AppSelect
                     v-model="draft[p.id].s2"
                     :options="supervisorSelectOptionsS2(p)"
@@ -680,7 +709,10 @@ watch(assignPeriodFilter, () => {
         </div>
       </div>
 
-      <ul v-if="!loading && filteredAssignments.length" class="space-y-3 lg:hidden">
+      <ul
+        v-if="!loading && filteredAssignments.length"
+        class="space-y-3 lg:hidden"
+      >
         <li
           v-for="p in filteredAssignments"
           :key="p.id"
@@ -688,7 +720,9 @@ watch(assignPeriodFilter, () => {
         >
           <template v-if="draft[p.id]">
             <div>
-              <p class="font-semibold text-primary">{{ p.student?.full_name || 'Mahasiswa' }}</p>
+              <p class="font-semibold text-primary">
+                {{ p.student?.full_name || 'Mahasiswa' }}
+              </p>
               <p class="text-caption text-on-surface-variant">
                 {{ p.student?.nim || 'Tanpa NIM' }}
               </p>
@@ -732,24 +766,49 @@ watch(assignPeriodFilter, () => {
     </section>
 
     <!-- Kelola Dosen -->
-    <section v-else class="space-y-3">
+    <section
+      v-else
+      class="space-y-3"
+    >
       <div class="flex flex-wrap items-center gap-2">
-        <Users class="h-5 w-5 text-secondary" :stroke-width="2" />
-        <h3 class="text-body-md font-semibold text-primary">Kelola dosen</h3>
+        <Users
+          class="h-5 w-5 text-secondary"
+          :stroke-width="2"
+        />
+        <h3 class="text-body-md font-semibold text-primary">
+          Kelola dosen
+        </h3>
       </div>
 
       <div class="space-y-2.5 rounded-2xl border border-secondary/20 bg-surface p-4">
-        <p class="text-label-sm font-semibold text-primary">Tambah dosen</p>
+        <p class="text-label-sm font-semibold text-primary">
+          Tambah dosen
+        </p>
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <input v-model="name" type="text" placeholder="Nama lengkap *" :class="inputClass" />
-          <input v-model="nidn" type="text" placeholder="NIDN" :class="inputClass" />
-          <input v-model="nuptk" type="text" placeholder="NUPTK" :class="inputClass" />
+          <input
+            v-model="name"
+            type="text"
+            placeholder="Nama lengkap *"
+            :class="inputClass"
+          >
+          <input
+            v-model="nidn"
+            type="text"
+            placeholder="NIDN"
+            :class="inputClass"
+          >
+          <input
+            v-model="nuptk"
+            type="text"
+            placeholder="NUPTK"
+            :class="inputClass"
+          >
           <input
             v-model="bidang"
             type="text"
             placeholder="Bidang * (mis. Machine Learning)"
             :class="inputClass"
-          />
+          >
         </div>
         <p class="text-caption text-on-surface-variant">
           Isi minimal NIDN atau NUPTK. Bidang wajib diisi.
@@ -762,8 +821,16 @@ watch(assignPeriodFilter, () => {
           {{ formError }}
         </p>
         <div class="flex justify-end">
-          <AppButton variant="ghost" :loading="busy" :disabled="!canAddDosen" @click="add">
-            <Plus class="h-4 w-4" :stroke-width="2" /> Tambah
+          <AppButton
+            variant="ghost"
+            :loading="busy"
+            :disabled="!canAddDosen"
+            @click="add"
+          >
+            <Plus
+              class="h-4 w-4"
+              :stroke-width="2"
+            /> Tambah
           </AppButton>
         </div>
       </div>
@@ -786,7 +853,7 @@ watch(assignPeriodFilter, () => {
           type="search"
           placeholder="Cari nama, NIDN, NUPTK, atau bidang…"
           :class="searchClass"
-        />
+        >
       </div>
 
       <div
@@ -895,30 +962,67 @@ watch(assignPeriodFilter, () => {
                     />
                   </button>
                 </th>
-                <th class="px-4 py-3 text-right font-medium">Aksi</th>
+                <th class="px-4 py-3 text-right font-medium">
+                  Aksi
+                </th>
               </tr>
             </thead>
             <tbody class="divide-y divide-outline-variant/40">
-              <template v-for="s in filteredDosen" :key="s.id">
+              <template
+                v-for="s in filteredDosen"
+                :key="s.id"
+              >
                 <tr v-if="editingId === s.id">
                   <td class="px-4 py-3">
-                    <input v-model="editForm.name" type="text" placeholder="Nama" :class="inputClass" />
+                    <input
+                      v-model="editForm.name"
+                      type="text"
+                      placeholder="Nama"
+                      :class="inputClass"
+                    >
                   </td>
                   <td class="px-4 py-3">
-                    <input v-model="editForm.nidn" type="text" placeholder="NIDN" :class="inputClass" />
+                    <input
+                      v-model="editForm.nidn"
+                      type="text"
+                      placeholder="NIDN"
+                      :class="inputClass"
+                    >
                   </td>
                   <td class="px-4 py-3">
-                    <input v-model="editForm.nuptk" type="text" placeholder="NUPTK" :class="inputClass" />
+                    <input
+                      v-model="editForm.nuptk"
+                      type="text"
+                      placeholder="NUPTK"
+                      :class="inputClass"
+                    >
                   </td>
                   <td class="px-4 py-3">
-                    <input v-model="editForm.bidang" type="text" placeholder="Bidang" :class="inputClass" />
+                    <input
+                      v-model="editForm.bidang"
+                      type="text"
+                      placeholder="Bidang"
+                      :class="inputClass"
+                    >
                   </td>
-                  <td class="px-4 py-3 text-on-surface-variant">{{ s.as_pembimbing_1 }}</td>
-                  <td class="px-4 py-3 text-on-surface-variant">{{ s.as_pembimbing_2 }}</td>
-                  <td class="px-4 py-3 text-on-surface-variant">{{ s.total }} mhs</td>
+                  <td class="px-4 py-3 text-on-surface-variant">
+                    {{ s.as_pembimbing_1 }}
+                  </td>
+                  <td class="px-4 py-3 text-on-surface-variant">
+                    {{ s.as_pembimbing_2 }}
+                  </td>
+                  <td class="px-4 py-3 text-on-surface-variant">
+                    {{ s.total }} mhs
+                  </td>
                   <td class="px-4 py-3">
                     <div class="flex justify-end gap-2">
-                      <AppButton size="sm" variant="ghost" @click="cancelEdit">Batal</AppButton>
+                      <AppButton
+                        size="sm"
+                        variant="ghost"
+                        @click="cancelEdit"
+                      >
+                        Batal
+                      </AppButton>
                       <AppButton
                         size="sm"
                         variant="tonal"
@@ -932,12 +1036,24 @@ watch(assignPeriodFilter, () => {
                   </td>
                 </tr>
                 <tr v-else>
-                  <td class="px-4 py-3 font-semibold text-primary">{{ s.full_name }}</td>
-                  <td class="px-4 py-3 text-on-surface-variant">{{ s.nidn || '—' }}</td>
-                  <td class="px-4 py-3 text-on-surface-variant">{{ s.nuptk || '—' }}</td>
-                  <td class="px-4 py-3 text-on-surface-variant">{{ s.bidang }}</td>
-                  <td class="px-4 py-3 text-on-surface-variant">{{ s.as_pembimbing_1 }}</td>
-                  <td class="px-4 py-3 text-on-surface-variant">{{ s.as_pembimbing_2 }}</td>
+                  <td class="px-4 py-3 font-semibold text-primary">
+                    {{ s.full_name }}
+                  </td>
+                  <td class="px-4 py-3 text-on-surface-variant">
+                    {{ s.nidn || '—' }}
+                  </td>
+                  <td class="px-4 py-3 text-on-surface-variant">
+                    {{ s.nuptk || '—' }}
+                  </td>
+                  <td class="px-4 py-3 text-on-surface-variant">
+                    {{ s.bidang }}
+                  </td>
+                  <td class="px-4 py-3 text-on-surface-variant">
+                    {{ s.as_pembimbing_1 }}
+                  </td>
+                  <td class="px-4 py-3 text-on-surface-variant">
+                    {{ s.as_pembimbing_2 }}
+                  </td>
                   <td class="px-4 py-3">
                     <span
                       class="rounded-full bg-surface-container-low px-2.5 py-0.5 text-label-sm font-semibold text-primary"
@@ -947,8 +1063,15 @@ watch(assignPeriodFilter, () => {
                   </td>
                   <td class="px-4 py-3">
                     <div class="flex justify-end gap-2">
-                      <AppButton size="sm" variant="ghost" @click="startEdit(s)">
-                        <Pencil class="h-4 w-4" :stroke-width="2" />
+                      <AppButton
+                        size="sm"
+                        variant="ghost"
+                        @click="startEdit(s)"
+                      >
+                        <Pencil
+                          class="h-4 w-4"
+                          :stroke-width="2"
+                        />
                         Edit
                       </AppButton>
                       <AppButton
@@ -972,19 +1095,49 @@ watch(assignPeriodFilter, () => {
         </div>
       </div>
 
-      <ul v-if="!loading && filteredDosen.length" class="space-y-2 lg:hidden">
+      <ul
+        v-if="!loading && filteredDosen.length"
+        class="space-y-2 lg:hidden"
+      >
         <li
           v-for="s in filteredDosen"
           :key="s.id"
           class="space-y-3 rounded-xl border border-secondary/20 bg-surface px-4 py-3"
         >
           <template v-if="editingId === s.id">
-            <input v-model="editForm.name" type="text" placeholder="Nama" :class="inputClass" />
-            <input v-model="editForm.nidn" type="text" placeholder="NIDN" :class="inputClass" />
-            <input v-model="editForm.nuptk" type="text" placeholder="NUPTK" :class="inputClass" />
-            <input v-model="editForm.bidang" type="text" placeholder="Bidang" :class="inputClass" />
+            <input
+              v-model="editForm.name"
+              type="text"
+              placeholder="Nama"
+              :class="inputClass"
+            >
+            <input
+              v-model="editForm.nidn"
+              type="text"
+              placeholder="NIDN"
+              :class="inputClass"
+            >
+            <input
+              v-model="editForm.nuptk"
+              type="text"
+              placeholder="NUPTK"
+              :class="inputClass"
+            >
+            <input
+              v-model="editForm.bidang"
+              type="text"
+              placeholder="Bidang"
+              :class="inputClass"
+            >
             <div class="flex gap-2">
-              <AppButton size="sm" variant="ghost" block @click="cancelEdit">Batal</AppButton>
+              <AppButton
+                size="sm"
+                variant="ghost"
+                block
+                @click="cancelEdit"
+              >
+                Batal
+              </AppButton>
               <AppButton
                 size="sm"
                 variant="tonal"
@@ -1000,7 +1153,9 @@ watch(assignPeriodFilter, () => {
           <template v-else>
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
-                <p class="truncate font-medium text-on-surface">{{ s.full_name }}</p>
+                <p class="truncate font-medium text-on-surface">
+                  {{ s.full_name }}
+                </p>
                 <p class="text-caption text-on-surface-variant">
                   {{ s.bidang }}
                   <span v-if="s.nidn"> · NIDN {{ s.nidn }}</span>
@@ -1011,8 +1166,18 @@ watch(assignPeriodFilter, () => {
                 </p>
               </div>
               <div class="flex shrink-0 flex-col gap-1">
-                <AppButton size="sm" variant="ghost" @click="startEdit(s)">Edit</AppButton>
-                <AppButton size="sm" :variant="s.is_active ? 'danger' : 'tonal'" @click="toggle(s)">
+                <AppButton
+                  size="sm"
+                  variant="ghost"
+                  @click="startEdit(s)"
+                >
+                  Edit
+                </AppButton>
+                <AppButton
+                  size="sm"
+                  :variant="s.is_active ? 'danger' : 'tonal'"
+                  @click="toggle(s)"
+                >
                   {{ s.is_active ? 'Nonaktif' : 'Aktif' }}
                 </AppButton>
               </div>

@@ -24,7 +24,11 @@ const emit = defineEmits<{ prev: []; next: [] }>()
       :disabled="!prevLabel"
       @click="emit('prev')"
     >
-      <ChevronLeft class="h-4 w-4 shrink-0" :stroke-width="2" aria-hidden="true" />
+      <ChevronLeft
+        class="h-4 w-4 shrink-0"
+        :stroke-width="2"
+        aria-hidden="true"
+      />
       <span class="min-w-0 truncate">
         <span class="block text-caption text-on-surface-variant">Sebelumnya</span>
         <span class="font-medium text-on-surface">{{ prevLabel ?? '—' }}</span>
@@ -49,7 +53,11 @@ const emit = defineEmits<{ prev: []; next: [] }>()
         <span class="block text-caption text-on-surface-variant">Selanjutnya</span>
         <span class="font-medium text-on-surface">{{ nextLabel ?? '—' }}</span>
       </span>
-      <ChevronRight class="h-4 w-4 shrink-0" :stroke-width="2" aria-hidden="true" />
+      <ChevronRight
+        class="h-4 w-4 shrink-0"
+        :stroke-width="2"
+        aria-hidden="true"
+      />
     </button>
   </nav>
 </template>

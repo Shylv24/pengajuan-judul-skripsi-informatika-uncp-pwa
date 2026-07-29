@@ -8,7 +8,10 @@ withDefaults(defineProps<{ items: EligibilityCheckItem[]; variant?: 'grid' | 'li
 </script>
 
 <template>
-  <div v-if="variant === 'grid'" class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+  <div
+    v-if="variant === 'grid'"
+    class="grid grid-cols-2 gap-2 sm:grid-cols-4"
+  >
     <div
       v-for="item in items"
       :key="item.label"
@@ -25,13 +28,20 @@ withDefaults(defineProps<{ items: EligibilityCheckItem[]; variant?: 'grid' | 'li
         class="h-5 w-5 text-success"
         :stroke-width="2"
       />
-      <XCircle v-else class="h-5 w-5 text-error" :stroke-width="2" />
+      <XCircle
+        v-else
+        class="h-5 w-5 text-error"
+        :stroke-width="2"
+      />
       <span class="text-label-sm text-on-surface-variant">{{ item.short }}</span>
       <span class="text-body-sm font-bold text-primary">{{ item.value }}</span>
     </div>
   </div>
 
-  <ul v-else class="space-y-2">
+  <ul
+    v-else
+    class="space-y-2"
+  >
     <li
       v-for="item in items"
       :key="item.label"
@@ -42,12 +52,23 @@ withDefaults(defineProps<{ items: EligibilityCheckItem[]; variant?: 'grid' | 'li
           class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
           :class="item.ok ? 'bg-success text-white' : 'bg-error text-on-error'"
         >
-          <CheckCircle2 v-if="item.ok" class="h-4 w-4" :stroke-width="2.25" />
-          <XCircle v-else class="h-4 w-4" :stroke-width="2.25" />
+          <CheckCircle2
+            v-if="item.ok"
+            class="h-4 w-4"
+            :stroke-width="2.25"
+          />
+          <XCircle
+            v-else
+            class="h-4 w-4"
+            :stroke-width="2.25"
+          />
         </span>
         <span class="text-on-surface">{{ item.label }}</span>
       </span>
-      <span v-if="item.detail" class="text-label-sm font-semibold text-on-surface-variant">
+      <span
+        v-if="item.detail"
+        class="text-label-sm font-semibold text-on-surface-variant"
+      >
         {{ item.detail }}
       </span>
     </li>

@@ -301,14 +301,18 @@ onUnmounted(() => {
   <div class="space-y-4">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div class="min-w-0 flex-1">
-        <h2 class="text-headline-md text-primary">Data mahasiswa</h2>
+        <h2 class="text-headline-md text-primary">
+          Data mahasiswa
+        </h2>
         <p class="text-body-sm text-on-surface-variant">
           Menampilkan {{ displayed.length }} mahasiswa
           <span v-if="query.trim()">untuk pencarian</span>
           <span v-else-if="totalHint">(maks. 100 per halaman)</span>
           — klik baris untuk mengedit. Kolom dapat diurutkan.
         </p>
-        <p class="mt-1 text-caption text-outline">{{ filterCaption }}</p>
+        <p class="mt-1 text-caption text-outline">
+          {{ filterCaption }}
+        </p>
       </div>
       <div class="relative w-full shrink-0 sm:max-w-md">
         <Search
@@ -320,12 +324,14 @@ onUnmounted(() => {
           type="search"
           placeholder="Cari nama, NIM, telepon, email, atau angkatan…"
           class="h-10 w-full rounded-xl border border-outline-variant bg-surface pl-10 pr-3 text-body-sm focus:border-secondary focus:ring-2 focus:ring-secondary"
-        />
+        >
       </div>
     </div>
 
     <section class="space-y-3 rounded-2xl border border-secondary/20 bg-surface p-3 sm:p-4">
-      <p class="text-label-sm font-semibold text-primary">Gelombang pengajuan</p>
+      <p class="text-label-sm font-semibold text-primary">
+        Gelombang pengajuan
+      </p>
 
       <div
         class="inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-outline-variant bg-surface-container-low p-1"
@@ -360,7 +366,10 @@ onUnmounted(() => {
         </button>
       </div>
 
-      <div v-if="periodGroups.length" class="space-y-2.5">
+      <div
+        v-if="periodGroups.length"
+        class="space-y-2.5"
+      >
         <div
           v-for="group in periodGroups"
           :key="group.year"
@@ -383,18 +392,28 @@ onUnmounted(() => {
               @click="setPeriodFilter(p.id)"
             >
               {{ TERM_LABELS[p.term] }}
-              <span v-if="p.is_current" class="ml-1 text-caption text-secondary">· aktif</span>
+              <span
+                v-if="p.is_current"
+                class="ml-1 text-caption text-secondary"
+              >· aktif</span>
             </button>
           </div>
         </div>
       </div>
     </section>
 
-    <p v-if="loadError" class="rounded-xl bg-error-container px-4 py-3 text-body-sm text-on-error-container" role="alert">
+    <p
+      v-if="loadError"
+      class="rounded-xl bg-error-container px-4 py-3 text-body-sm text-on-error-container"
+      role="alert"
+    >
       {{ loadError }}
     </p>
 
-    <div v-if="loading" class="space-y-2">
+    <div
+      v-if="loading"
+      class="space-y-2"
+    >
       <div
         v-for="i in 5"
         :key="i"
@@ -439,7 +458,9 @@ onUnmounted(() => {
                   />
                 </button>
               </th>
-              <th class="px-3 py-3 font-medium text-right">Aksi</th>
+              <th class="px-3 py-3 font-medium text-right">
+                Aksi
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-outline-variant/40">
@@ -450,14 +471,31 @@ onUnmounted(() => {
               @click="openEdit(s)"
             >
               <td class="px-3 py-3">
-                <p class="font-semibold text-primary">{{ s.full_name || '—' }}</p>
-                <p v-if="s.phone" class="text-caption text-on-surface-variant">{{ s.phone }}</p>
+                <p class="font-semibold text-primary">
+                  {{ s.full_name || '—' }}
+                </p>
+                <p
+                  v-if="s.phone"
+                  class="text-caption text-on-surface-variant"
+                >
+                  {{ s.phone }}
+                </p>
               </td>
-              <td class="px-3 py-3 text-on-surface-variant">{{ s.nim || '—' }}</td>
-              <td class="px-3 py-3 text-on-surface-variant">{{ s.cohort_year ?? '—' }}</td>
-              <td class="px-3 py-3 text-on-surface-variant">{{ periodLabelForStudent(s.id) }}</td>
-              <td class="px-3 py-3 text-on-surface-variant">{{ s.total_sks }}</td>
-              <td class="px-3 py-3 text-on-surface-variant">{{ s.current_semester }}</td>
+              <td class="px-3 py-3 text-on-surface-variant">
+                {{ s.nim || '—' }}
+              </td>
+              <td class="px-3 py-3 text-on-surface-variant">
+                {{ s.cohort_year ?? '—' }}
+              </td>
+              <td class="px-3 py-3 text-on-surface-variant">
+                {{ periodLabelForStudent(s.id) }}
+              </td>
+              <td class="px-3 py-3 text-on-surface-variant">
+                {{ s.total_sks }}
+              </td>
+              <td class="px-3 py-3 text-on-surface-variant">
+                {{ s.current_semester }}
+              </td>
               <td class="px-3 py-3 text-on-surface-variant">
                 {{ s.concentration ? CONCENTRATION_LABELS[s.concentration] : '—' }}
               </td>
@@ -484,7 +522,10 @@ onUnmounted(() => {
                   class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-label-sm font-semibold text-secondary hover:bg-secondary-container/40"
                   @click.stop="openEdit(s)"
                 >
-                  <Pencil class="h-3.5 w-3.5" :stroke-width="2" />
+                  <Pencil
+                    class="h-3.5 w-3.5"
+                    :stroke-width="2"
+                  />
                   Edit
                 </button>
               </td>
@@ -495,15 +536,23 @@ onUnmounted(() => {
     </div>
 
     <!-- Mobile compact list -->
-    <ul v-if="!loading && displayed.length" class="space-y-2 lg:hidden">
-      <li v-for="s in displayed" :key="s.id">
+    <ul
+      v-if="!loading && displayed.length"
+      class="space-y-2 lg:hidden"
+    >
+      <li
+        v-for="s in displayed"
+        :key="s.id"
+      >
         <button
           type="button"
           class="flex w-full items-center gap-3 rounded-xl border border-secondary/25 bg-surface px-3 py-3 text-left active:scale-[0.99] motion-reduce:transform-none"
           @click="openEdit(s)"
         >
           <div class="min-w-0 flex-1">
-            <p class="truncate font-semibold text-primary">{{ s.full_name }}</p>
+            <p class="truncate font-semibold text-primary">
+              {{ s.full_name }}
+            </p>
             <p class="truncate text-caption text-on-surface-variant">
               {{ s.nim || 'Tanpa NIM' }}
               <span v-if="s.cohort_year"> · Angkatan {{ s.cohort_year }}</span>
@@ -519,12 +568,18 @@ onUnmounted(() => {
               {{ supervisorLabel(s.id) }}
             </p>
           </div>
-          <ChevronRight class="h-5 w-5 shrink-0 text-outline" :stroke-width="1.75" />
+          <ChevronRight
+            class="h-5 w-5 shrink-0 text-outline"
+            :stroke-width="1.75"
+          />
         </button>
       </li>
     </ul>
 
-    <p v-else-if="!loading" class="py-10 text-center text-body-sm text-on-surface-variant">
+    <p
+      v-else-if="!loading"
+      class="py-10 text-center text-body-sm text-on-surface-variant"
+    >
       <template v-if="periodFilter === 'current' && !currentPeriod">
         Semester berjalan belum diatur. Buka tab <strong>Jadwal</strong> untuk mengaktifkan periode.
       </template>

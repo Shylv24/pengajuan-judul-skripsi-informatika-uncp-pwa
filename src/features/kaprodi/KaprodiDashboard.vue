@@ -93,202 +93,250 @@ watch(showAllPeriods, () => {
 
 <template>
   <div class="space-y-6">
-      <SectionWayfinder
-        section="Kaprodi"
-        :title="tabTitle"
-        :index="tabIndex"
-        :total="2"
-        :prev-label="tab === 'all' ? 'Antrian' : null"
-        :next-label="tab === 'queue' ? 'Semua' : null"
-        @prev="tab = 'queue'"
-        @next="tab = 'all'"
-      />
+    <SectionWayfinder
+      section="Kaprodi"
+      :title="tabTitle"
+      :index="tabIndex"
+      :total="2"
+      :prev-label="tab === 'all' ? 'Antrian' : null"
+      :next-label="tab === 'queue' ? 'Semua' : null"
+      @prev="tab = 'queue'"
+      @next="tab = 'all'"
+    />
 
-      <label class="inline-flex items-center gap-2 text-body-sm text-on-surface-variant">
-        <input v-model="showAllPeriods" type="checkbox" class="rounded border-outline-variant" />
-        Lihat semua periode (arsip)
-      </label>
-
-      <section class="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <div
-          class="flex h-28 flex-col justify-between rounded-2xl border border-secondary/20 bg-primary p-4 text-on-primary lg:h-auto lg:min-h-[7.5rem]"
-        >
-          <span class="text-label-sm opacity-90">Antrian review</span>
-          <div class="flex items-end justify-between">
-            <span class="text-4xl font-bold leading-none">{{ queue.length }}</span>
-            <Hourglass class="h-6 w-6 opacity-50" :stroke-width="1.75" />
-          </div>
-        </div>
-        <div
-          class="flex h-28 flex-col justify-between rounded-2xl border border-secondary/25 bg-surface p-4 lg:h-auto lg:min-h-[7.5rem]"
-        >
-          <span class="text-label-sm text-on-surface-variant">Tinjauan selesai</span>
-          <div class="flex items-end justify-between">
-            <span class="text-4xl font-bold leading-none text-secondary">{{ doneCount }}</span>
-            <CheckCheck class="h-6 w-6 text-secondary opacity-50" :stroke-width="1.75" />
-          </div>
-        </div>
-        <div
-          class="col-span-2 flex flex-col justify-center rounded-2xl border border-secondary/25 bg-secondary-container p-4 lg:col-span-1 lg:min-h-[7.5rem]"
-        >
-          <span class="text-label-sm text-on-secondary-container">Tingkat persetujuan</span>
-          <p class="mt-2 text-3xl font-bold text-on-secondary-container">{{ approvalRate }}%</p>
-        </div>
-      </section>
-
-      <NavSlidingHighlight
-        :active-key="tab"
-        variant="primary"
-        rounded="lg"
-        class="rounded-xl border border-outline-variant bg-surface-container-low p-1"
+    <label class="inline-flex items-center gap-2 text-body-sm text-on-surface-variant">
+      <input
+        v-model="showAllPeriods"
+        type="checkbox"
+        class="rounded border-outline-variant"
       >
-        <div class="relative z-10 flex gap-1">
-          <button
-            type="button"
-            data-nav-key="queue"
-            class="flex-1 rounded-lg py-2 text-label-sm transition-colors duration-150"
-            :class="
-              tab === 'queue'
-                ? 'font-semibold text-on-primary'
-                : 'text-on-surface-variant hover:text-on-surface'
-            "
-            @click="tab = 'queue'"
-          >
-            Antrian ({{ queue.length }})
-          </button>
-          <button
-            type="button"
-            data-nav-key="all"
-            class="flex-1 rounded-lg py-2 text-label-sm transition-colors duration-150"
-            :class="
-              tab === 'all'
-                ? 'font-semibold text-on-primary'
-                : 'text-on-surface-variant hover:text-on-surface'
-            "
-            @click="tab = 'all'"
-          >
-            Semua
-          </button>
-        </div>
-      </NavSlidingHighlight>
+      Lihat semua periode (arsip)
+    </label>
 
-      <div v-if="loading" class="space-y-3">
-        <div
-          v-for="i in 3"
-          :key="i"
-          class="h-16 animate-pulse rounded-xl border border-secondary/20 bg-surface"
-        />
-      </div>
-
-      <!-- Desktop table -->
+    <section class="grid grid-cols-2 gap-3 lg:grid-cols-3">
       <div
-        v-else-if="items.length"
-        class="hidden overflow-hidden rounded-xl border border-secondary/25 bg-surface lg:block"
+        class="flex h-28 flex-col justify-between rounded-2xl border border-secondary/20 bg-primary p-4 text-on-primary lg:h-auto lg:min-h-[7.5rem]"
       >
-        <table class="w-full text-left text-body-sm">
-          <thead class="bg-surface-container-low text-label-sm text-on-surface-variant">
-            <tr>
-              <th class="px-4 py-3 font-medium">Mahasiswa</th>
-              <th class="px-4 py-3 font-medium">Judul proposal</th>
-              <th class="px-4 py-3 font-medium">Konsentrasi</th>
-              <th class="px-4 py-3 font-medium">Diperbarui</th>
-              <th class="px-4 py-3 font-medium">Status</th>
-              <th class="px-4 py-3 font-medium text-right">Aksi</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-outline-variant/40">
-            <tr
-              v-for="p in items"
-              :key="p.id"
-              class="hover:bg-surface-container-lowest/80"
-            >
-              <td class="px-4 py-3 font-semibold text-primary">{{ studentName(p) }}</td>
-              <td class="max-w-xs truncate px-4 py-3 text-on-surface">
-                {{ p.proposed_title || 'Tanpa judul' }}
-              </td>
-              <td class="px-4 py-3 text-on-surface-variant">
-                {{ CONCENTRATION_LABELS[p.concentration] }}
-              </td>
-              <td class="px-4 py-3 text-on-surface-variant">{{ formatDate(p.updated_at) }}</td>
-              <td class="px-4 py-3">
-                <StatusChip :status="p.status" size="sm" />
-              </td>
-              <td class="px-4 py-3 text-right">
-                <button
-                  type="button"
-                  class="rounded-lg bg-primary px-3 py-1.5 text-label-sm font-semibold text-on-primary hover:opacity-90"
-                  @click="open(p)"
-                >
-                  Tinjau
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Mobile cards -->
-      <div v-if="!loading && items.length" class="stagger space-y-3 lg:hidden">
-        <div
-          v-for="p in items"
-          :key="p.id"
-          class="rounded-2xl border border-secondary/25 bg-surface p-4 transition-colors hover:border-secondary/50 active:scale-[0.99] motion-reduce:transform-none"
-        >
-          <div class="mb-2 flex items-start justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span
-                class="flex h-8 w-8 items-center justify-center rounded-full bg-secondary-container text-xs font-bold text-on-secondary-container"
-              >
-                {{ initials(p) }}
-              </span>
-              <span class="text-label-sm font-semibold text-on-surface">
-                {{ studentName(p) }}
-              </span>
-            </div>
-            <StatusChip :status="p.status" size="sm" />
-          </div>
-          <h3 class="mb-3 line-clamp-2 text-headline-md text-primary">
-            {{ p.proposed_title || 'Tanpa judul' }}
-          </h3>
-          <div class="flex flex-wrap items-center gap-2">
-            <span
-              class="rounded-lg border border-outline-variant px-2 py-1 text-caption text-on-surface-variant"
-            >
-              {{ CONCENTRATION_LABELS[p.concentration] }}
-            </span>
-            <span class="flex items-center gap-1 text-caption text-on-surface-variant">
-              <Calendar class="h-3.5 w-3.5" :stroke-width="1.75" />
-              {{ formatDate(p.updated_at) }}
-            </span>
-            <div class="flex-grow" />
-            <button
-              type="button"
-              class="rounded-lg bg-primary px-4 py-2 text-label-sm font-semibold text-on-primary"
-              @click="open(p)"
-            >
-              Tinjau
-            </button>
-          </div>
+        <span class="text-label-sm opacity-90">Antrian review</span>
+        <div class="flex items-end justify-between">
+          <span class="text-4xl font-bold leading-none">{{ queue.length }}</span>
+          <Hourglass
+            class="h-6 w-6 opacity-50"
+            :stroke-width="1.75"
+          />
         </div>
       </div>
-
       <div
-        v-else-if="!loading"
-        class="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-secondary/40 bg-surface/60 py-14 text-center"
+        class="flex h-28 flex-col justify-between rounded-2xl border border-secondary/25 bg-surface p-4 lg:h-auto lg:min-h-[7.5rem]"
       >
-        <div
-          class="flex h-14 w-14 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container"
-        >
-          <Inbox class="h-7 w-7" :stroke-width="1.5" />
+        <span class="text-label-sm text-on-surface-variant">Tinjauan selesai</span>
+        <div class="flex items-end justify-between">
+          <span class="text-4xl font-bold leading-none text-secondary">{{ doneCount }}</span>
+          <CheckCheck
+            class="h-6 w-6 text-secondary opacity-50"
+            :stroke-width="1.75"
+          />
         </div>
-        <h4 class="text-headline-md text-primary">Semua beres</h4>
-        <p class="max-w-xs text-body-sm text-on-surface-variant">
-          {{
-            tab === 'queue'
-              ? 'Tidak ada antrian pengajuan yang perlu ditinjau saat ini.'
-              : 'Belum ada pengajuan yang tercatat.'
-          }}
+      </div>
+      <div
+        class="col-span-2 flex flex-col justify-center rounded-2xl border border-secondary/25 bg-secondary-container p-4 lg:col-span-1 lg:min-h-[7.5rem]"
+      >
+        <span class="text-label-sm text-on-secondary-container">Tingkat persetujuan</span>
+        <p class="mt-2 text-3xl font-bold text-on-secondary-container">
+          {{ approvalRate }}%
         </p>
       </div>
+    </section>
+
+    <NavSlidingHighlight
+      :active-key="tab"
+      variant="primary"
+      rounded="lg"
+      class="rounded-xl border border-outline-variant bg-surface-container-low p-1"
+    >
+      <div class="relative z-10 flex gap-1">
+        <button
+          type="button"
+          data-nav-key="queue"
+          class="flex-1 rounded-lg py-2 text-label-sm transition-colors duration-150"
+          :class="
+            tab === 'queue'
+              ? 'font-semibold text-on-primary'
+              : 'text-on-surface-variant hover:text-on-surface'
+          "
+          @click="tab = 'queue'"
+        >
+          Antrian ({{ queue.length }})
+        </button>
+        <button
+          type="button"
+          data-nav-key="all"
+          class="flex-1 rounded-lg py-2 text-label-sm transition-colors duration-150"
+          :class="
+            tab === 'all'
+              ? 'font-semibold text-on-primary'
+              : 'text-on-surface-variant hover:text-on-surface'
+          "
+          @click="tab = 'all'"
+        >
+          Semua
+        </button>
+      </div>
+    </NavSlidingHighlight>
+
+    <div
+      v-if="loading"
+      class="space-y-3"
+    >
+      <div
+        v-for="i in 3"
+        :key="i"
+        class="h-16 animate-pulse rounded-xl border border-secondary/20 bg-surface"
+      />
     </div>
+
+    <!-- Desktop table -->
+    <div
+      v-else-if="items.length"
+      class="hidden overflow-hidden rounded-xl border border-secondary/25 bg-surface lg:block"
+    >
+      <table class="w-full text-left text-body-sm">
+        <thead class="bg-surface-container-low text-label-sm text-on-surface-variant">
+          <tr>
+            <th class="px-4 py-3 font-medium">
+              Mahasiswa
+            </th>
+            <th class="px-4 py-3 font-medium">
+              Judul proposal
+            </th>
+            <th class="px-4 py-3 font-medium">
+              Konsentrasi
+            </th>
+            <th class="px-4 py-3 font-medium">
+              Diperbarui
+            </th>
+            <th class="px-4 py-3 font-medium">
+              Status
+            </th>
+            <th class="px-4 py-3 font-medium text-right">
+              Aksi
+            </th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-outline-variant/40">
+          <tr
+            v-for="p in items"
+            :key="p.id"
+            class="hover:bg-surface-container-lowest/80"
+          >
+            <td class="px-4 py-3 font-semibold text-primary">
+              {{ studentName(p) }}
+            </td>
+            <td class="max-w-xs truncate px-4 py-3 text-on-surface">
+              {{ p.proposed_title || 'Tanpa judul' }}
+            </td>
+            <td class="px-4 py-3 text-on-surface-variant">
+              {{ CONCENTRATION_LABELS[p.concentration] }}
+            </td>
+            <td class="px-4 py-3 text-on-surface-variant">
+              {{ formatDate(p.updated_at) }}
+            </td>
+            <td class="px-4 py-3">
+              <StatusChip
+                :status="p.status"
+                size="sm"
+              />
+            </td>
+            <td class="px-4 py-3 text-right">
+              <button
+                type="button"
+                class="rounded-lg bg-primary px-3 py-1.5 text-label-sm font-semibold text-on-primary hover:opacity-90"
+                @click="open(p)"
+              >
+                Tinjau
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile cards -->
+    <div
+      v-if="!loading && items.length"
+      class="stagger space-y-3 lg:hidden"
+    >
+      <div
+        v-for="p in items"
+        :key="p.id"
+        class="rounded-2xl border border-secondary/25 bg-surface p-4 transition-colors hover:border-secondary/50 active:scale-[0.99] motion-reduce:transform-none"
+      >
+        <div class="mb-2 flex items-start justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span
+              class="flex h-8 w-8 items-center justify-center rounded-full bg-secondary-container text-xs font-bold text-on-secondary-container"
+            >
+              {{ initials(p) }}
+            </span>
+            <span class="text-label-sm font-semibold text-on-surface">
+              {{ studentName(p) }}
+            </span>
+          </div>
+          <StatusChip
+            :status="p.status"
+            size="sm"
+          />
+        </div>
+        <h3 class="mb-3 line-clamp-2 text-headline-md text-primary">
+          {{ p.proposed_title || 'Tanpa judul' }}
+        </h3>
+        <div class="flex flex-wrap items-center gap-2">
+          <span
+            class="rounded-lg border border-outline-variant px-2 py-1 text-caption text-on-surface-variant"
+          >
+            {{ CONCENTRATION_LABELS[p.concentration] }}
+          </span>
+          <span class="flex items-center gap-1 text-caption text-on-surface-variant">
+            <Calendar
+              class="h-3.5 w-3.5"
+              :stroke-width="1.75"
+            />
+            {{ formatDate(p.updated_at) }}
+          </span>
+          <div class="flex-grow" />
+          <button
+            type="button"
+            class="rounded-lg bg-primary px-4 py-2 text-label-sm font-semibold text-on-primary"
+            @click="open(p)"
+          >
+            Tinjau
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      v-else-if="!loading"
+      class="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-secondary/40 bg-surface/60 py-14 text-center"
+    >
+      <div
+        class="flex h-14 w-14 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container"
+      >
+        <Inbox
+          class="h-7 w-7"
+          :stroke-width="1.5"
+        />
+      </div>
+      <h4 class="text-headline-md text-primary">
+        Semua beres
+      </h4>
+      <p class="max-w-xs text-body-sm text-on-surface-variant">
+        {{
+          tab === 'queue'
+            ? 'Tidak ada antrian pengajuan yang perlu ditinjau saat ini.'
+            : 'Belum ada pengajuan yang tercatat.'
+        }}
+      </p>
+    </div>
+  </div>
 </template>

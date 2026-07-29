@@ -33,7 +33,10 @@ function selectTab(id: AdminTab) {
       @click="adminNav.setTab('overview')"
     >
       <span class="desktop-sidebar__brand-icon">
-        <LayoutGrid class="h-5 w-5" :stroke-width="1.75" />
+        <LayoutGrid
+          class="h-5 w-5"
+          :stroke-width="1.75"
+        />
       </span>
       <div class="desktop-sidebar__label-block">
         <p class="truncate whitespace-nowrap text-body-sm font-semibold text-primary">

@@ -61,9 +61,14 @@ async function onSubmit() {
         <div
           class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-on-primary shadow-md"
         >
-          <Shield class="h-6 w-6" :stroke-width="1.75" />
+          <Shield
+            class="h-6 w-6"
+            :stroke-width="1.75"
+          />
         </div>
-        <h1 class="text-headline-md text-primary">Portal Staf</h1>
+        <h1 class="text-headline-md text-primary">
+          Portal Staf
+        </h1>
         <p class="mt-1 text-caption text-on-surface-variant">
           Akses terbatas — email terdaftar prodi
         </p>
@@ -74,7 +79,10 @@ async function onSubmit() {
         @submit.prevent="onSubmit"
       >
         <div class="space-y-1.5">
-          <label class="text-label-sm text-on-surface" for="staff-email">Email</label>
+          <label
+            class="text-label-sm text-on-surface"
+            for="staff-email"
+          >Email</label>
           <div class="relative">
             <Mail
               class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
@@ -88,12 +96,15 @@ async function onSubmit() {
               autocomplete="username"
               class="block h-11 w-full rounded-xl border border-outline-variant bg-surface pl-11 pr-3 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary"
               placeholder="email@student.uncp.ac.id"
-            />
+            >
           </div>
         </div>
 
         <div class="space-y-1.5">
-          <label class="text-label-sm text-on-surface" for="staff-password">Kata Sandi</label>
+          <label
+            class="text-label-sm text-on-surface"
+            for="staff-password"
+          >Kata Sandi</label>
           <div class="relative">
             <Lock
               class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
@@ -107,15 +118,23 @@ async function onSubmit() {
               autocomplete="current-password"
               class="block h-11 w-full rounded-xl border border-outline-variant bg-surface pl-11 pr-11 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary"
               placeholder="••••••••"
-            />
+            >
             <button
               type="button"
               class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-outline hover:text-primary"
               :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
               @click="showPassword = !showPassword"
             >
-              <EyeOff v-if="showPassword" class="h-5 w-5" :stroke-width="1.75" />
-              <Eye v-else class="h-5 w-5" :stroke-width="1.75" />
+              <EyeOff
+                v-if="showPassword"
+                class="h-5 w-5"
+                :stroke-width="1.75"
+              />
+              <Eye
+                v-else
+                class="h-5 w-5"
+                :stroke-width="1.75"
+              />
             </button>
           </div>
         </div>
@@ -128,7 +147,14 @@ async function onSubmit() {
           {{ error }}
         </p>
 
-        <AppButton type="submit" size="lg" block :loading="loading">Masuk</AppButton>
+        <AppButton
+          type="submit"
+          size="lg"
+          block
+          :loading="loading"
+        >
+          Masuk
+        </AppButton>
       </form>
     </div>
   </div>

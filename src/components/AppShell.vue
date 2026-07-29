@@ -126,24 +126,38 @@ function goBack() {
               aria-label="Kembali"
               @click="goBack"
             >
-              <ArrowLeft class="h-5 w-5" :stroke-width="2" />
+              <ArrowLeft
+                class="h-5 w-5"
+                :stroke-width="2"
+              />
             </button>
             <span
               v-else
               class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-container text-on-primary lg:hidden"
             >
-              <GraduationCap class="h-5 w-5" :stroke-width="1.75" />
+              <GraduationCap
+                class="h-5 w-5"
+                :stroke-width="1.75"
+              />
             </span>
             <div class="min-w-0">
-              <h1 class="truncate text-headline-md text-primary">{{ title }}</h1>
-              <p v-if="subtitle" class="truncate text-label-sm text-on-surface-variant">
+              <h1 class="truncate text-headline-md text-primary">
+                {{ title }}
+              </h1>
+              <p
+                v-if="subtitle"
+                class="truncate text-label-sm text-on-surface-variant"
+              >
                 {{ subtitle }}
               </p>
             </div>
           </div>
 
           <!-- Page-specific actions only; Notifikasi / Profil / Keluar live in the sidebar (lg+) -->
-          <div id="shell-header-actions" class="flex shrink-0 items-center gap-1">
+          <div
+            id="shell-header-actions"
+            class="flex shrink-0 items-center gap-1"
+          >
             <slot name="header-actions" />
           </div>
         </div>
@@ -168,12 +182,18 @@ function goBack() {
           keyboardOpen ? 'max-lg:translate-y-full max-lg:opacity-0 max-lg:pointer-events-none' : '',
         ]"
       >
-        <div class="mx-auto w-full px-4 py-3" :class="contentWidth">
+        <div
+          class="mx-auto w-full px-4 py-3"
+          :class="contentWidth"
+        >
           <slot name="actions" />
         </div>
       </div>
 
-      <BottomNav v-if="nav" :role="nav" />
+      <BottomNav
+        v-if="nav"
+        :role="nav"
+      />
     </div>
   </div>
 </template>

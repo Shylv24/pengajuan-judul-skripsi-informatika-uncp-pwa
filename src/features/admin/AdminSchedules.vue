@@ -187,11 +187,19 @@ onMounted(load)
           :stroke-width="1.75"
         />
         <div class="min-w-0 flex-1">
-          <h3 class="text-headline-md text-on-surface">Semester Berjalan</h3>
-          <p v-if="currentPeriod" class="text-body-md font-medium text-on-surface">
+          <h3 class="text-headline-md text-on-surface">
+            Semester Berjalan
+          </h3>
+          <p
+            v-if="currentPeriod"
+            class="text-body-md font-medium text-on-surface"
+          >
             {{ currentPeriod.label }}
           </p>
-          <p v-else class="text-body-sm text-on-error-container">
+          <p
+            v-else
+            class="text-body-sm text-on-error-container"
+          >
             Belum diatur — mahasiswa tidak dapat mengirim pengajuan.
           </p>
           <p class="mt-1 text-body-sm text-on-surface-variant">
@@ -201,23 +209,45 @@ onMounted(load)
       </div>
     </section>
 
-    <p v-if="message" class="rounded-xl bg-secondary-container/30 px-4 py-3 text-body-sm text-on-surface">
+    <p
+      v-if="message"
+      class="rounded-xl bg-secondary-container/30 px-4 py-3 text-body-sm text-on-surface"
+    >
       {{ message }}
     </p>
-    <p v-if="error" class="rounded-xl bg-error-container px-4 py-3 text-body-sm text-on-error-container">
+    <p
+      v-if="error"
+      class="rounded-xl bg-error-container px-4 py-3 text-body-sm text-on-error-container"
+    >
       {{ error }}
     </p>
 
     <section class="space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h4 class="text-title-md text-on-surface">Daftar Periode Akademik</h4>
+        <h4 class="text-title-md text-on-surface">
+          Daftar Periode Akademik
+        </h4>
         <div class="flex flex-wrap gap-2">
-          <AppButton variant="tonal" size="sm" @click="showYearForm = !showYearForm">
-            <Plus class="h-4 w-4" :stroke-width="2" />
+          <AppButton
+            variant="tonal"
+            size="sm"
+            @click="showYearForm = !showYearForm"
+          >
+            <Plus
+              class="h-4 w-4"
+              :stroke-width="2"
+            />
             Tahun ajaran
           </AppButton>
-          <AppButton variant="tonal" size="sm" @click="showPeriodForm = !showPeriodForm">
-            <Plus class="h-4 w-4" :stroke-width="2" />
+          <AppButton
+            variant="tonal"
+            size="sm"
+            @click="showPeriodForm = !showPeriodForm"
+          >
+            <Plus
+              class="h-4 w-4"
+              :stroke-width="2"
+            />
             Periode
           </AppButton>
         </div>
@@ -235,9 +265,15 @@ onMounted(load)
             type="text"
             placeholder="2026/2027"
             class="rounded-lg border border-outline-variant bg-surface px-3 py-2 text-body-md"
-          />
+          >
         </label>
-        <AppButton type="submit" size="sm" :disabled="creating">Simpan</AppButton>
+        <AppButton
+          type="submit"
+          size="sm"
+          :disabled="creating"
+        >
+          Simpan
+        </AppButton>
       </form>
 
       <form
@@ -258,14 +294,30 @@ onMounted(load)
           :options="termSelectOptions"
           class="sm:w-44"
         />
-        <AppButton type="submit" size="sm" :disabled="creating">Simpan</AppButton>
+        <AppButton
+          type="submit"
+          size="sm"
+          :disabled="creating"
+        >
+          Simpan
+        </AppButton>
       </form>
 
-      <div v-if="loading" class="space-y-2">
-        <div v-for="i in 3" :key="i" class="h-14 animate-pulse rounded-xl border border-secondary/20 bg-surface" />
+      <div
+        v-if="loading"
+        class="space-y-2"
+      >
+        <div
+          v-for="i in 3"
+          :key="i"
+          class="h-14 animate-pulse rounded-xl border border-secondary/20 bg-surface"
+        />
       </div>
 
-      <ul v-else-if="periods.length" class="space-y-2">
+      <ul
+        v-else-if="periods.length"
+        class="space-y-2"
+      >
         <li
           v-for="p in periods"
           :key="p.id"
@@ -273,11 +325,22 @@ onMounted(load)
           :class="selectedPeriodId === p.id ? 'ring-2 ring-secondary/40' : ''"
         >
           <div class="min-w-0 flex-1">
-            <p class="text-body-md font-medium text-on-surface">{{ p.label }}</p>
-            <p v-if="p.is_current" class="text-label-md text-secondary">Semester berjalan</p>
+            <p class="text-body-md font-medium text-on-surface">
+              {{ p.label }}
+            </p>
+            <p
+              v-if="p.is_current"
+              class="text-label-md text-secondary"
+            >
+              Semester berjalan
+            </p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <AppButton variant="tonal" size="sm" @click="selectPeriod(p.id)">
+            <AppButton
+              variant="tonal"
+              size="sm"
+              @click="selectPeriod(p.id)"
+            >
               Atur jadwal
             </AppButton>
             <AppButton
@@ -287,14 +350,20 @@ onMounted(load)
               :disabled="activating === p.id"
               @click="activatePeriod(p.id)"
             >
-              <CheckCircle2 class="h-4 w-4" :stroke-width="2" />
+              <CheckCircle2
+                class="h-4 w-4"
+                :stroke-width="2"
+              />
               Aktifkan
             </AppButton>
           </div>
         </li>
       </ul>
 
-      <p v-else class="rounded-xl bg-surface-variant/40 px-4 py-3 text-body-sm text-on-surface-variant">
+      <p
+        v-else
+        class="rounded-xl bg-surface-variant/40 px-4 py-3 text-body-sm text-on-surface-variant"
+      >
         Belum ada periode. Tambahkan tahun ajaran terlebih dahulu.
       </p>
     </section>
@@ -302,22 +371,35 @@ onMounted(load)
     <section class="space-y-3">
       <div class="flex items-center gap-3 rounded-2xl border border-secondary/20 bg-surface p-4">
         <div class="flex h-11 w-11 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
-          <CalendarClock class="h-6 w-6" :stroke-width="1.75" />
+          <CalendarClock
+            class="h-6 w-6"
+            :stroke-width="1.75"
+          />
         </div>
         <div>
-          <h3 class="text-headline-md text-on-surface">Jadwal Pengajuan</h3>
+          <h3 class="text-headline-md text-on-surface">
+            Jadwal Pengajuan
+          </h3>
           <p class="text-body-sm text-on-surface-variant">
-            <template v-if="selectedPeriod">{{ selectedPeriod.label }} — </template>
+            <template v-if="selectedPeriod">
+              {{ selectedPeriod.label }} —
+            </template>
             {{ activeCount }} hari aktif dalam seminggu.
           </p>
         </div>
       </div>
 
-      <p v-if="!selectedPeriodId" class="rounded-xl bg-error-container px-4 py-3 text-body-sm text-on-error-container">
+      <p
+        v-if="!selectedPeriodId"
+        class="rounded-xl bg-error-container px-4 py-3 text-body-sm text-on-error-container"
+      >
         Pilih periode untuk mengatur jadwal hari.
       </p>
 
-      <ul v-else class="space-y-2">
+      <ul
+        v-else
+        class="space-y-2"
+      >
         <li
           v-for="(name, idx) in DAYS"
           :key="idx"
@@ -341,7 +423,10 @@ onMounted(load)
     </section>
 
     <section class="flex items-start gap-3 rounded-2xl border border-tertiary-container/20 bg-tertiary-fixed-dim/15 p-4">
-      <Info class="mt-0.5 h-5 w-5 shrink-0 text-on-tertiary-container" :stroke-width="2" />
+      <Info
+        class="mt-0.5 h-5 w-5 shrink-0 text-on-tertiary-container"
+        :stroke-width="2"
+      />
       <p class="text-body-sm italic text-on-surface-variant">
         Perubahan jadwal langsung berdampak pada akses mahasiswa saat semester berjalan aktif.
         Siapkan periode mendatang tanpa mengaktifkan agar tidak mengganggu gelombang saat ini.

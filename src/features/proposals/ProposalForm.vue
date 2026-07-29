@@ -402,7 +402,10 @@ onMounted(load)
     back
     back-to="student-dashboard"
   >
-    <div v-if="loading" class="space-y-4">
+    <div
+      v-if="loading"
+      class="space-y-4"
+    >
       <div
         v-for="i in 4"
         :key="i"
@@ -410,18 +413,30 @@ onMounted(load)
       />
     </div>
 
-    <form v-else class="space-y-5" @submit.prevent>
+    <form
+      v-else
+      class="space-y-5"
+      @submit.prevent
+    >
       <div class="flex items-center justify-between">
         <StatusChip :status="status" />
-        <span v-if="!editable" class="text-caption text-on-surface-variant">Hanya dapat dilihat</span>
+        <span
+          v-if="!editable"
+          class="text-caption text-on-surface-variant"
+        >Hanya dapat dilihat</span>
       </div>
 
       <section
         class="flex items-start gap-3 rounded-xl border border-secondary bg-surface-container-low p-4"
       >
-        <Info class="mt-0.5 h-5 w-5 shrink-0 text-secondary" :stroke-width="2" />
+        <Info
+          class="mt-0.5 h-5 w-5 shrink-0 text-secondary"
+          :stroke-width="2"
+        />
         <div>
-          <p class="text-label-sm uppercase tracking-wider text-on-surface-variant">Informasi Form</p>
+          <p class="text-label-sm uppercase tracking-wider text-on-surface-variant">
+            Informasi Form
+          </p>
           <p class="mt-0.5 text-body-sm text-on-surface">
             Pastikan data sesuai pedoman penulisan skripsi. Kolom bertanda
             <span class="text-error">*</span> wajib diisi.
@@ -449,7 +464,10 @@ onMounted(load)
         />
       </div>
 
-      <template v-for="field in inputFields" :key="field.id">
+      <template
+        v-for="field in inputFields"
+        :key="field.id"
+      >
         <WordCountField
           v-if="field.field_type === 'long_text' && field.min_words"
           :model-value="fieldModel(field)"
@@ -462,10 +480,16 @@ onMounted(load)
           @update:model-value="onFieldInput(field, $event)"
         />
 
-        <div v-else-if="field.field_type === 'long_text'" class="space-y-1.5">
+        <div
+          v-else-if="field.field_type === 'long_text'"
+          class="space-y-1.5"
+        >
           <label class="flex items-center gap-1 text-label-sm text-primary">
             {{ field.label }}
-            <span v-if="field.required" class="text-error">*</span>
+            <span
+              v-if="field.required"
+              class="text-error"
+            >*</span>
           </label>
           <textarea
             :value="fieldModel(field)"
@@ -475,15 +499,24 @@ onMounted(load)
             class="scrollbar-hide w-full rounded-xl border border-secondary bg-surface px-4 py-3 text-body-sm leading-relaxed text-on-surface transition-all focus:border-secondary focus:ring-2 focus:ring-secondary disabled:cursor-not-allowed disabled:bg-surface-container-low disabled:opacity-70"
             @input="onFieldInput(field, ($event.target as HTMLTextAreaElement).value)"
           />
-          <p v-if="field.help_text" class="text-caption italic text-on-surface-variant">
+          <p
+            v-if="field.help_text"
+            class="text-caption italic text-on-surface-variant"
+          >
             {{ field.help_text }}
           </p>
         </div>
 
-        <div v-else-if="field.field_type === 'theme_select'" class="space-y-1.5">
+        <div
+          v-else-if="field.field_type === 'theme_select'"
+          class="space-y-1.5"
+        >
           <label class="flex items-center gap-1 text-label-sm text-primary">
             {{ field.label }}
-            <span v-if="field.required" class="text-error">*</span>
+            <span
+              v-if="field.required"
+              class="text-error"
+            >*</span>
           </label>
           <AppSelect
             :model-value="fieldModel(field) || null"
@@ -503,10 +536,16 @@ onMounted(load)
           </p>
         </div>
 
-        <div v-else-if="field.field_type === 'short_text'" class="space-y-1.5">
+        <div
+          v-else-if="field.field_type === 'short_text'"
+          class="space-y-1.5"
+        >
           <label class="flex items-center gap-1 text-label-sm text-primary">
             {{ field.label }}
-            <span v-if="field.required" class="text-error">*</span>
+            <span
+              v-if="field.required"
+              class="text-error"
+            >*</span>
           </label>
           <textarea
             v-if="field.field_key === 'proposed_title'"
@@ -525,16 +564,25 @@ onMounted(load)
             :placeholder="field.help_text || undefined"
             :class="inputClass"
             @input="onFieldInput(field, ($event.target as HTMLInputElement).value)"
-          />
-          <p v-if="field.help_text" class="text-caption italic text-on-surface-variant">
+          >
+          <p
+            v-if="field.help_text"
+            class="text-caption italic text-on-surface-variant"
+          >
             {{ field.help_text }}
           </p>
         </div>
 
-        <div v-else-if="field.field_type === 'select'" class="space-y-1.5">
+        <div
+          v-else-if="field.field_type === 'select'"
+          class="space-y-1.5"
+        >
           <label class="flex items-center gap-1 text-label-sm text-primary">
             {{ field.label }}
-            <span v-if="field.required" class="text-error">*</span>
+            <span
+              v-if="field.required"
+              class="text-error"
+            >*</span>
           </label>
           <AppSelect
             :model-value="fieldModel(field) || null"
@@ -546,12 +594,21 @@ onMounted(load)
         </div>
       </template>
 
-      <div v-if="referencesField" class="border-t border-secondary/20 pt-5">
+      <div
+        v-if="referencesField"
+        class="border-t border-secondary/20 pt-5"
+      >
         <p class="mb-2 text-label-sm text-primary">
           {{ referencesField.label }}
-          <span v-if="referencesField.required" class="text-error">*</span>
+          <span
+            v-if="referencesField.required"
+            class="text-error"
+          >*</span>
         </p>
-        <p v-if="referencesField.help_text" class="mb-3 text-caption text-on-surface-variant">
+        <p
+          v-if="referencesField.help_text"
+          class="mb-3 text-caption text-on-surface-variant"
+        >
           {{ referencesField.help_text }}
         </p>
         <ReferenceManager
@@ -576,15 +633,39 @@ onMounted(load)
     </form>
 
     <template #actions>
-      <div v-if="editable" class="flex gap-3">
-        <AppButton variant="ghost" block :loading="saving" @click="saveDraft(false)">
-          <Save class="h-5 w-5" :stroke-width="1.75" /> Simpan Draf
+      <div
+        v-if="editable"
+        class="flex gap-3"
+      >
+        <AppButton
+          variant="ghost"
+          block
+          :loading="saving"
+          @click="saveDraft(false)"
+        >
+          <Save
+            class="h-5 w-5"
+            :stroke-width="1.75"
+          /> Simpan Draf
         </AppButton>
-        <AppButton block :disabled="!canSubmit" :loading="submitting" @click="showSubmit = true">
-          <Send class="h-5 w-5" :stroke-width="1.75" /> Kirim
+        <AppButton
+          block
+          :disabled="!canSubmit"
+          :loading="submitting"
+          @click="showSubmit = true"
+        >
+          <Send
+            class="h-5 w-5"
+            :stroke-width="1.75"
+          /> Kirim
         </AppButton>
       </div>
-      <AppButton v-else variant="ghost" block @click="router.push({ name: 'student-dashboard' })">
+      <AppButton
+        v-else
+        variant="ghost"
+        block
+        @click="router.push({ name: 'student-dashboard' })"
+      >
         Kembali ke Beranda
       </AppButton>
     </template>

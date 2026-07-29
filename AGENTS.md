@@ -23,6 +23,9 @@ bun run test:smoke           # API smoke script
 bun run setup:push           # generate VAPID keys + print deploy steps
 ```
 
+**Troubleshooting (Windows):**
+- Jika perintah `bun` tidak dikenali ("not recognized") setelah instalasi, **tutup dan buka kembali terminal** atau *restart* editor (VS Code / Antigravity IDE) agar variabel `PATH` sistem dimuat ulang.
+
 **Environment** (`.env.local`, never commit):
 
 ```
@@ -129,7 +132,9 @@ supabase/
 - `AppButton` variant `accent` = `bg-tertiary-fixed-dim` + `text-on-tertiary-fixed` (dark brown on amber). Never pair amber fill with `text-on-tertiary-container` (low contrast — “nyaru”).
 - Same pairing for `StatusChip` `revision_required` and offline `OfflineBar` amber tone.
 
-**Performance (staff scale):**
+**Performance (staff scale & frontend):**
+- **Vite Chunk Splitting:** Explicit `manualChunks` in `vite.config.ts` separates `vendor-core` (Vue, Router, Pinia) and `vendor-forms` to prevent "Unused JavaScript" penalties on initial load.
+- **Animations:** Use GPU-accelerated CSS (`transform`, `opacity`) instead of heavy repaints (`filter: blur`, `left`/`top`).
 - Prefer lean column selects + pagination in `lib/supabase/proposals.ts` / `profiles.ts` (avoid unbounded `select('*')`).
 - Admin dashboard stats: call `admin_dashboard_stats(p_period_id)` RPC first (`adminStats.ts`); client aggregation is fallback only (or when `allPeriods: true`).
 - Supervisor load: `supervisor_load_stats()` RPC first (`supervisors.ts`); client aggregation is fallback.
@@ -149,6 +154,7 @@ supabase/
 ## Testing
 
 - Vitest + `@vue/test-utils` for units/composables
+- **Note on Windows:** `bun run test` may fail with `EUNKNOWN, uv_spawn` due to a known `tinypool` issue on Bun+Windows. Use `bun run test:smoke` for primary integration validation, or run Vitest natively via Node (`npm run test`) if needed.
 - Test eligibility logic, word-count validation, sync queue replay, PWA install helpers
 - Do not mock Supabase in integration-critical tests without a documented reason
 - File naming: `*.spec.ts` colocated or under `src/**/__tests__/`

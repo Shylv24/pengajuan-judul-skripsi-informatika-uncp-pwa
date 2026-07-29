@@ -175,7 +175,9 @@ onMounted(load)
   <div class="space-y-4">
     <header class="space-y-3">
       <div>
-        <h2 class="text-headline-md text-primary">Penyusun formulir</h2>
+        <h2 class="text-headline-md text-primary">
+          Penyusun formulir
+        </h2>
         <p class="mt-1 text-body-sm text-on-surface-variant">
           Susun pertanyaan seperti Google Form — seret kartu untuk mengubah urutan. Kelola juga tema
           edaran skripsi per konsentrasi.
@@ -234,8 +236,14 @@ onMounted(load)
 
     <template v-else>
       <div class="flex justify-end">
-        <AppButton size="sm" @click="showAdd = !showAdd">
-          <Plus class="h-4 w-4" :stroke-width="2" /> Tambah pertanyaan
+        <AppButton
+          size="sm"
+          @click="showAdd = !showAdd"
+        >
+          <Plus
+            class="h-4 w-4"
+            :stroke-width="2"
+          /> Tambah pertanyaan
         </AppButton>
       </div>
 
@@ -243,21 +251,27 @@ onMounted(load)
         v-if="showAdd"
         class="space-y-3 rounded-2xl border-2 border-secondary/40 bg-surface p-4 shadow-sm"
       >
-        <p class="text-body-md font-semibold text-primary">Pertanyaan baru</p>
+        <p class="text-body-md font-semibold text-primary">
+          Pertanyaan baru
+        </p>
         <input
           v-model="draft.label"
           type="text"
           placeholder="Judul pertanyaan"
           class="h-12 w-full border-0 border-b border-outline-variant bg-transparent px-1 text-body-md focus:border-secondary focus:ring-0"
-        />
+        >
         <input
           v-model="draft.help_text"
           type="text"
           placeholder="Deskripsi (opsional)"
           class="h-10 w-full border-0 border-b border-outline-variant/60 bg-transparent px-1 text-body-sm text-on-surface-variant focus:border-secondary focus:ring-0"
-        />
+        >
         <div class="grid gap-3 sm:grid-cols-2">
-          <AppSelect v-model="draft.field_type" label="Tipe pertanyaan" :options="fieldTypeSelectOptions" />
+          <AppSelect
+            v-model="draft.field_type"
+            label="Tipe pertanyaan"
+            :options="fieldTypeSelectOptions"
+          />
           <input
             v-if="draft.field_type === 'long_text'"
             v-model.number="draft.min_words"
@@ -265,19 +279,36 @@ onMounted(load)
             min="0"
             placeholder="Min. kata"
             class="h-11 rounded-xl border border-secondary bg-surface px-3 text-body-sm"
-          />
+          >
         </div>
         <div class="flex items-center justify-between">
           <span class="text-body-sm">Wajib</span>
-          <AppToggle :model-value="draft.required" @update:model-value="draft.required = $event" />
+          <AppToggle
+            :model-value="draft.required"
+            @update:model-value="draft.required = $event"
+          />
         </div>
         <div class="flex gap-2">
-          <AppButton variant="ghost" block @click="showAdd = false">Batal</AppButton>
-          <AppButton block @click="addCustom">Tambahkan</AppButton>
+          <AppButton
+            variant="ghost"
+            block
+            @click="showAdd = false"
+          >
+            Batal
+          </AppButton>
+          <AppButton
+            block
+            @click="addCustom"
+          >
+            Tambahkan
+          </AppButton>
         </div>
       </section>
 
-      <div v-if="loading" class="space-y-3">
+      <div
+        v-if="loading"
+        class="space-y-3"
+      >
         <div
           v-for="i in 4"
           :key="i"
@@ -285,7 +316,10 @@ onMounted(load)
         />
       </div>
 
-      <ul v-else class="space-y-3">
+      <ul
+        v-else
+        class="space-y-3"
+      >
         <li
           v-for="(field, index) in fields"
           :key="field.id"
@@ -309,7 +343,10 @@ onMounted(load)
               aria-label="Seret untuk mengubah urutan"
               @click.stop
             >
-              <GripVertical class="h-5 w-5" :stroke-width="2" />
+              <GripVertical
+                class="h-5 w-5"
+                :stroke-width="2"
+              />
             </button>
 
             <div class="min-w-0 flex-1 space-y-2">
@@ -320,7 +357,10 @@ onMounted(load)
               >
                 <p class="text-body-md font-semibold text-primary">
                   {{ field.label }}
-                  <span v-if="field.required" class="text-error">*</span>
+                  <span
+                    v-if="field.required"
+                    class="text-error"
+                  >*</span>
                 </p>
                 <p class="text-caption text-on-surface-variant">
                   {{ TYPE_LABELS[field.field_type] }}
@@ -338,7 +378,7 @@ onMounted(load)
                     v-model="field.label"
                     type="text"
                     class="h-11 w-full border-0 border-b border-outline-variant bg-transparent px-0 text-body-md focus:border-secondary focus:ring-0"
-                  />
+                  >
                 </div>
                 <div class="space-y-1">
                   <label class="text-label-sm text-on-surface-variant">Deskripsi</label>
@@ -346,25 +386,31 @@ onMounted(load)
                     v-model="field.help_text"
                     type="text"
                     class="h-10 w-full border-0 border-b border-outline-variant/70 bg-transparent px-0 text-body-sm focus:border-secondary focus:ring-0"
-                  />
+                  >
                 </div>
-                <div v-if="field.field_type === 'long_text'" class="space-y-1">
+                <div
+                  v-if="field.field_type === 'long_text'"
+                  class="space-y-1"
+                >
                   <label class="text-label-sm text-on-surface-variant">Minimal kata</label>
                   <input
                     v-model.number="field.min_words"
                     type="number"
                     min="0"
                     class="h-10 w-32 rounded-lg border border-secondary bg-surface px-3 text-body-sm"
-                  />
+                  >
                 </div>
-                <div v-if="field.field_type === 'references'" class="space-y-1">
+                <div
+                  v-if="field.field_type === 'references'"
+                  class="space-y-1"
+                >
                   <label class="text-label-sm text-on-surface-variant">Minimal jumlah</label>
                   <input
                     v-model.number="field.min_count"
                     type="number"
                     min="0"
                     class="h-10 w-32 rounded-lg border border-secondary bg-surface px-3 text-body-sm"
-                  />
+                  >
                 </div>
                 <div class="flex flex-wrap items-center gap-4">
                   <div class="flex items-center gap-2">
@@ -383,7 +429,11 @@ onMounted(load)
                   </div>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                  <AppButton size="sm" :loading="savingId === field.id" @click="saveField(field)">
+                  <AppButton
+                    size="sm"
+                    :loading="savingId === field.id"
+                    @click="saveField(field)"
+                  >
                     Simpan
                   </AppButton>
                   <AppButton
@@ -392,10 +442,16 @@ onMounted(load)
                     variant="ghost"
                     @click="deactivate(field)"
                   >
-                    <Trash2 class="h-4 w-4" :stroke-width="2" /> Nonaktifkan
+                    <Trash2
+                      class="h-4 w-4"
+                      :stroke-width="2"
+                    /> Nonaktifkan
                   </AppButton>
                 </div>
-                <p v-if="field.field_type === 'theme_select'" class="text-caption text-on-surface-variant">
+                <p
+                  v-if="field.field_type === 'theme_select'"
+                  class="text-caption text-on-surface-variant"
+                >
                   Opsi dropdown diambil dari tab <strong>Tema penelitian</strong> menurut konsentrasi
                   mahasiswa dan tahun akademik berjalan.
                 </p>

@@ -216,25 +216,36 @@ onMounted(async () => {
     </p>
 
     <section class="space-y-3 rounded-2xl border border-secondary/30 bg-surface p-4">
-      <p class="text-body-md font-semibold text-primary">Tambah tema</p>
+      <p class="text-body-md font-semibold text-primary">
+        Tambah tema
+      </p>
       <input
         v-model="draft.title"
         type="text"
         placeholder="Contoh: Mobile App/Web App berbasis PWA"
         class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 text-body-sm"
-      />
+      >
       <input
         v-model="draft.description"
         type="text"
         placeholder="Catatan singkat (opsional)"
         class="h-10 w-full rounded-xl border border-secondary/60 bg-surface px-3 text-body-sm"
-      />
-      <AppButton size="sm" @click="addTheme">
-        <Plus class="h-4 w-4" :stroke-width="2" /> Tambah tema
+      >
+      <AppButton
+        size="sm"
+        @click="addTheme"
+      >
+        <Plus
+          class="h-4 w-4"
+          :stroke-width="2"
+        /> Tambah tema
       </AppButton>
     </section>
 
-    <div v-if="loading" class="space-y-2">
+    <div
+      v-if="loading"
+      class="space-y-2"
+    >
       <div
         v-for="i in 3"
         :key="i"
@@ -242,7 +253,10 @@ onMounted(async () => {
       />
     </div>
 
-    <ul v-else-if="themes.length" class="space-y-2">
+    <ul
+      v-else-if="themes.length"
+      class="space-y-2"
+    >
       <li
         v-for="(theme, index) in themes"
         :key="theme.id"
@@ -259,20 +273,23 @@ onMounted(async () => {
           class="mt-1 cursor-grab rounded-lg p-1 text-on-surface-variant hover:bg-surface-container-low"
           aria-label="Seret urutan"
         >
-          <GripVertical class="h-4 w-4" :stroke-width="2" />
+          <GripVertical
+            class="h-4 w-4"
+            :stroke-width="2"
+          />
         </button>
         <div class="min-w-0 flex-1 space-y-2">
           <input
             v-model="theme.title"
             type="text"
             class="h-10 w-full border-0 border-b border-outline-variant bg-transparent text-body-sm font-medium focus:border-secondary focus:ring-0"
-          />
+          >
           <input
             v-model="theme.description"
             type="text"
             placeholder="Deskripsi"
             class="h-9 w-full border-0 border-b border-outline-variant/50 bg-transparent text-caption focus:border-secondary focus:ring-0"
-          />
+          >
           <div class="flex flex-wrap items-center gap-3">
             <div class="flex items-center gap-2">
               <span class="text-caption">Aktif</span>
@@ -281,14 +298,23 @@ onMounted(async () => {
                 @update:model-value="theme.is_active = $event"
               />
             </div>
-            <AppButton size="sm" variant="ghost" @click="saveTheme(theme)">Simpan</AppButton>
+            <AppButton
+              size="sm"
+              variant="ghost"
+              @click="saveTheme(theme)"
+            >
+              Simpan
+            </AppButton>
             <button
               type="button"
               class="rounded-lg p-1.5 text-error hover:bg-error-container/30"
               aria-label="Hapus tema"
               @click="removeTheme(theme)"
             >
-              <Trash2 class="h-4 w-4" :stroke-width="2" />
+              <Trash2
+                class="h-4 w-4"
+                :stroke-width="2"
+              />
             </button>
           </div>
         </div>

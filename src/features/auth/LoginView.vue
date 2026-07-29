@@ -76,10 +76,15 @@ async function onGoogle() {
           <div
             class="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-container text-on-primary shadow-lg"
           >
-            <GraduationCap class="h-8 w-8" :stroke-width="1.75" />
+            <GraduationCap
+              class="h-8 w-8"
+              :stroke-width="1.75"
+            />
           </div>
         </div>
-        <h1 class="text-headline-lg text-primary">Pengajuan Judul Skripsi</h1>
+        <h1 class="text-headline-lg text-primary">
+          Pengajuan Judul Skripsi
+        </h1>
         <p class="mt-1 text-body-sm text-on-surface-variant">
           Program Studi Informatika — Universitas Cokroaminoto Palopo
         </p>
@@ -89,7 +94,10 @@ async function onGoogle() {
         class="space-y-4 rounded-2xl border border-secondary/40 bg-surface p-6 shadow-xl"
         @submit.prevent="onSubmitStudent"
       >
-        <GoogleAuthButton :loading="googleLoading" @click="onGoogle" />
+        <GoogleAuthButton
+          :loading="googleLoading"
+          @click="onGoogle"
+        />
 
         <div class="flex items-center gap-3">
           <span class="h-px flex-1 bg-outline-variant/50" />
@@ -98,7 +106,10 @@ async function onGoogle() {
         </div>
 
         <div class="space-y-1.5">
-          <label class="text-label-sm text-on-surface" for="nim">NIM</label>
+          <label
+            class="text-label-sm text-on-surface"
+            for="nim"
+          >NIM</label>
           <div class="relative">
             <Hash
               class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
@@ -113,12 +124,15 @@ async function onGoogle() {
               autocomplete="username"
               class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-3 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary"
               placeholder="Contoh: 2204411184"
-            />
+            >
           </div>
         </div>
 
         <div class="space-y-1.5">
-          <label class="text-label-sm text-on-surface" for="password">Kata Sandi</label>
+          <label
+            class="text-label-sm text-on-surface"
+            for="password"
+          >Kata Sandi</label>
           <div class="relative">
             <Lock
               class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
@@ -132,15 +146,23 @@ async function onGoogle() {
               autocomplete="current-password"
               class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-11 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary"
               placeholder="••••••••"
-            />
+            >
             <button
               type="button"
               class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-outline hover:text-primary"
               :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
               @click="showPassword = !showPassword"
             >
-              <EyeOff v-if="showPassword" class="h-5 w-5" :stroke-width="1.75" />
-              <Eye v-else class="h-5 w-5" :stroke-width="1.75" />
+              <EyeOff
+                v-if="showPassword"
+                class="h-5 w-5"
+                :stroke-width="1.75"
+              />
+              <Eye
+                v-else
+                class="h-5 w-5"
+                :stroke-width="1.75"
+              />
             </button>
           </div>
         </div>
@@ -167,11 +189,21 @@ async function onGoogle() {
           {{ error }}
         </p>
 
-        <AppButton type="submit" size="lg" block :loading="loading">Masuk</AppButton>
+        <AppButton
+          type="submit"
+          size="lg"
+          block
+          :loading="loading"
+        >
+          Masuk
+        </AppButton>
 
         <p class="text-center text-body-sm text-on-surface-variant">
           Belum punya akun?
-          <RouterLink :to="{ name: 'register' }" class="font-semibold text-secondary hover:underline">
+          <RouterLink
+            :to="{ name: 'register' }"
+            class="font-semibold text-secondary hover:underline"
+          >
             Daftar
           </RouterLink>
         </p>

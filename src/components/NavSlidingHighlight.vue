@@ -34,7 +34,11 @@ const roundedClass: Record<typeof props.rounded, string> = {
 </script>
 
 <template>
-  <div ref="containerRef" class="nav-sliding-host relative isolate" v-bind="$attrs">
+  <div
+    ref="containerRef"
+    class="nav-sliding-host relative isolate"
+    v-bind="$attrs"
+  >
     <div
       class="nav-sliding-indicator pointer-events-none absolute left-0 top-0 z-0 will-change-transform"
       :class="[variantClass[variant], roundedClass[rounded], { 'nav-sliding-indicator--instant': instant }]"
