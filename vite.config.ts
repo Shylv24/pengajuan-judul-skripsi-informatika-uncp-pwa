@@ -81,6 +81,22 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    target: 'esnext',
+    cssCodeSplit: true,
+    chunkSizeWarningLimit: 600,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('@supabase')) return 'vendor-supabase'
+            if (id.includes('lucide-vue-next') || id.includes('@headlessui')) return 'vendor-ui'
+            if (id.includes('dexie')) return 'vendor-dexie'
+          }
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -91,3 +107,4 @@ export default defineConfig({
     globals: true,
   },
 })
+
