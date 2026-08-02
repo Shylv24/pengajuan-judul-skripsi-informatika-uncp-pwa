@@ -147,3 +147,8 @@ export async function setSupervisorActive(id: string, isActive: boolean): Promis
   const { error } = await supabase.from('supervisors').update({ is_active: isActive }).eq('id', id)
   if (error) throw error
 }
+
+export async function deleteSupervisor(id: string): Promise<void> {
+  const { error } = await supabase.from('supervisors').delete().eq('id', id)
+  if (error) throw error
+}

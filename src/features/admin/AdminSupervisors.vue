@@ -11,11 +11,13 @@ import {
   ArrowDown,
   Pencil,
   Users,
+  Trash2,
 } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
 import AppSelect from '@/components/AppSelect.vue'
 import {
   addSupervisor,
+  deleteSupervisor,
   listSupervisorsWithLoad,
   setSupervisorActive,
   updateSupervisor,
@@ -77,6 +79,9 @@ const draft = reactive<Record<string, { s1: string | null; s2: string | null }>>
 
 const inputClass =
   'h-11 w-full rounded-xl border border-secondary bg-surface px-3 text-body-sm text-on-surface placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary'
+
+const editInputClass =
+  'h-9 w-full rounded-lg border border-secondary/50 bg-surface px-2.5 text-body-sm text-on-surface focus:border-secondary focus:ring-1 focus:ring-secondary'
 
 function supervisorSelectOptions(p: ProposalWithStudent) {
   return [
@@ -379,6 +384,22 @@ async function saveEdit() {
 async function toggle(s: SupervisorWithLoad) {
   await setSupervisorActive(s.id, !s.is_active)
   await load()
+}
+
+async function removeDosen(s: SupervisorWithLoad) {
+  const warningMsg = s.total > 0
+    ? `⚠️ PERINGATAN KETAT: Dosen "${s.full_name}" saat ini sedang ditugaskan membimbing ${s.total} proposal mahasiswa.\n\nMenghapus dosen ini akan MENGHAPUS DATA DOSEN SECARA PERMANEN DARI DATABASE dan otomatis mengosongkan status penugasan pembimbing pada proposal mahasiswa terkait.\n\nApakah Anda BENAR-BENAR YAKIN ingin menghapus dosen ini secara permanen dari database?`
+    : `Apakah Anda yakin ingin menghapus dosen "${s.full_name}" secara PERMANEN dari database?`
+
+  if (!confirm(warningMsg)) return
+
+  editError.value = ''
+  try {
+    await deleteSupervisor(s.id)
+    await load()
+  } catch (e) {
+    editError.value = e instanceof Error ? e.message : 'Gagal menghapus dosen.'
+  }
 }
 
 async function saveAssignment(p: ProposalWithStudent) {
@@ -861,13 +882,13 @@ watch(assignPeriodFilter, () => {
         class="hidden overflow-hidden rounded-xl border border-secondary/25 bg-surface lg:block"
       >
         <div class="scrollbar-hide overflow-x-auto">
-          <table class="w-full min-w-[880px] text-left text-body-sm">
+          <table class="w-full min-w-[900px] text-left text-body-sm">
             <thead class="bg-surface-container-low text-label-sm text-on-surface-variant">
               <tr>
-                <th class="px-4 py-3">
+                <th class="px-4 py-3 align-middle font-medium min-w-[150px]">
                   <button
                     type="button"
-                    class="inline-flex items-center gap-1 font-medium hover:text-primary"
+                    class="inline-flex items-center gap-1 hover:text-primary"
                     @click="toggleDosenSort('name')"
                   >
                     Nama
@@ -878,10 +899,10 @@ watch(assignPeriodFilter, () => {
                     />
                   </button>
                 </th>
-                <th class="px-4 py-3">
+                <th class="px-3 py-3 align-middle font-medium min-w-[110px]">
                   <button
                     type="button"
-                    class="inline-flex items-center gap-1 font-medium hover:text-primary"
+                    class="inline-flex items-center gap-1 hover:text-primary"
                     @click="toggleDosenSort('nidn')"
                   >
                     NIDN
@@ -892,10 +913,10 @@ watch(assignPeriodFilter, () => {
                     />
                   </button>
                 </th>
-                <th class="px-4 py-3">
+                <th class="px-3 py-3 align-middle font-medium min-w-[110px]">
                   <button
                     type="button"
-                    class="inline-flex items-center gap-1 font-medium hover:text-primary"
+                    class="inline-flex items-center gap-1 hover:text-primary"
                     @click="toggleDosenSort('nuptk')"
                   >
                     NUPTK
@@ -906,10 +927,10 @@ watch(assignPeriodFilter, () => {
                     />
                   </button>
                 </th>
-                <th class="px-4 py-3">
+                <th class="px-3 py-3 align-middle font-medium min-w-[140px]">
                   <button
                     type="button"
-                    class="inline-flex items-center gap-1 font-medium hover:text-primary"
+                    class="inline-flex items-center gap-1 hover:text-primary"
                     @click="toggleDosenSort('bidang')"
                   >
                     Bidang
@@ -920,13 +941,13 @@ watch(assignPeriodFilter, () => {
                     />
                   </button>
                 </th>
-                <th class="px-4 py-3">
+                <th class="px-2 py-3 align-middle font-medium text-center whitespace-nowrap min-w-[75px]">
                   <button
                     type="button"
-                    class="inline-flex items-center gap-1 font-medium hover:text-primary"
+                    class="inline-flex items-center justify-center gap-1 hover:text-primary"
                     @click="toggleDosenSort('as1')"
                   >
-                    sbg I
+                    Pemb. I
                     <component
                       :is="sortIcon(dosenSort.key === 'as1', dosenSort.dir)"
                       class="h-3.5 w-3.5"
@@ -934,13 +955,13 @@ watch(assignPeriodFilter, () => {
                     />
                   </button>
                 </th>
-                <th class="px-4 py-3">
+                <th class="px-2 py-3 align-middle font-medium text-center whitespace-nowrap min-w-[75px]">
                   <button
                     type="button"
-                    class="inline-flex items-center gap-1 font-medium hover:text-primary"
+                    class="inline-flex items-center justify-center gap-1 hover:text-primary"
                     @click="toggleDosenSort('as2')"
                   >
-                    sbg II
+                    Pemb. II
                     <component
                       :is="sortIcon(dosenSort.key === 'as2', dosenSort.dir)"
                       class="h-3.5 w-3.5"
@@ -948,10 +969,10 @@ watch(assignPeriodFilter, () => {
                     />
                   </button>
                 </th>
-                <th class="px-4 py-3">
+                <th class="px-3 py-3 align-middle font-medium text-center min-w-[90px]">
                   <button
                     type="button"
-                    class="inline-flex items-center gap-1 font-medium hover:text-primary"
+                    class="inline-flex items-center justify-center gap-1 hover:text-primary"
                     @click="toggleDosenSort('total')"
                   >
                     Total
@@ -962,7 +983,7 @@ watch(assignPeriodFilter, () => {
                     />
                   </button>
                 </th>
-                <th class="px-4 py-3 text-right font-medium">
+                <th class="px-4 py-3 align-middle text-right font-medium min-w-[210px]">
                   Aksi
                 </th>
               </tr>
@@ -972,50 +993,53 @@ watch(assignPeriodFilter, () => {
                 v-for="s in filteredDosen"
                 :key="s.id"
               >
-                <tr v-if="editingId === s.id">
-                  <td class="px-4 py-3">
+                <tr
+                  v-if="editingId === s.id"
+                  class="bg-secondary-container/20"
+                >
+                  <td class="px-4 py-2 align-middle">
                     <input
                       v-model="editForm.name"
                       type="text"
                       placeholder="Nama"
-                      :class="inputClass"
+                      :class="editInputClass"
                     >
                   </td>
-                  <td class="px-4 py-3">
+                  <td class="px-3 py-2 align-middle">
                     <input
                       v-model="editForm.nidn"
                       type="text"
                       placeholder="NIDN"
-                      :class="inputClass"
+                      :class="editInputClass"
                     >
                   </td>
-                  <td class="px-4 py-3">
+                  <td class="px-3 py-2 align-middle">
                     <input
                       v-model="editForm.nuptk"
                       type="text"
                       placeholder="NUPTK"
-                      :class="inputClass"
+                      :class="editInputClass"
                     >
                   </td>
-                  <td class="px-4 py-3">
+                  <td class="px-3 py-2 align-middle">
                     <input
                       v-model="editForm.bidang"
                       type="text"
                       placeholder="Bidang"
-                      :class="inputClass"
+                      :class="editInputClass"
                     >
                   </td>
-                  <td class="px-4 py-3 text-on-surface-variant">
+                  <td class="px-2 py-2 align-middle text-center font-medium text-on-surface-variant">
                     {{ s.as_pembimbing_1 }}
                   </td>
-                  <td class="px-4 py-3 text-on-surface-variant">
+                  <td class="px-2 py-2 align-middle text-center font-medium text-on-surface-variant">
                     {{ s.as_pembimbing_2 }}
                   </td>
-                  <td class="px-4 py-3 text-on-surface-variant">
+                  <td class="px-3 py-2 align-middle text-center font-medium text-on-surface-variant">
                     {{ s.total }} mhs
                   </td>
-                  <td class="px-4 py-3">
-                    <div class="flex justify-end gap-2">
+                  <td class="px-4 py-2 align-middle">
+                    <div class="flex items-center justify-end gap-1.5">
                       <AppButton
                         size="sm"
                         variant="ghost"
@@ -1035,34 +1059,37 @@ watch(assignPeriodFilter, () => {
                     </div>
                   </td>
                 </tr>
-                <tr v-else>
-                  <td class="px-4 py-3 font-semibold text-primary">
+                <tr
+                  v-else
+                  class="hover:bg-surface-container-lowest/50 transition-colors"
+                >
+                  <td class="px-4 py-3 align-middle font-semibold text-primary">
                     {{ s.full_name }}
                   </td>
-                  <td class="px-4 py-3 text-on-surface-variant">
+                  <td class="px-3 py-3 align-middle text-on-surface-variant whitespace-nowrap">
                     {{ s.nidn || '—' }}
                   </td>
-                  <td class="px-4 py-3 text-on-surface-variant">
+                  <td class="px-3 py-3 align-middle text-on-surface-variant whitespace-nowrap">
                     {{ s.nuptk || '—' }}
                   </td>
-                  <td class="px-4 py-3 text-on-surface-variant">
+                  <td class="px-3 py-3 align-middle text-on-surface-variant">
                     {{ s.bidang }}
                   </td>
-                  <td class="px-4 py-3 text-on-surface-variant">
+                  <td class="px-2 py-3 align-middle text-center text-on-surface-variant">
                     {{ s.as_pembimbing_1 }}
                   </td>
-                  <td class="px-4 py-3 text-on-surface-variant">
+                  <td class="px-2 py-3 align-middle text-center text-on-surface-variant">
                     {{ s.as_pembimbing_2 }}
                   </td>
-                  <td class="px-4 py-3">
+                  <td class="px-3 py-3 align-middle text-center">
                     <span
-                      class="rounded-full bg-surface-container-low px-2.5 py-0.5 text-label-sm font-semibold text-primary"
+                      class="inline-block rounded-full bg-surface-container-low px-2.5 py-0.5 text-label-sm font-semibold text-primary"
                     >
                       {{ s.total }} mhs
                     </span>
                   </td>
-                  <td class="px-4 py-3">
-                    <div class="flex justify-end gap-2">
+                  <td class="px-4 py-3 align-middle">
+                    <div class="flex items-center justify-end gap-1.5">
                       <AppButton
                         size="sm"
                         variant="ghost"
@@ -1085,6 +1112,18 @@ watch(assignPeriodFilter, () => {
                           :stroke-width="2"
                         />
                         {{ s.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                      </AppButton>
+                      <AppButton
+                        size="sm"
+                        variant="ghost"
+                        class="text-error hover:bg-error-container hover:text-on-error-container"
+                        @click="removeDosen(s)"
+                      >
+                        <Trash2
+                          class="h-4 w-4"
+                          :stroke-width="2"
+                        />
+                        Hapus
                       </AppButton>
                     </div>
                   </td>
@@ -1179,6 +1218,14 @@ watch(assignPeriodFilter, () => {
                   @click="toggle(s)"
                 >
                   {{ s.is_active ? 'Nonaktif' : 'Aktif' }}
+                </AppButton>
+                <AppButton
+                  size="sm"
+                  variant="ghost"
+                  class="text-error hover:bg-error-container hover:text-on-error-container"
+                  @click="removeDosen(s)"
+                >
+                  Hapus
                 </AppButton>
               </div>
             </div>

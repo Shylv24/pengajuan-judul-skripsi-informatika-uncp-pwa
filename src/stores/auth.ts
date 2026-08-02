@@ -39,11 +39,10 @@ export const useAuthStore = defineStore('auth', () => {
     )
   })
 
-  /** NIM account without linked Gmail (optional link from profile). */
+  /** Student account without linked Gmail (optional link from profile). */
   const canLinkGoogle = computed(
     () =>
       role.value === 'student' &&
-      Boolean(profile.value?.nim) &&
       !profile.value?.google_email &&
       !linkedGoogleEmail.value,
   )

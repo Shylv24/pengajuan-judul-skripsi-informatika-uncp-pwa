@@ -27,13 +27,20 @@ export async function setScheduleDay(
   if (error) throw error
 }
 
+const INTERNAL_SYSTEM_KEYS = ['staff_login_path', 'staff_portal_enabled']
+
 export async function listRules(): Promise<EligibilityRule[]> {
   const { data, error } = await supabase.from('eligibility_rules').select('*').order('rule_key')
   if (error) throw error
-  return (data ?? []) as EligibilityRule[]
+  return ((data ?? []) as EligibilityRule[]).filter(
+    (rule) => !INTERNAL_SYSTEM_KEYS.includes(rule.rule_key),
+  )
 }
 
 export async function updateRule(ruleKey: string, ruleValue: string): Promise<void> {
+  if (INTERNAL_SYSTEM_KEYS.includes(ruleKey)) {
+    throw new Error('Pengaturan sistem internal hanya dapat diubah melalui Superadmin CLI.')
+  }
   const { error } = await supabase
     .from('eligibility_rules')
     .update({ rule_value: ruleValue, updated_at: new Date().toISOString() })
