@@ -287,7 +287,7 @@ async function main() {
     console.log('     └─ Menampilkan daftar Admin/Kaprodi via Auth ↔ Profiles & menghapus per-orang atau per-role.')
 
     console.log('\n ─── MANAJEMEN PORTAL STAF & HASIL URL ───')
-    console.log(' [8] Pengaturan Portal Staf & Link URL Login')
+    console.log(' [6] Pengaturan Portal Staf & Link URL Login')
     console.log('     └─ Mengubah path URL login staf (VITE_STAFF_LOGIN_PATH) & mengunci/membuka akses portal.')
 
     console.log('\n ─── DIAGNOSTIK & SELF-HEALING ───')
@@ -295,7 +295,7 @@ async function main() {
     console.log('     └─ Memindai & memulihkan desinkronisasi role, profil hilang, atau data tidak konsisten.')
 
     console.log('\n ─── RESET TOTAL ───')
-    console.log(' [6] RESET TOTAL PROYEK (HAPUS SEMUA PROPOSAL + MAHASISWA + STAF)')
+    console.log(' [8] RESET TOTAL PROYEK (HAPUS SEMUA PROPOSAL + MAHASISWA + STAF)')
     console.log('     └─ ⚠️ AWAS: Menghapus SELURUH data database untuk reset pabrik total.')
 
     console.log('\n [0] Keluar dari CLI / Exit Session\n')
@@ -629,9 +629,9 @@ async function main() {
       }
 
       // -----------------------------------------------------------------
-      // Opsi 8: Pengaturan Portal Staf & Link URL Login
+      // Opsi 6: Pengaturan Portal Staf & Link URL Login
       // -----------------------------------------------------------------
-      else if (choice === '8') {
+      else if (choice === '6') {
         console.log('\n⚙️ --- PENGATURAN PORTAL STAF & LINK URL LOGIN ---')
 
         const { data: dbPathRule } = await supabase
@@ -715,9 +715,9 @@ async function main() {
       }
 
       // -----------------------------------------------------------------
-      // Opsi 6: Reset Total Proyek (Double Verification Safeguard)
+      // Opsi 8: Reset Total Proyek (Double Verification Safeguard)
       // -----------------------------------------------------------------
-      else if (choice === '6') {
+      else if (choice === '8') {
         console.log('\n🚨 PERINGATAN KERAS MAKSIMAL: Anda memilih RESET TOTAL PROYEK!')
         console.log('⏳ Menghitung total seluruh data yang akan dimusnahkan...')
 
