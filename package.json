@@ -17,6 +17,8 @@
     "setup:push": "bun run scripts/setup-push.ts",
     "verify:push": "bun run scripts/verify-push-setup.ts",
     "verify:production": "bun run scripts/check-production-vapid.ts",
+    "db:clean": "bun run scripts/db-clean.ts",
+    "superadmin": "bun run scripts/db-clean.ts",
     "deploy:vercel": "vercel --prod"
   },
   "dependencies": {

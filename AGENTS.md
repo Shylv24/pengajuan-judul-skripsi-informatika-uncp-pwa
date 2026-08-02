@@ -21,6 +21,8 @@ bun run lint                 # ESLint
 bun run typecheck            # vue-tsc --noEmit
 bun run test:smoke           # API smoke script
 bun run setup:push           # generate VAPID keys + print deploy steps
+bun run db:clean             # interactive database cleanup script (proposals/students/reset)
+bun run superadmin           # Superadmin CLI Control Center (manage admins, kaprodi, & DB)
 ```
 
 **Troubleshooting (Windows):**
@@ -43,6 +45,11 @@ VITE_VAPID_PUBLIC_KEY=
 - **Other device & Vercel:** Remind user to copy new variable values to `.env.local` on the alternate device and update Vercel Dashboard -> Environment Variables for production builds.
 - **Push before switching:** Ensure working tree is clean and pushed (`git push origin main`) before moving between PC and Laptop.
 
+**Superadmin CLI (`bun run superadmin`):**
+- **Control Center:** Runs via `scripts/db-clean.ts` providing an interactive loop for managing admins, kaprodi, and database resets. No need to constantly re-enter `SERVICE_ROLE_KEY`.
+- **Staff Portal & Maintenance:** Can toggle maintenance mode (lock/unlock staff login) and configure the custom staff login path dynamically (saves to `eligibility_rules`).
+- **Self-Healing:** Automatically synchronizes `auth.users` and `public.profiles`. Deleting a user safely removes them from both, and the CLI checks for desyncs.
+- **Safeguards:** Deletion actions require explicit confirmation phrases (e.g., "HAPUS PROPOSAL") and display impact previews to minimize human error.
 
 **Web Push (Phase 5):** client subscribes via `src/lib/push.ts` → row in `push_subscriptions`; `push-notify` Edge Function dispatches by `user_id` or `role` (role=`student`/`admin` = admin JWT only). `notification-dispatch` handles admin announcements + scheduled automation rules (`announcements`, `notification_rules`). SW display/click handlers live in `public/push-sw.js` (imported into the generated SW via `workbox.importScripts`). Edge Function secrets:
 

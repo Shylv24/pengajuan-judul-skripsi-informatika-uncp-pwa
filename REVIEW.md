@@ -139,3 +139,33 @@ Dokumentasi diselaraskan ulang dengan codebase setelah polish UX pasca-audit:
 ## 7. Verdict
 
 **Remediated in repo + docs synced.** Deploy migrasi `0015` + Edge Functions, lalu UAT manual per checklist §4.
+
+---
+
+## 8. Audit Superadmin CLI & Maintenance Mode (Agustus 2026)
+
+**Executive Summary:**
+Audit terhadap fitur Superadmin CLI (`bun run superadmin`) dan mode pemeliharaan (Portal Staf Maintenance Mode) menemukan bahwa mekanisme *self-healing* berhasil mensinkronisasi `auth.users` dan `public.profiles`. Pencegahan *human error* pada penghapusan data telah diperkuat dengan konfirmasi frase. Celah pada *trigger* pembatasan perubahan *role* telah ditangani.
+
+**Temuan & Status:**
+
+### 🔴 Critical
+
+| ID | Temuan | Dampak | Status |
+|----|--------|--------|--------|
+| C-4 | Trigger `guard_role_change` memblokir pembuatan akun staf via CLI. | Gagal menambahkan Kaprodi/Admin baru. | **Fixed** — Migrasi `0016` & `0017` menambahkan bypass jika `current_user` adalah `supabase_admin` (service role), mengamankan *role change* dari klien publik namun mengizinkan kontrol penuh pada CLI. |
+
+### 🟡 High
+
+| ID | Temuan | Dampak | Status |
+|----|--------|--------|--------|
+| H-5 | Mode Pemeliharaan Portal Staf tidak disinkronisasi ke UI klien. | Staf dapat login meskipun sistem sedang maintenance. | **Fixed** — `StaffLoginView.vue` sekarang mengecek status login staf dari tabel `eligibility_rules` dan mematikan akses login (dengan banner UI). Migrasi `0018` memberikan *seeding* awal pengaturan ini. |
+| H-6 | Desync tabel `auth.users` dan `public.profiles` saat admin dihapus. | *Orphan record* atau data tidak konsisten. | **Fixed** — CLI Superadmin kini mengeksekusi pemeriksaan menyeluruh; ketika *user* dihapus, ia menghapusnya secara manual di kedua entitas dan mengeksekusi pemeriksaan *orphan* pada tabel terkait. |
+
+### 🟢 Medium
+
+| ID | Temuan | Dampak | Status |
+|----|--------|--------|--------|
+| M-5 | Penghapusan database tidak sengaja (human error). | Kehilangan seluruh proposal. | **Fixed** — CLI kini menampilkan *impact preview* sebelum menghapus dan mewajibkan frase konfirmasi secara eksplisit seperti "HAPUS PROPOSAL". |
+
+**Verdict:** Update telah selesai, dokumentasi (`AGENTS.md`, `README.md`) telah diperbarui. Migrasi `0016`, `0017`, dan `0018` siap untuk di-deploy ke remote.

@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Lock, Mail, Shield, Eye, EyeOff } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
+import { supabase } from '@/lib/supabase/client'
 import AppButton from '@/components/AppButton.vue'
 
 const auth = useAuthStore()
@@ -18,6 +19,8 @@ const showPassword = ref(false)
 const previousTitle = document.title
 let robotsMeta: HTMLMetaElement | null = null
 
+const portalDisabled = ref(false)
+
 onMounted(async () => {
   document.title = 'Portal Staf — Universitas Cokroaminoto Palopo'
   robotsMeta = document.createElement('meta')
@@ -29,6 +32,21 @@ onMounted(async () => {
   if (auth.isAuthenticated && (auth.role === 'admin' || auth.role === 'kaprodi')) {
     const redirect = (route.query.redirect as string) || '/beranda'
     await router.replace(redirect)
+  }
+
+  // Check if staff portal is disabled by Superadmin
+  try {
+    const { data: rule } = await supabase
+      .from('eligibility_rules')
+      .select('rule_value')
+      .eq('rule_key', 'staff_portal_enabled')
+      .maybeSingle()
+
+    if (rule?.rule_value === 'false') {
+      portalDisabled.value = true
+    }
+  } catch {
+    // Ignore error if offline or network issue
   }
 })
 
@@ -140,7 +158,15 @@ async function onSubmit() {
         </div>
 
         <p
-          v-if="error"
+          v-if="portalDisabled"
+          class="rounded-xl bg-error-container/80 p-3 text-body-sm font-medium text-on-error-container"
+          role="alert"
+        >
+          ⚠️ Portal Login Staf saat ini sedang ditutup / dalam pemeliharaan oleh Superadmin.
+        </p>
+
+        <p
+          v-else-if="error"
           class="rounded-xl bg-error-container px-3 py-2 text-caption text-on-error-container"
           role="alert"
         >
@@ -152,6 +178,7 @@ async function onSubmit() {
           size="lg"
           block
           :loading="loading"
+          :disabled="portalDisabled"
         >
           Masuk
         </AppButton>

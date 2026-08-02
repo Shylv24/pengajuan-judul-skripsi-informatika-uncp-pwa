@@ -66,11 +66,12 @@ supabase db push
 
 Migrasi seed mengisi aturan kelayakan default (SKS ≥ 130, semester ≥ 7, PDK lulus, registrasi aktif) dan jadwal hari pengajuan contoh. Terapkan semua migrasi hingga `0015_admin_stats_overload.sql`.
 
-### Membuat akun awal
+### Mengelola Akun Staf (Admin & Kaprodi)
 
-1. Buat user via Supabase Auth (email/password) atau daftar mahasiswa lewat UI.
-2. Baris `profiles` dibuat otomatis oleh trigger `handle_new_user` dengan role default `student`.
-3. Untuk menjadikan seseorang `kaprodi` / `admin`, ubah kolom `role` pada tabel `profiles` lewat SQL editor.
+1. Jalankan CLI Superadmin: `bun run superadmin`
+2. Masukkan `SERVICE_ROLE_KEY` dari dashboard Supabase jika diminta.
+3. Gunakan menu interaktif untuk **Menambahkan Admin / Kaprodi**. Sistem akan otomatis membuat akun di `auth.users` dan menghubungkannya dengan profil di `public.profiles`.
+4. Anda juga bisa mengelola mode pemeliharaan (Maintenance Mode) untuk portal staf melalui CLI ini.
 
 ## Autentikasi
 
@@ -111,6 +112,8 @@ Setelah login, `/beranda` mengarahkan ke dashboard sesuai role.
 | `bun run typecheck` | `vue-tsc --noEmit` |
 | `bun run test:smoke` | Smoke test API dasar |
 | `bun run test:db` | Uji koneksi database |
+| `bun run db:clean` | Skrip interaktif pembersihan database (proposal/mahasiswa/reset) |
+| `bun run superadmin` | Superadmin CLI Control Center (kelola Admin, Kaprodi, & reset DB) |
 
 ## Struktur proyek
 
