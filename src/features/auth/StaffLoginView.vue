@@ -72,7 +72,7 @@ async function onSubmit() {
 
 <template>
   <div
-    class="auth-screen relative flex min-h-dvh w-full flex-col justify-center overflow-y-auto overflow-x-clip bg-surface-container-low px-4 py-10 max-lg:justify-start max-lg:py-8"
+    class="auth-screen relative flex min-h-dvh w-full flex-col justify-center overflow-x-clip bg-surface-container-low px-4 py-6 sm:py-8"
   >
     <div class="relative mx-auto w-full max-w-sm animate-fade-in-up">
       <div class="mb-6 flex flex-col items-center text-center">

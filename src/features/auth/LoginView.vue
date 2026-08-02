@@ -54,44 +54,49 @@ async function onGoogle() {
 
 <template>
   <div
-    class="auth-screen relative flex min-h-dvh w-full flex-col justify-center overflow-y-auto overflow-x-clip px-4 py-10 max-lg:justify-start max-lg:py-8"
+    class="auth-screen relative flex min-h-dvh w-full flex-col justify-center overflow-x-clip px-4 py-6 sm:py-8"
   >
     <div
-      class="pointer-events-none absolute -left-16 -top-10 h-64 w-64 animate-float rounded-full bg-secondary-container/50 blur-3xl"
+      class="pointer-events-none absolute inset-0 overflow-hidden"
       aria-hidden="true"
-    />
-    <div
-      class="pointer-events-none absolute -bottom-16 -right-10 h-72 w-72 animate-float rounded-full bg-tertiary-fixed-dim/40 blur-3xl"
-      style="animation-delay: 1.2s"
-      aria-hidden="true"
-    />
+    >
+      <div
+        class="absolute -left-16 -top-10 h-64 w-64 animate-float rounded-full bg-secondary-container/50 blur-3xl"
+      />
+      <div
+        class="absolute -bottom-16 -right-10 h-72 w-72 animate-float rounded-full bg-tertiary-fixed-dim/40 blur-3xl"
+        style="animation-delay: 1.2s"
+      />
+    </div>
 
     <div class="relative mx-auto w-full max-w-md animate-fade-in-up">
       <div class="mb-6 flex flex-col items-center text-center">
-        <div class="relative mb-4">
+        <div class="relative mb-3.5">
           <span
             class="absolute inset-0 animate-ring rounded-2xl border-2 border-primary-container/40"
             aria-hidden="true"
           />
           <div
-            class="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-container text-on-primary shadow-lg"
+            class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-container to-secondary-container text-on-primary shadow-lg shadow-primary/20"
           >
             <GraduationCap
-              class="h-8 w-8"
+              class="h-8 w-8 drop-shadow-sm"
               :stroke-width="1.75"
             />
           </div>
         </div>
-        <h1 class="text-headline-lg text-primary">
+        <h1 class="text-headline-lg font-extrabold tracking-tight text-primary">
           Pengajuan Judul Skripsi
         </h1>
-        <p class="mt-1 text-body-sm text-on-surface-variant">
-          Program Studi Informatika — Universitas Cokroaminoto Palopo
+        <p class="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-secondary/20 bg-surface-container-high/60 px-3 py-1 text-caption font-medium text-on-surface-variant backdrop-blur-sm">
+          <span>Informatika</span>
+          <span class="text-outline/40">•</span>
+          <span>Universitas Cokroaminoto Palopo</span>
         </p>
       </div>
 
       <form
-        class="space-y-4 rounded-2xl border border-secondary/40 bg-surface p-6 shadow-xl"
+        class="space-y-4 rounded-3xl border border-secondary/30 bg-surface/90 backdrop-blur-md p-6 sm:p-8 shadow-2xl shadow-primary/5"
         @submit.prevent="onSubmitStudent"
       >
         <GoogleAuthButton
@@ -100,19 +105,19 @@ async function onGoogle() {
         />
 
         <div class="flex items-center gap-3">
-          <span class="h-px flex-1 bg-outline-variant/50" />
-          <span class="text-caption text-on-surface-variant">atau NIM</span>
-          <span class="h-px flex-1 bg-outline-variant/50" />
+          <span class="h-px flex-1 bg-outline-variant/40" />
+          <span class="text-caption font-medium text-on-surface-variant/80">atau dengan NIM</span>
+          <span class="h-px flex-1 bg-outline-variant/40" />
         </div>
 
         <div class="space-y-1.5">
           <label
-            class="text-label-sm text-on-surface"
+            class="text-label-sm font-semibold text-on-surface"
             for="nim"
           >NIM</label>
-          <div class="relative">
+          <div class="group relative">
             <Hash
-              class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
+              class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-outline transition-colors group-focus-within:text-primary"
               :stroke-width="1.75"
             />
             <input
@@ -122,7 +127,7 @@ async function onGoogle() {
               inputmode="numeric"
               required
               autocomplete="username"
-              class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-3 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary"
+              class="block h-12 w-full rounded-xl border border-secondary/35 bg-surface-container-lowest/60 pl-11 pr-3 text-body-sm text-on-surface placeholder:text-outline/60 transition-all duration-200 focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20"
               placeholder="Contoh: 2204411184"
             >
           </div>
@@ -130,12 +135,12 @@ async function onGoogle() {
 
         <div class="space-y-1.5">
           <label
-            class="text-label-sm text-on-surface"
+            class="text-label-sm font-semibold text-on-surface"
             for="password"
           >Kata Sandi</label>
-          <div class="relative">
+          <div class="group relative">
             <Lock
-              class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
+              class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-outline transition-colors group-focus-within:text-primary"
               :stroke-width="1.75"
             />
             <input
@@ -144,12 +149,12 @@ async function onGoogle() {
               :type="showPassword ? 'text' : 'password'"
               required
               autocomplete="current-password"
-              class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-11 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary"
+              class="block h-12 w-full rounded-xl border border-secondary/35 bg-surface-container-lowest/60 pl-11 pr-11 text-body-sm text-on-surface placeholder:text-outline/60 transition-all duration-200 focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20"
               placeholder="••••••••"
             >
             <button
               type="button"
-              class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-outline hover:text-primary"
+              class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-outline transition-colors hover:text-primary"
               :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
               @click="showPassword = !showPassword"
             >
@@ -167,23 +172,25 @@ async function onGoogle() {
           </div>
         </div>
 
-        <button
-          type="button"
-          class="text-caption font-semibold text-secondary hover:underline"
-          @click="showForgotHint = !showForgotHint"
-        >
-          Lupa kata sandi?
-        </button>
+        <div class="flex items-center justify-end">
+          <button
+            type="button"
+            class="text-caption font-semibold text-secondary transition-colors hover:text-primary hover:underline"
+            @click="showForgotHint = !showForgotHint"
+          >
+            Lupa kata sandi?
+          </button>
+        </div>
         <p
           v-if="showForgotHint"
-          class="rounded-xl bg-surface-container-low px-3 py-2 text-caption text-on-surface-variant"
+          class="rounded-xl border border-secondary/20 bg-surface-container-low px-3.5 py-2.5 text-caption text-on-surface-variant"
         >
           Hubungi admin prodi untuk reset sandi, atau masuk dengan Google jika sudah terhubung.
         </p>
 
         <p
           v-if="error"
-          class="rounded-xl bg-error-container px-3 py-2 text-caption text-on-error-container"
+          class="rounded-xl bg-error-container/90 px-3.5 py-2.5 text-caption font-medium text-on-error-container"
           role="alert"
         >
           {{ error }}
@@ -198,18 +205,18 @@ async function onGoogle() {
           Masuk
         </AppButton>
 
-        <p class="text-center text-body-sm text-on-surface-variant">
+        <p class="pt-1 text-center text-body-sm text-on-surface-variant">
           Belum punya akun?
           <RouterLink
             :to="{ name: 'register' }"
-            class="font-semibold text-secondary hover:underline"
+            class="font-bold text-secondary transition-colors hover:text-primary hover:underline"
           >
             Daftar
           </RouterLink>
         </p>
       </form>
 
-      <p class="mt-8 text-center text-caption text-on-surface-variant/80">
+      <p class="mt-8 text-center text-caption text-on-surface-variant/70">
         © 2026 Universitas Cokroaminoto Palopo
       </p>
     </div>

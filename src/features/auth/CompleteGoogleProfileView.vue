@@ -52,12 +52,16 @@ async function onSubmit() {
 
 <template>
   <div
-    class="auth-screen relative flex min-h-dvh w-full flex-col justify-center overflow-y-auto overflow-x-clip px-4 py-10 max-lg:justify-start max-lg:py-8"
+    class="auth-screen relative flex min-h-dvh w-full flex-col justify-center overflow-x-clip px-4 py-6 sm:py-8"
   >
     <div
-      class="pointer-events-none absolute -right-16 -top-10 h-64 w-64 animate-float rounded-full bg-secondary-container/50 blur-3xl"
+      class="pointer-events-none absolute inset-0 overflow-hidden"
       aria-hidden="true"
-    />
+    >
+      <div
+        class="absolute -right-16 -top-10 h-64 w-64 animate-float rounded-full bg-secondary-container/50 blur-3xl"
+      />
+    </div>
 
     <div class="relative mx-auto w-full max-w-md animate-fade-in-up">
       <div class="mb-6 flex flex-col items-center text-center">

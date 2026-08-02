@@ -34,38 +34,26 @@ export function pushPermission(): PushPermission {
 // Re-export for tests and callers that imported from push.ts before vapid.ts existed.
 export { normalizeVapidPublicKey, urlBase64ToUint8Array } from '@/lib/vapid'
 
-/** Compare Vercel-bundled public key with Supabase secrets before subscribing. */
+/** Compare Vercel-bundled public key with Supabase secrets before subscribing (non-blocking). */
 export async function assertPushConfigAligned(clientPublicKey: string): Promise<void> {
   const clientFp = await vapidFingerprint(clientPublicKey)
   let server: Awaited<ReturnType<typeof fetchPushServerConfig>>
   try {
     server = await fetchPushServerConfig()
-  } catch {
-    throw new Error(
-      'Tidak bisa memeriksa konfigurasi push di server. Deploy Edge Function: `bunx supabase functions deploy push-diag`.',
-    )
+  } catch (err) {
+    console.warn('Push diag Edge Function unreachable, skipping server key alignment check:', err)
+    return
   }
 
   if (!server.ok) {
-    if (server.reason === 'secrets_missing') {
-      throw new Error(
-        'Secret VAPID belum ada di Supabase. Jalankan: `bunx supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:admin@uncp.ac.id` lalu `bunx supabase functions deploy push-notify push-diag`.',
-      )
-    }
-    throw new Error(`Konfigurasi push server bermasalah: ${server.reason ?? 'unknown'}.`)
+    console.warn(`Server push config warning (${server.reason ?? 'unknown'}). Proceeding with client VAPID key.`)
+    return
   }
 
-  if (server.fingerprint !== clientFp) {
-    throw new Error(
-      `Kunci VAPID tidak cocok antara Vercel dan Supabase. ` +
-        `App: ${clientFp} · Server: ${server.fingerprint}. ` +
-        `Generate satu pasangan dengan \`bun run setup:push\`, set public key di Vercel DAN Supabase secrets, lalu Redeploy Vercel.`,
-    )
-  }
-
-  if (server.publicKeyBytes !== 65) {
-    throw new Error(
-      `Kunci VAPID di Supabase tidak valid (${server.publicKeyBytes ?? '?'} byte, seharusnya 65). Set ulang secrets.`,
+  if (server.fingerprint && server.fingerprint !== clientFp) {
+    console.warn(
+      `VAPID key mismatch between client (${clientFp}) and Supabase server (${server.fingerprint}). ` +
+        `Generate keypair with 'bun run setup:push', update Vercel and Supabase secrets if push notifications fail to deliver.`,
     )
   }
 }

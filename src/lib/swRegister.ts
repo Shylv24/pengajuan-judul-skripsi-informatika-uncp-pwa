@@ -16,10 +16,12 @@ export function formatServiceWorkerError(err: unknown): Error {
         'lalu muat ulang. Jika pakai Brave/Edge, longgarkan pelindung privasi untuk domain ini.',
     )
   }
+  if (lower.includes('404') || lower.includes('bad http response code')) {
+    return new Error('Berkas Service Worker (/sw.js) belum siap. Muat ulang halaman (F5), lalu coba lagi.')
+  }
   if (lower.includes('failed to register') || lower.includes('serviceworker')) {
     return new Error(
-      'Service worker gagal didaftarkan. Pastikan situs dibuka lewat HTTPS, cookies tidak diblokir, ' +
-        'lalu muat ulang halaman sebelum mengaktifkan notifikasi.',
+      'Service worker gagal didaftarkan. Pastikan situs dibuka lewat HTTPS / localhost, cookies tidak diblokir, lalu muat ulang halaman.',
     )
   }
   if (lower.includes('timeout')) {
@@ -69,7 +71,10 @@ export async function ensureServiceWorkerRegistration(): Promise<ServiceWorkerRe
   try {
     let reg = await navigator.serviceWorker.getRegistration()
     if (!reg) {
-      reg = await navigator.serviceWorker.register(SERVICE_WORKER_URL, { scope: '/' })
+      reg = await navigator.serviceWorker.register(SERVICE_WORKER_URL, { 
+        scope: '/',
+        type: import.meta.env.DEV ? 'module' : 'classic'
+      })
     }
     return await waitForActiveWorker(reg)
   } catch (err) {

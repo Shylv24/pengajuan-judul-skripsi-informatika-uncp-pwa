@@ -89,49 +89,60 @@ async function onGoogleRegister() {
 
 <template>
   <div
-    class="auth-screen relative flex min-h-dvh w-full flex-col justify-center overflow-y-auto overflow-x-clip px-4 py-10 max-lg:justify-start max-lg:py-8"
+    class="auth-screen relative flex min-h-dvh w-full flex-col justify-center overflow-x-clip px-4 py-6 sm:py-8"
   >
     <div
-      class="pointer-events-none absolute -right-16 -top-10 h-64 w-64 animate-float rounded-full bg-secondary-container/50 blur-3xl"
+      class="pointer-events-none absolute inset-0 overflow-hidden"
       aria-hidden="true"
-    />
-    <div
-      class="pointer-events-none absolute -bottom-16 -left-10 h-72 w-72 animate-float rounded-full bg-tertiary-fixed-dim/40 blur-3xl"
-      style="animation-delay: 1.2s"
-      aria-hidden="true"
-    />
+    >
+      <div
+        class="absolute -right-16 -top-10 h-64 w-64 animate-float rounded-full bg-secondary-container/50 blur-3xl"
+      />
+      <div
+        class="absolute -bottom-16 -left-10 h-72 w-72 animate-float rounded-full bg-tertiary-fixed-dim/40 blur-3xl"
+        style="animation-delay: 1.2s"
+      />
+    </div>
 
     <div class="relative mx-auto w-full max-w-md animate-fade-in-up">
       <div class="mb-6 flex flex-col items-center text-center">
-        <div
-          class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-container text-on-primary shadow-lg"
-        >
-          <GraduationCap
-            class="h-7 w-7"
-            :stroke-width="1.75"
+        <div class="relative mb-3.5">
+          <span
+            class="absolute inset-0 animate-ring rounded-2xl border-2 border-primary-container/40"
+            aria-hidden="true"
           />
+          <div
+            class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-container to-secondary-container text-on-primary shadow-lg shadow-primary/20"
+          >
+            <GraduationCap
+              class="h-8 w-8 drop-shadow-sm"
+              :stroke-width="1.75"
+            />
+          </div>
         </div>
-        <h1 class="text-headline-lg text-primary">
+        <h1 class="text-headline-lg font-extrabold tracking-tight text-primary">
           Daftar Akun Mahasiswa
         </h1>
-        <p class="mt-1 text-body-sm text-on-surface-variant">
-          Portal Pengajuan Skripsi Terpadu
+        <p class="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-secondary/20 bg-surface-container-high/60 px-3 py-1 text-caption font-medium text-on-surface-variant backdrop-blur-sm">
+          <span>Portal Skripsi Terpadu</span>
+          <span class="text-outline/40">•</span>
+          <span>Informatika</span>
         </p>
       </div>
 
       <div
         v-if="done"
-        class="rounded-2xl border border-secondary/40 bg-surface p-6 text-center shadow-xl"
+        class="rounded-3xl border border-secondary/30 bg-surface/90 backdrop-blur-md p-6 sm:p-8 text-center shadow-2xl shadow-primary/5"
       >
         <div
-          class="mx-auto mb-3 flex h-14 w-14 animate-pop items-center justify-center rounded-full bg-success text-white"
+          class="mx-auto mb-3 flex h-14 w-14 animate-pop items-center justify-center rounded-full bg-success text-white shadow-md shadow-success/20"
         >
           <CheckCircle2
             class="h-8 w-8"
             :stroke-width="2"
           />
         </div>
-        <h2 class="text-headline-md text-primary">
+        <h2 class="text-headline-md font-bold text-primary">
           Pendaftaran Berhasil
         </h2>
         <p class="mt-2 text-body-sm text-on-surface-variant">
@@ -150,7 +161,7 @@ async function onGoogleRegister() {
 
       <form
         v-else
-        class="space-y-4 rounded-2xl border border-secondary/40 bg-surface p-6 shadow-xl"
+        class="space-y-4 rounded-3xl border border-secondary/30 bg-surface/90 backdrop-blur-md p-6 sm:p-8 shadow-2xl shadow-primary/5"
         @submit.prevent="onSubmit"
       >
         <GoogleAuthButton
@@ -160,19 +171,19 @@ async function onGoogleRegister() {
         />
 
         <div class="flex items-center gap-3">
-          <span class="h-px flex-1 bg-outline-variant/50" />
-          <span class="text-caption text-on-surface-variant">atau isi formulir</span>
-          <span class="h-px flex-1 bg-outline-variant/50" />
+          <span class="h-px flex-1 bg-outline-variant/40" />
+          <span class="text-caption font-medium text-on-surface-variant/80">atau isi formulir</span>
+          <span class="h-px flex-1 bg-outline-variant/40" />
         </div>
 
         <div class="space-y-1.5">
           <label
-            class="text-label-sm text-on-surface"
+            class="text-label-sm font-semibold text-on-surface"
             for="name"
           >Nama Lengkap</label>
-          <div class="relative">
+          <div class="group relative">
             <User
-              class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
+              class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-outline transition-colors group-focus-within:text-primary"
               :stroke-width="1.75"
             />
             <input
@@ -180,7 +191,7 @@ async function onGoogleRegister() {
               v-model="fullName"
               type="text"
               required
-              class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-3 text-body-sm text-on-surface transition-all placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary"
+              class="block h-12 w-full rounded-xl border border-secondary/35 bg-surface-container-lowest/60 pl-11 pr-3 text-body-sm text-on-surface placeholder:text-outline/60 transition-all duration-200 focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20"
               placeholder="Nama sesuai KTM"
             >
           </div>
@@ -188,12 +199,12 @@ async function onGoogleRegister() {
 
         <div class="space-y-1.5">
           <label
-            class="text-label-sm text-on-surface"
+            class="text-label-sm font-semibold text-on-surface"
             for="nim"
           >NIM</label>
-          <div class="relative">
+          <div class="group relative">
             <Hash
-              class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
+              class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-outline transition-colors group-focus-within:text-primary"
               :stroke-width="1.75"
             />
             <input
@@ -202,7 +213,7 @@ async function onGoogleRegister() {
               type="text"
               inputmode="numeric"
               required
-              class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-3 text-body-sm text-on-surface transition-all placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary"
+              class="block h-12 w-full rounded-xl border border-secondary/35 bg-surface-container-lowest/60 pl-11 pr-3 text-body-sm text-on-surface placeholder:text-outline/60 transition-all duration-200 focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20"
               placeholder="Contoh: 2204411184"
             >
           </div>
@@ -210,12 +221,12 @@ async function onGoogleRegister() {
 
         <div class="space-y-1.5">
           <label
-            class="text-label-sm text-on-surface"
+            class="text-label-sm font-semibold text-on-surface"
             for="phone"
           >No. Telepon</label>
-          <div class="relative">
+          <div class="group relative">
             <Phone
-              class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
+              class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-outline transition-colors group-focus-within:text-primary"
               :stroke-width="1.75"
             />
             <input
@@ -224,7 +235,7 @@ async function onGoogleRegister() {
               type="tel"
               required
               autocomplete="tel"
-              class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-3 text-body-sm text-on-surface transition-all placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary"
+              class="block h-12 w-full rounded-xl border border-secondary/35 bg-surface-container-lowest/60 pl-11 pr-3 text-body-sm text-on-surface placeholder:text-outline/60 transition-all duration-200 focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20"
               placeholder="08xxxxxxxxxx"
             >
           </div>
@@ -232,12 +243,12 @@ async function onGoogleRegister() {
 
         <div class="space-y-1.5">
           <label
-            class="text-label-sm text-on-surface"
+            class="text-label-sm font-semibold text-on-surface"
             for="password"
           >Kata Sandi</label>
-          <div class="relative">
+          <div class="group relative">
             <Lock
-              class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
+              class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-outline transition-colors group-focus-within:text-primary"
               :stroke-width="1.75"
             />
             <input
@@ -246,7 +257,7 @@ async function onGoogleRegister() {
               :type="showPassword ? 'text' : 'password'"
               required
               minlength="8"
-              class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-11 text-body-sm text-on-surface transition-all placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary"
+              class="block h-12 w-full rounded-xl border border-secondary/35 bg-surface-container-lowest/60 pl-11 pr-11 text-body-sm text-on-surface placeholder:text-outline/60 transition-all duration-200 focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20"
               placeholder="Min. 8 karakter"
             >
             <button
@@ -271,12 +282,12 @@ async function onGoogleRegister() {
 
         <div class="space-y-1.5">
           <label
-            class="text-label-sm text-on-surface"
+            class="text-label-sm font-semibold text-on-surface"
             for="confirm"
           >Konfirmasi Kata Sandi</label>
-          <div class="relative">
+          <div class="group relative">
             <KeyRound
-              class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-outline"
+              class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-outline transition-colors group-focus-within:text-primary"
               :stroke-width="1.75"
             />
             <input
@@ -284,18 +295,18 @@ async function onGoogleRegister() {
               v-model="confirm"
               :type="showPassword ? 'text' : 'password'"
               required
-              class="block h-12 w-full rounded-xl border bg-surface pl-11 pr-3 text-body-sm text-on-surface transition-all placeholder:text-outline-variant focus:ring-2"
+              class="block h-12 w-full rounded-xl border bg-surface-container-lowest/60 pl-11 pr-3 text-body-sm text-on-surface transition-all duration-200 placeholder:text-outline/60 focus:bg-surface focus:ring-2"
               :class="
                 passwordMismatch
-                  ? 'border-error focus:border-error focus:ring-error'
-                  : 'border-secondary focus:border-secondary focus:ring-secondary'
+                  ? 'border-error focus:border-error focus:ring-error/20'
+                  : 'border-secondary/35 focus:border-primary focus:ring-primary/20'
               "
               placeholder="Ulangi kata sandi"
             >
           </div>
           <p
             v-if="passwordMismatch"
-            class="text-caption text-error"
+            class="text-caption font-medium text-error"
           >
             Konfirmasi kata sandi tidak cocok.
           </p>
@@ -305,7 +316,7 @@ async function onGoogleRegister() {
           <input
             v-model="agree"
             type="checkbox"
-            class="mt-0.5 h-4 w-4 rounded border-secondary text-primary focus:ring-primary"
+            class="mt-0.5 h-4 w-4 rounded border-secondary/40 text-primary focus:ring-primary/20"
           >
           <span>
             Saya menyetujui
@@ -316,7 +327,7 @@ async function onGoogleRegister() {
 
         <p
           v-if="error"
-          class="rounded-xl bg-error-container px-3 py-2 text-caption text-on-error-container"
+          class="rounded-xl bg-error-container/90 px-3.5 py-2.5 text-caption font-medium text-on-error-container"
           role="alert"
         >
           {{ error }}
@@ -330,11 +341,11 @@ async function onGoogleRegister() {
         >
           Daftar
         </AppButton>
-        <p class="text-center text-body-sm text-on-surface-variant">
+        <p class="pt-1 text-center text-body-sm text-on-surface-variant">
           Sudah punya akun?
           <RouterLink
             :to="{ name: 'login' }"
-            class="font-semibold text-secondary hover:underline"
+            class="font-bold text-secondary transition-colors hover:text-primary hover:underline"
           >
             Masuk
           </RouterLink>

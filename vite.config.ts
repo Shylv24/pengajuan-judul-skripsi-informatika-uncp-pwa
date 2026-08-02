@@ -14,6 +14,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: 'auto',
+      devOptions: {
+        enabled: true,
+        type: 'module',
+      },
       includeAssets: ['favicon.svg'],
       manifest: {
         name: 'Pengajuan Judul Skripsi — Universitas Cokroaminoto Palopo',
@@ -77,10 +81,6 @@ export default defineConfig({
             },
           },
         ],
-      },
-      devOptions: {
-        // SW in dev often causes blank pages — enable only for PWA testing.
-        enabled: false,
       },
     }),
   ],
