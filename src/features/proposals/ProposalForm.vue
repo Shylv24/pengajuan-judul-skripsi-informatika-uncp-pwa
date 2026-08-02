@@ -359,7 +359,7 @@ async function doSubmit() {
       await sendPushToRole({
         role: 'kaprodi',
         title: 'Pengajuan Baru',
-        body: `"${submitted.proposed_title || 'Judul proposal'}" menunggu tinjauan.`,
+        body: `"${submitted.proposed_title || 'Judul skripsi'}" menunggu tinjauan.`,
         url: '/kaprodi',
       })
     } catch {

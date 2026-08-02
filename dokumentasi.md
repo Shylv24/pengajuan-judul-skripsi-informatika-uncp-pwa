@@ -1,5 +1,5 @@
 ---
-judul: "Dokumentasi Teknis Sistem Pengajuan Judul Proposal Skripsi Berbasis Progressive Web App"
+judul: "Dokumentasi Teknis Sistem Pengajuan Judul Skripsi Berbasis Progressive Web App"
 subjudul: "Cetak Biru Arsitektur, Perancangan, dan Panduan Pengembangan"
 institusi: "Program Studi Informatika, Universitas Cokroaminoto Palopo (UNCP)"
 penyusun: "Agung Prasetyo"
@@ -10,7 +10,7 @@ dokumen_terkait: [README.md, AGENTS.md, PLANNING.md, DESIGN.md, DEPLOY.md, REVIE
 url_produksi: "https://pengajuskripsiuncp.vercel.app"
 ---
 
-# Dokumentasi Teknis Sistem Pengajuan Judul Proposal Skripsi (PWA)
+# Dokumentasi Teknis Sistem Pengajuan Judul Skripsi (PWA)
 
 > **Sifat dokumen.** Berkas ini adalah *living document* — dokumen hidup yang berkembang bersama basis kode. Ia disusun dalam gaya penulisan ilmiah (skripsi/jurnal) sekaligus berfungsi sebagai **cetak biru tunggal** yang cukup lengkap untuk dijadikan rujukan oleh pengembang manusia maupun agen AI, tanpa perlu membaca seluruh berkas kode dan dokumentasi lain terlebih dahulu.
 >
@@ -20,7 +20,7 @@ url_produksi: "https://pengajuskripsiuncp.vercel.app"
 
 ## Abstrak
 
-Mahasiswa Program Studi Informatika Universitas Cokroaminoto Palopo mengajukan judul proposal skripsi melalui alur manual berbasis cetak formulir (Lampiran 1 & 2) yang diisi tangan dan diserahkan langsung kepada Ketua Program Studi (Kaprodi). Alur ini menimbulkan antrean yang tidak menentu, biaya cetak dan perjalanan, ketiadaan pelacakan status, serta arsip fisik yang rapuh. Penelitian ini merancang dan membangun sebuah **Progressive Web App (PWA)** *mobile-first* dan *offline-first* yang menggantikan alur kertas dengan formulir digital terstruktur yang selaras dengan template resmi. Sistem menekankan pengisian **Temuan Masalah** (≥ 300 kata) dan **Usulan Solusi** (≥ 200 kata), unggah referensi jurnal, verifikasi kelayakan, serta persetujuan Kaprodi secara asinkron dengan notifikasi *Web Push*. Arsitektur menganut pola *thin client, fat RLS*: seluruh aturan bisnis dan keamanan ditegakkan pada lapisan basis data (PostgreSQL + Row Level Security) melalui Supabase, sementara klien memperlakukan dirinya sebagai pihak tak-tepercaya. Kata kunci: *progressive web app, offline-first, row level security, Supabase, Vue 3, thesis proposal submission*.
+Mahasiswa Program Studi Informatika Universitas Cokroaminoto Palopo mengajukan judul skripsi melalui alur manual berbasis cetak formulir (Lampiran 1 & 2) yang diisi tangan dan diserahkan langsung kepada Ketua Program Studi (Kaprodi). Alur ini menimbulkan antrean yang tidak menentu, biaya cetak dan perjalanan, ketiadaan pelacakan status, serta arsip fisik yang rapuh. Penelitian ini merancang dan membangun sebuah **Progressive Web App (PWA)** *mobile-first* dan *offline-first* yang menggantikan alur kertas dengan formulir digital terstruktur yang selaras dengan template resmi. Sistem menekankan pengisian **Temuan Masalah** (≥ 300 kata) dan **Usulan Solusi** (≥ 200 kata), unggah referensi jurnal, verifikasi kelayakan, serta persetujuan Kaprodi secara asinkron dengan notifikasi *Web Push*. Arsitektur menganut pola *thin client, fat RLS*: seluruh aturan bisnis dan keamanan ditegakkan pada lapisan basis data (PostgreSQL + Row Level Security) melalui Supabase, sementara klien memperlakukan dirinya sebagai pihak tak-tepercaya. Kata kunci: *progressive web app, offline-first, row level security, Supabase, Vue 3, thesis proposal submission*.
 
 ---
 
@@ -63,7 +63,7 @@ Membangun PWA yang: (a) mendigitalkan formulir Lampiran 1 secara terstruktur dan
 
 ### 1.4 Batasan Penelitian (Scope Boundary)
 
-Sistem ini adalah **platform pengajuan judul proposal skripsi saja**, bukan alat siklus-hidup skripsi lengkap.
+Sistem ini adalah **platform pengajuan judul skripsi saja**, bukan alat siklus-hidup skripsi lengkap.
 
 **Termasuk lingkup (v1):**
 - Autentikasi berbasis peran: `student`, `kaprodi`, `admin` (tiga peran, tanpa login dosen).

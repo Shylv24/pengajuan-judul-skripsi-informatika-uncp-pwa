@@ -207,7 +207,7 @@ watch(showAllPeriods, () => {
               Mahasiswa
             </th>
             <th class="px-4 py-3 font-medium">
-              Judul proposal
+              Judul skripsi
             </th>
             <th class="px-4 py-3 font-medium">
               Konsentrasi

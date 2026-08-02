@@ -99,7 +99,7 @@ async function approve() {
     })
     await notify(
       'Pengajuan Disetujui',
-      'Judul proposal Anda telah disetujui. Penugasan pembimbing akan dilakukan oleh Admin.',
+      'Judul skripsi Anda telah disetujui. Penugasan pembimbing akan dilakukan oleh Admin.',
     )
     router.push({ name: homeRoute.value })
   } catch (e) {
