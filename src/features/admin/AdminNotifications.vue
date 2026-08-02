@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { Bell, Clock, Megaphone, Play, Save } from 'lucide-vue-next'
+import { Bell, Clock, Megaphone, Play, Save, Trash2 } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
 import AppToggle from '@/components/AppToggle.vue'
 import { formatSupabaseError } from '@/lib/supabase/errors'
-import { createAnnouncement, listAnnouncements } from '@/lib/supabase/announcements'
+import { createAnnouncement, listAnnouncements, deleteAnnouncement } from '@/lib/supabase/announcements'
 import {
   listNotificationRules,
   runNotificationDispatch,
@@ -137,6 +137,21 @@ async function runNow(force = true) {
     error.value = formatSupabaseError(e)
   } finally {
     running.value = false
+  }
+}
+
+async function removeAnnouncement(id: string) {
+  if (!confirm('Apakah Anda yakin ingin menghapus notifikasi ini? Ini juga akan menghapusnya dari riwayat mahasiswa.')) return
+  
+  const original = [...history.value]
+  history.value = history.value.filter(a => a.id !== id)
+  
+  try {
+    await deleteAnnouncement(id)
+    message.value = 'Notifikasi berhasil dihapus.'
+  } catch (e) {
+    history.value = original
+    error.value = formatSupabaseError(e)
   }
 }
 
@@ -434,6 +449,16 @@ onMounted(load)
             Draft · {{ new Date(item.created_at).toLocaleString('id-ID') }}
           </template>
         </p>
+        <div class="mt-3 flex justify-end">
+          <button
+            type="button"
+            class="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-label-sm font-semibold text-error hover:bg-error-container hover:text-on-error-container transition-colors"
+            @click="removeAnnouncement(item.id)"
+          >
+            <Trash2 class="h-4 w-4" />
+            Hapus
+          </button>
+        </div>
       </article>
     </section>
   </div>

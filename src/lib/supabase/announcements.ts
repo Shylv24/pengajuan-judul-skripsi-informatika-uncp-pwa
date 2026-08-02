@@ -77,3 +77,8 @@ export async function createAnnouncement(input: {
   if (error) throw error
   return data as Announcement
 }
+
+export async function deleteAnnouncement(announcementId: string): Promise<void> {
+  const { error } = await supabase.from('announcements').delete().eq('id', announcementId)
+  if (error) throw error
+}
