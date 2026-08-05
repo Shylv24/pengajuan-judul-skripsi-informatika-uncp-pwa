@@ -52,11 +52,30 @@ export async function searchStudents(
   const offset = opts?.offset ?? 0
   const q = query.trim()
 
+  // Preferred path: single server RPC (migration 0021) with trgm indexes.
+  try {
+    const { data, error } = await supabase.rpc('search_students', {
+      p_q: q,
+      p_period_id: opts?.periodId ?? null,
+      p_limit: limit,
+      p_offset: offset,
+    })
+    if (error) throw error
+    return (Array.isArray(data) ? data : []) as Profile[]
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    if (!/PGRST202|function .* does not exist|not found/i.test(msg)) throw err
+  }
+
+  // Legacy fallback (pre-0021): two-step fetch + filter.
   if (opts?.periodId) {
+    // Bounded inner fetch: RPC search_students (migration 0021+) replaces this
+    // client-side two-step once deployed. Kept lean to avoid unbounded IN lists.
     const { data: proposalRows, error: proposalError } = await supabase
       .from('proposals')
       .select('student_id')
       .eq('academic_period_id', opts.periodId)
+      .limit(500)
     if (proposalError) throw proposalError
     const studentIds = [...new Set((proposalRows ?? []).map((r) => r.student_id as string))]
     if (studentIds.length === 0) return []
@@ -113,28 +132,33 @@ export async function getStudentPeriodLabels(
   studentIds: string[],
 ): Promise<Map<string, string>> {
   if (studentIds.length === 0) return new Map()
-  const { data, error } = await supabase
-    .from('proposals')
-    .select('student_id, academic_period_id, academic_period:academic_periods(term, academic_year:academic_years(label))')
-    .in('student_id', studentIds)
-    .order('created_at', { ascending: false })
-  if (error) throw error
-
   const map = new Map<string, string>()
-  for (const row of data ?? []) {
-    const sid = row.student_id as string
-    if (map.has(sid)) continue
-    const periodRaw = row.academic_period as unknown
-    const period = Array.isArray(periodRaw) ? periodRaw[0] : periodRaw
-    const typed = period as {
-      term: 'ganjil' | 'genap'
-      academic_year: { label: string } | { label: string }[] | null
-    } | null
-    if (!typed) continue
-    const yearRaw = typed.academic_year
-    const year = Array.isArray(yearRaw) ? yearRaw[0] : yearRaw
-    if (year?.label) {
-      map.set(sid, formatPeriodLabel(year.label, typed.term))
+  // Chunk the IN list to stay within URL/query limits on large rosters.
+  const CHUNK = 200
+  for (let i = 0; i < studentIds.length; i += CHUNK) {
+    const slice = studentIds.slice(i, i + CHUNK)
+    const { data, error } = await supabase
+      .from('proposals')
+      .select('student_id, academic_period_id, academic_period:academic_periods(term, academic_year:academic_years(label))')
+      .in('student_id', slice)
+      .order('created_at', { ascending: false })
+    if (error) throw error
+
+    for (const row of data ?? []) {
+      const sid = row.student_id as string
+      if (map.has(sid)) continue
+      const periodRaw = row.academic_period as unknown
+      const period = Array.isArray(periodRaw) ? periodRaw[0] : periodRaw
+      const typed = period as {
+        term: 'ganjil' | 'genap'
+        academic_year: { label: string } | { label: string }[] | null
+      } | null
+      if (!typed) continue
+      const yearRaw = typed.academic_year
+      const year = Array.isArray(yearRaw) ? yearRaw[0] : yearRaw
+      if (year?.label) {
+        map.set(sid, formatPeriodLabel(year.label, typed.term))
+      }
     }
   }
   return map

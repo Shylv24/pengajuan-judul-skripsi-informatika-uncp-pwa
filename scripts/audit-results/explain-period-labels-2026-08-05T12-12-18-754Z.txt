@@ -1,0 +1,28 @@
+┌────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ QUERY PLAN                                                                                                                                                         │
+├────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Sort  (cost=104.63..104.88 rows=100 width=60) (actual time=0.659..0.667 rows=94 loops=1)                                                                           │
+│   Sort Key: pr.created_at DESC                                                                                                                                     │
+│   Sort Method: quicksort  Memory: 30kB                                                                                                                             │
+│   ->  Nested Loop  (cost=7.37..101.31 rows=100 width=60) (actual time=0.162..0.585 rows=94 loops=1)                                                                │
+│         ->  Nested Loop  (cost=7.22..83.37 rows=100 width=44) (actual time=0.151..0.455 rows=94 loops=1)                                                           │
+│               ->  Hash Semi Join  (cost=7.06..80.48 rows=100 width=40) (actual time=0.136..0.398 rows=94 loops=1)                                                  │
+│                     Hash Cond: (pr.student_id = profiles.id)                                                                                                       │
+│                     ->  Seq Scan on proposals pr  (cost=0.00..71.00 rows=500 width=40) (actual time=0.046..0.244 rows=500 loops=1)                                 │
+│                     ->  Hash  (cost=5.81..5.81 rows=100 width=16) (actual time=0.078..0.079 rows=100 loops=1)                                                      │
+│                           Buckets: 1024  Batches: 1  Memory Usage: 13kB                                                                                            │
+│                           ->  Limit  (cost=0.00..5.81 rows=100 width=16) (actual time=0.011..0.059 rows=100 loops=1)                                               │
+│                                 ->  Seq Scan on profiles  (cost=0.00..29.39 rows=506 width=16) (actual time=0.010..0.049 rows=100 loops=1)                         │
+│                                       Filter: (role = 'student'::user_role)                                                                                        │
+│                                       Rows Removed by Filter: 5                                                                                                    │
+│               ->  Memoize  (cost=0.16..0.21 rows=1 width=36) (actual time=0.000..0.000 rows=1 loops=94)                                                            │
+│                     Cache Key: pr.academic_period_id                                                                                                               │
+│                     Cache Mode: logical                                                                                                                            │
+│                     Hits: 93  Misses: 1  Evictions: 0  Overflows: 0  Memory Usage: 1kB                                                                             │
+│                     ->  Index Scan using academic_periods_pkey on academic_periods ap  (cost=0.15..0.20 rows=1 width=36) (actual time=0.010..0.010 rows=1 loops=1) │
+│                           Index Cond: (id = pr.academic_period_id)                                                                                                 │
+│         ->  Index Scan using academic_years_pkey on academic_years y  (cost=0.15..0.18 rows=1 width=48) (actual time=0.001..0.001 rows=1 loops=94)                 │
+│               Index Cond: (id = ap.academic_year_id)                                                                                                               │
+│ Planning Time: 1.786 ms                                                                                                                                            │
+│ Execution Time: 0.785 ms                                                                                                                                           │
+└────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

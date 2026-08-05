@@ -33,22 +33,33 @@ export const useSyncStore = defineStore('sync', () => {
   }
 
   // Flush all dirty local drafts to Supabase. Idempotent via client_id upsert.
+  // Replays run with bounded concurrency (oldest first) so a large offline
+  // backlog flushes in a few roundtrips instead of N serial requests.
   async function flush() {
     if (!online.value || syncing.value) return
     syncing.value = true
     try {
       const dirty = await listDirtyDrafts()
-      for (const draft of dirty) {
-        if (!isUuid(draft.client_id)) continue
-        // Only sync drafts bound to the current academic period (otherwise skip).
-        if (!draft.academic_period_id || !draft.concentration) continue
-        try {
-          await upsertProposal(draftToPayload(draft))
-          await markSynced(draft.client_id)
-        } catch (err) {
-          // Leave dirty for the next attempt (e.g. transient network).
-          console.warn('Sync failed for draft', draft.client_id, formatSupabaseError(err))
-        }
+      dirty.sort((a, b) => String(a.updated_at ?? '').localeCompare(String(b.updated_at ?? '')))
+      const CONCURRENCY = 4
+      let cursor = 0
+      while (cursor < dirty.length) {
+        const batch = dirty.slice(cursor, cursor + CONCURRENCY)
+        cursor += CONCURRENCY
+        await Promise.allSettled(
+          batch.map(async (draft) => {
+            if (!isUuid(draft.client_id)) return
+            // Only sync drafts bound to the current academic period (otherwise skip).
+            if (!draft.academic_period_id || !draft.concentration) return
+            try {
+              await upsertProposal(draftToPayload(draft))
+              await markSynced(draft.client_id)
+            } catch (err) {
+              // Leave dirty for the next attempt (e.g. transient network).
+              console.warn('Sync failed for draft', draft.client_id, formatSupabaseError(err))
+            }
+          }),
+        )
       }
     } finally {
       syncing.value = false

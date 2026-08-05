@@ -19,11 +19,17 @@ const supabase = createClient(
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
 )
 
-webpush.setVapidDetails(
-  Deno.env.get('VAPID_SUBJECT') ?? 'mailto:admin@example.com',
-  Deno.env.get('VAPID_PUBLIC_KEY')!,
-  Deno.env.get('VAPID_PRIVATE_KEY')!,
-)
+const vapidPublic = Deno.env.get('VAPID_PUBLIC_KEY')
+const vapidPrivate = Deno.env.get('VAPID_PRIVATE_KEY')
+if (!vapidPublic || !vapidPrivate) {
+  console.warn('push-notify: VAPID keys missing — push unavailable (in-app notifications still work)')
+} else {
+  webpush.setVapidDetails(
+    Deno.env.get('VAPID_SUBJECT') ?? 'mailto:admin@uncp.ac.id',
+    vapidPublic,
+    vapidPrivate,
+  )
+}
 
 Deno.serve(async (req) => {
   try {
@@ -94,6 +100,14 @@ Deno.serve(async (req) => {
     if (error) throw error
 
     const payload = JSON.stringify({ title, body, url: url ?? '/' })
+
+    // VAPID not configured — degrade gracefully instead of throwing per-send.
+    if (!vapidPublic || !vapidPrivate) {
+      return new Response(
+        JSON.stringify({ sent: 0, skipped: 'VAPID keys not configured on this function' }),
+        { status: 503, headers: { 'Content-Type': 'application/json' } },
+      )
+    }
 
     // Chunk fan-out to avoid Edge memory/timeout spikes under large subscriber sets.
     const CHUNK = 40

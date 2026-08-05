@@ -1,0 +1,23 @@
+┌────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ QUERY PLAN                                                                                                                                                     │
+├────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Aggregate  (cost=81.76..81.77 rows=1 width=8) (actual time=0.205..0.206 rows=1 loops=1)                                                                        │
+│   InitPlan 1                                                                                                                                                   │
+│     ->  Limit  (cost=1.45..8.95 rows=1 width=16) (actual time=0.018..0.019 rows=1 loops=1)                                                                     │
+│           ->  Nested Loop  (cost=1.45..8.95 rows=1 width=16) (actual time=0.018..0.018 rows=1 loops=1)                                                         │
+│                 ->  Index Scan using academic_years_label_key on academic_years y  (cost=0.15..2.37 rows=1 width=16) (actual time=0.010..0.010 rows=1 loops=1) │
+│                       Index Cond: (label = 'AUDIT 2026'::text)                                                                                                 │
+│                 ->  Bitmap Heap Scan on academic_periods ap  (cost=1.30..6.52 rows=6 width=32) (actual time=0.006..0.006 rows=1 loops=1)                       │
+│                       Recheck Cond: (y.id = academic_year_id)                                                                                                  │
+│                       Heap Blocks: exact=1                                                                                                                     │
+│                       ->  Bitmap Index Scan on academic_periods_year_idx  (cost=0.00..1.30 rows=6 width=0) (actual time=0.003..0.003 rows=1 loops=1)           │
+│                             Index Cond: (academic_year_id = y.id)                                                                                              │
+│   ->  Bitmap Heap Scan on proposals p  (cost=2.88..72.29 rows=210 width=0) (actual time=0.070..0.190 rows=210 loops=1)                                         │
+│         Recheck Cond: (status = ANY ('{submitted,under_review,revision_required}'::proposal_status[]))                                                         │
+│         Filter: (academic_period_id = (InitPlan 1).col1)                                                                                                       │
+│         Heap Blocks: exact=34                                                                                                                                  │
+│         ->  Bitmap Index Scan on proposals_status_idx  (cost=0.00..2.82 rows=210 width=0) (actual time=0.023..0.023 rows=210 loops=1)                          │
+│               Index Cond: (status = ANY ('{submitted,under_review,revision_required}'::proposal_status[]))                                                     │
+│ Planning Time: 1.531 ms                                                                                                                                        │
+│ Execution Time: 0.301 ms                                                                                                                                       │
+└────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

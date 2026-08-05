@@ -158,6 +158,22 @@ interface DecisionInput {
 }
 
 export async function decideProposal(input: DecisionInput): Promise<Proposal> {
+  // Preferred path: atomic server RPC (update + audit log in one roundtrip).
+  // Falls back to the legacy two-step when migration 0022 is not applied yet.
+  try {
+    const { data, error } = await supabase.rpc('decide_proposal', {
+      p_proposal_id: input.id,
+      p_status: input.status,
+      p_notes: input.notes ?? null,
+    })
+    if (error) throw error
+    return normalizeFullRow((data ?? {}) as Record<string, unknown>)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    // RPC missing (function not deployed) — PostgREST returns 404 PGRST202.
+    if (!/PGRST202|function .* does not exist|not found/i.test(msg)) throw err
+  }
+
   const patch: Partial<Proposal> = { status: input.status }
   if (input.status === 'approved') {
     patch.approved_by = input.actorId
@@ -241,6 +257,31 @@ export async function listApprovedForAssignment(opts?: {
   const { data, error } = await query
   if (error) throw error
   return (data ?? []).map((row) => normalizeStaffRow(row))
+}
+
+/** Lean rows for the admin notification badge — no student join, no long text. */
+export async function listApprovedNeedingSupervisors(opts?: {
+  limit?: number
+  periodId?: string | null
+  allPeriods?: boolean
+}): Promise<Pick<Proposal, 'id' | 'proposed_title' | 'approved_at' | 'updated_at' | 'supervisor_1_id' | 'supervisor_2_id'>[]> {
+  const limit = opts?.limit ?? 50
+  let query = supabase
+    .from('proposals')
+    .select('id, proposed_title, approved_at, updated_at, supervisor_1_id, supervisor_2_id')
+    .in('status', ['approved', 'completed'])
+    .order('approved_at', { ascending: false })
+    .limit(limit)
+  if (!opts?.allPeriods) {
+    const periodId = opts?.periodId ?? (await getCurrentAcademicPeriodId())
+    if (periodId) query = query.eq('academic_period_id', periodId)
+  }
+  const { data, error } = await query
+  if (error) throw error
+  return (data ?? []) as Pick<
+    Proposal,
+    'id' | 'proposed_title' | 'approved_at' | 'updated_at' | 'supervisor_1_id' | 'supervisor_2_id'
+  >[]
 }
 
 export async function addLog(entry: {

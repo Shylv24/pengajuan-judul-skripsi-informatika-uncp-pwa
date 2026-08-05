@@ -168,3 +168,84 @@ Audit terhadap fitur Superadmin CLI (`bun run superadmin`) dan mode pemeliharaan
 | M-5 | Penghapusan database tidak sengaja (human error). | Kehilangan seluruh proposal. | **Fixed** — CLI kini menampilkan *impact preview* sebelum menghapus dan mewajibkan frase konfirmasi secara eksplisit seperti "HAPUS PROPOSAL". |
 
 **Verdict:** Update telah selesai, dokumentasi (`AGENTS.md`, `README.md`) telah diperbarui. Migrasi `0016`, `0017`, dan `0018` siap untuk di-deploy ke remote.
+
+---
+
+## 9. Audit Mendalam — Logika, Performa & Skalabilitas (2026-08-05)
+
+**Baseline:** lint 0 errors · typecheck pass · test 72/72 · build pass · migrasi remote 0001–0020 ✓ (sebelum audit ini), 0001–0022 ✓ (setelah).
+
+**Metode:** audit statis (RLS, trigger, RPC, router, stores, Edge Functions) + `supabase db advisors` + EXPLAIN ANALYZE + load test terisolasi (500 mahasiswa / 500 proposal / 50 dosen di **periode akademik non-current** dengan user uji RLS-scoped) + race test konkurensi. Seluruh data sintetis dihapus setelah pengukuran (verify: 0 baris tersisa).
+
+### 🔴 Critical
+
+| ID | Temuan | Dampak | Status |
+|---|---|---|---|
+| C-5 | `handle_new_user` mempercayai `raw_user_meta_data->>'role'` dari **signup publik** | Siapa pun bisa membuat akun kaprodi/admin via `/signup` dengan metadata `role: 'admin'` (**terbukti eksploit** saat audit) | **Fixed — 0021**: role staf hanya diambil dari metadata bila pembuatnya `service_role` (jalur CLI Superadmin); signup biasa selalu `student`. Pasca-fix diverifikasi: signup `role=admin` menghasilkan profile `student` |
+
+### 🟡 High
+
+| ID | Temuan | Dampak | Status |
+|---|---|---|---|
+| H-7 | Policy `prop: kaprodi update` mengizinkan staf menulis **kolom apa pun** di proposals (risiko residual REVIEW §5) | Kaprodi bisa mengubah isi proposal, bukan hanya keputusan | **Fixed — 0022**: trigger `guard_proposal_staff_update` — kaprodi hanya kolom keputusan (status, revision_notes, approved_by, approved_at, submission_stage); admin + supervisor_1/2_id; mahasiswa tidak terpengaruh. Diverifikasi: update konten oleh kaprodi ditolak |
+| H-8 | `decideProposal` = update + insert log terpisah (non-atomik, 2 roundtrip) | Log audit bisa hilang jika update sukses lalu log gagal | **Fixed — 0022**: RPC `decide_proposal(uuid, text, text)` atomik (update + `approval_logs` dalam satu transaksi) + validasi transisi server-side; client pakai RPC dengan fallback 2-langkah bila RPC belum ter-deploy. Diverifikasi: status approved + 1 baris log |
+| H-9 | Pencarian mahasiswa dua langkah: fetch **semua** `student_id` per periode (tanpa limit) + IN clause besar, ILIKE tanpa indeks (Seq Scan) | Latensi naik linear dengan volume; payload IN membengkak | **Fixed — 0021**: RPC `search_students(p_q, p_period_id, p_limit, p_offset)` satu roundtrip + 5 GIN **pg_trgm** index. Ukur (p50, 500 baris): global 161→133ms; period-scoped 429→144ms (~3x) |
+| H-10 | `KaprodiDashboard` menyaring antrian dari 200 baris terbaru | Antrian **tidak lengkap** bila >200 proposal baru (bug logika) | **Fixed**: queue di-fetch independen (`listReviewQueue`) + tab Semua pakai pagination offset dengan tombol "Muat lebih banyak" |
+
+### 🟢 Medium & Low
+
+| ID | Temuan | Status |
+|---|---|---|
+| M-6 | `word_count`, `is_synthetic_student_email` tanpa `search_path` (advisors: function_search_path_mutable) | **Fixed — 0021** |
+| M-7 | Anon dapat memanggil RPC internal (`admin_dashboard_stats`, `supervisor_load_stats`, trigger functions, dll.) | **Fixed — 0021**: revoke EXECUTE anon pada ~21 fungsi; guard `is_staff()` internal tetap dipertahankan (anon tidak pernah mendapat data) |
+| M-8 | `getStudentPeriodLabels` IN list tak terbatas | **Fixed**: chunk 200 |
+| M-9 | Replay offline (`sync.ts`) berurutan (N roundtrip) | **Fixed**: batch concurrency 4, urut `updated_at` |
+| M-10 | Badge notifikasi admin menarik `listApprovedForAssignment` (500 baris + join) | **Fixed**: `listApprovedNeedingSupervisors` lean (50 baris, tanpa join/teks panjang) |
+| M-11 | `vite.config.ts` `devOptions.enabled: true` — bertentangan dengan AGENTS.md ("SW mati di dev") | **Fixed**: `false` |
+| M-12 | `push-notify` crash saat module-load bila VAPID env kosong | **Fixed**: warn + respons 503 `VAPID keys not configured` (graceful degrade ke in-app) |
+| L-3 | Indeks komposit period+status+date belum ada | **Fixed — 0021**: `(academic_period_id, status, submitted_at)` + `(…, approved_at desc)` |
+
+### Hasil pengukuran (dataset 500/500/50, periode non-current, 12 iterasi × concurrency 3)
+
+| Query | p50 | p95 | Payload |
+|---|---|---|---|
+| student: listMyProposals | 250–279 ms | 484–686 ms | 2 B (0 baris) |
+| kaprodi: review queue (167 baris) | 164–218 ms | 188–257 ms | 42 KB |
+| kaprodi: semua pengajuan (200) | 174–754 ms | 196–3308 ms* | 49.7 KB |
+| admin: dashboard stats RPC | 136–165 ms | 325–382 ms | 2.1 KB |
+| admin: supervisor load RPC | 118–138 ms | 141–239 ms | 12.4 KB |
+| admin: search global (100 baris) | 133–161 ms | 165–204 ms | 49 KB |
+| admin: search period (two-step → RPC) | 429 ms → 144 ms | — | 24 B → 2 B |
+| admin: listStudents (500) | 165–406 ms | 192–1414 ms* | 245 KB |
+| admin: approved for assignment (124) | 163–21005 ms* | 216–32094 ms* | 33 KB |
+
+\* nilai ekstrem dari satu sesi saat jaringan flaky (TransportError); rerun normal kembali ke kisaran rendah. Latensi didominasi RTT (~120–150 ms); beban query server < 2 ms @500 baris (EXPLAIN).
+
+### Konkurensi & idempotensi
+
+- 20 upsert paralel `client_id` sama → **1 baris** (idempotensi offline aman)
+- 20 insert paralel draft aktif mahasiswa+periode sama → **1 baris aktif**; insert serial duplikat ditolak unique index `one_active_proposal_per_period` (invariant DB terjaga)
+
+### NFR
+
+| Item | Hasil |
+|---|---|
+| JS awal (gzip) | ~169 KB (index 18 + vendor-core 64.7 + vendor-supabase 54.1 + vendor-dexie 32) — target < 200 KB ✓ |
+| EXPLAIN search | Seq Scan → BitmapOr 5× GIN trgm ✓ |
+| Migrasi remote | 0001–0022 applied ✓ |
+| Data uji | cleanup + verify 0 baris tersisa ✓ |
+
+### Checklist deploy
+
+1. `git push origin main` → Vercel auto-deploy (frontend).
+2. `bunx supabase functions deploy push-notify notification-dispatch` (perubahan graceful VAPID).
+3. Verifikasi manual: login NIM, review Kaprodi (approve/revisi/tolak → 1 klik + log), admin search mahasiswa (period + global), notifikasi badge.
+
+### Risiko residual
+
+| Risiko | Catatan |
+|---|---|
+| `assignProposalSupervisors` masih 2 langkah (update + log) | Frekuensi rendah, admin-only; RPC atomik lanjutan opsional |
+| Trigger guard kaprodi menolak update kolom non-keputusan oleh **admin** juga | By design (admin hanya boleh keputusan + supervisor); verifikasi/edit konten lewat form mahasiswa |
+| Rate limit Management API / flaky network selama pengukuran | Sudah ada retry di `scripts/audit-perf-2026.ts`; ulangi bila perlu |
+

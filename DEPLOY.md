@@ -1,4 +1,4 @@
-# Deploy ke Vercel — `pengajuskripsiuncp`
+﻿# Deploy ke Vercel — `pengajuskripsiuncp`
 
 Frontend PWA ini di-host di **Vercel**; backend tetap di **Supabase**.
 
@@ -39,11 +39,11 @@ Di **Project → Settings → Environment Variables**, tambahkan untuk **Product
 2. **Public key** → env `VITE_VAPID_PUBLIC_KEY` di Vercel (rebuild).
 3. **Private key** → secret Edge Function Supabase:
 
-```bash
+``bash
 supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:admin@uncp.ac.id
 supabase functions deploy push-notify
 supabase functions deploy notification-dispatch
-```
+``
 
 Tanpa VAPID, toggle **Notifikasi Push** disembunyikan dan status pengajuan tetap tampil di Notifikasi in-app.
 
@@ -53,22 +53,22 @@ Tanpa VAPID, toggle **Notifikasi Push** disembunyikan dan status pengajuan tetap
 2. Deploy `notification-dispatch` (lihat di atas).
 3. Set secret cron (opsional tapi disarankan untuk jadwal server):
 
-```bash
+``bash
 supabase secrets set NOTIFICATION_CRON_SECRET=…  # string acak panjang
-```
+``
 
 4. Jadwalkan pemanggilan berkala (tiap 15–60 menit), misalnya lewat [Supabase Cron](https://supabase.com/docs/guides/functions/schedule-functions) atau cron eksternal:
 
-```bash
+``bash
 curl -X POST "$SUPABASE_URL/functions/v1/notification-dispatch" \
   -H "Content-Type: application/json" \
   -H "x-cron-secret: $NOTIFICATION_CRON_SECRET" \
   -d '{"mode":"cron"}'
-```
+``
 
 Admin juga bisa **Kirim sekarang** / **Jalankan sekarang** dari `/admin?tab=notifications` tanpa menunggu cron. Pengumuman terjadwal diproses saat cron (atau tombol jalankan) berjalan.
 
-### Performa dashboard staf & fitur lanjutan (migration `0010`–`0020`)
+### Performa dashboard staf & fitur lanjutan (migration `0010`–`0022`)
 
 Jalankan `bunx supabase db push` (atau SQL Editor) agar:
 
@@ -82,6 +82,9 @@ Jalankan `bunx supabase db push` (atau SQL Editor) agar:
 - Seed pengaturan portal staf + policy baca publik (`0018`) — mode maintenance & custom path portal staf
 - FK pembimbing `ON DELETE SET NULL` saat dosen dihapus (`0019`)
 - Perbaikan trigger `handle_new_user` (NIM/phone dari metadata) + backfill profil (`0020`)
+- Pencarian mahasiswa: pg_trgm GIN index + RPC `search_students` satu roundtrip (`0021`)
+- Keamanan: fix eskalasi role signup publik (staf hanya via service_role), revoke anon RPC internal, search_path hardening (`0021`)
+- Guard kolom staf (kaprodi hanya kolom keputusan) + RPC `decide_proposal` atomik (`0022`)
 
 ### Semester berjalan ganjil/genap
 
@@ -111,10 +114,10 @@ Redirect OAuth Google memakai origin dinamis (`/auth/callback`), jadi domain pro
 - **Otomatis:** setiap push ke `main` di GitHub → Vercel build & deploy.
 - **Manual (CLI):** setelah `vercel login`:
 
-```bash
+``bash
 bunx vercel link          # pilih team, project name: pengajuskripsiuncp
 bunx vercel --prod
-```
+``
 
 ## 5. Domain kustom (opsional)
 

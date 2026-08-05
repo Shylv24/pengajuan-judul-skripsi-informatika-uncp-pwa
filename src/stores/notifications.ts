@@ -6,7 +6,7 @@ import {
   markAnnouncementRead,
   markAnnouncementsRead,
 } from '@/lib/supabase/announcements'
-import { listApprovedForAssignment, listReviewQueue } from '@/lib/supabase/proposals'
+import { listApprovedNeedingSupervisors, listReviewQueue } from '@/lib/supabase/proposals'
 import { listPendingVerificationRequests } from '@/lib/supabase/verification'
 import { useStudentProposalsStore } from '@/stores/studentProposals'
 import { STATUS_LABELS, type Proposal, type UserRole } from '@/lib/supabase/types'
@@ -156,7 +156,7 @@ export const useNotificationStore = defineStore('notifications', () => {
       } else if (role === 'admin') {
         const [pendingVerif, awaitingAssign] = await Promise.all([
           listPendingVerificationRequests().catch(() => []),
-          listApprovedForAssignment().catch(() => []),
+          listApprovedNeedingSupervisors().catch(() => []),
         ])
 
         const fromVerif: NotificationItem[] = pendingVerif.map((r) => ({

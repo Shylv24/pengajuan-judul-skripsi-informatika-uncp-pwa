@@ -22,6 +22,9 @@ const chrome = useShellChrome()
 const tab = ref<'queue' | 'all'>('queue')
 const queue = ref<ProposalWithStudent[]>([])
 const all = ref<ProposalWithStudent[]>([])
+const allOffset = ref(0)
+const allHasMore = ref(true)
+const loadingMore = ref(false)
 const doneCount = ref(0)
 const approvalRate = ref(0)
 const loading = ref(true)
@@ -43,21 +46,18 @@ function initials(p: ProposalWithStudent): string {
 
 async function load() {
   loading.value = true
-  const listOpts = { limit: 200, allPeriods: showAllPeriods.value }
   const countOpts = { allPeriods: showAllPeriods.value }
   try {
-    const [rows, decided, approved] = await Promise.all([
-      listAllProposals(listOpts),
+    const [rows, queueRows, decided, approved] = await Promise.all([
+      listAllProposals({ limit: 200, offset: 0, allPeriods: showAllPeriods.value }).catch(() => []),
+      listReviewQueue({ allPeriods: showAllPeriods.value }).catch(() => []),
       countProposalsByStatuses(['approved', 'rejected', 'completed'], countOpts).catch(() => 0),
       countProposalsByStatuses(['approved', 'completed'], countOpts).catch(() => 0),
     ])
     all.value = rows
-    queue.value = rows
-      .filter((p) => p.status === 'submitted' || p.status === 'under_review')
-      .sort((a, b) => String(a.submitted_at ?? '').localeCompare(String(b.submitted_at ?? '')))
-    if (queue.value.length === 0) {
-      queue.value = await listReviewQueue({ allPeriods: showAllPeriods.value }).catch(() => [])
-    }
+    allOffset.value = rows.length
+    allHasMore.value = rows.length >= 200
+    queue.value = queueRows
     doneCount.value = decided
     approvalRate.value = decided > 0 ? Math.round((approved / decided) * 100) : 0
   } finally {
@@ -65,10 +65,25 @@ async function load() {
   }
 }
 
+async function loadMore() {
+  if (loadingMore.value || !allHasMore.value) return
+  loadingMore.value = true
+  try {
+    const more = await listAllProposals({
+      limit: 200,
+      offset: allOffset.value,
+      allPeriods: showAllPeriods.value,
+    })
+    all.value = [...all.value, ...more]
+    allOffset.value += more.length
+    allHasMore.value = more.length >= 200
+  } finally {
+    loadingMore.value = false
+  }
+}
 function open(p: Proposal) {
   router.push({ name: 'kaprodi-review', params: { id: p.id } })
 }
-
 const tabTitle = computed(() => (tab.value === 'queue' ? 'Antrian' : 'Semua pengajuan'))
 const tabIndex = computed(() => (tab.value === 'queue' ? 1 : 2))
 
@@ -337,6 +352,20 @@ watch(showAllPeriods, () => {
             : 'Belum ada pengajuan yang tercatat.'
         }}
       </p>
+    </div>
+
+    <div
+      v-if="tab === 'all' && allHasMore"
+      class="flex justify-center pt-2"
+    >
+      <button
+        type="button"
+        class="rounded-xl border border-secondary bg-surface px-5 py-2.5 text-label-sm font-semibold text-secondary transition-colors hover:border-secondary/60 disabled:opacity-60"
+        :disabled="loadingMore"
+        @click="loadMore"
+      >
+        {{ loadingMore ? 'Memuat…' : 'Muat lebih banyak' }}
+      </button>
     </div>
   </div>
 </template>

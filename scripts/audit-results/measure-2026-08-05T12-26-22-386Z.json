@@ -1,0 +1,140 @@
+{
+  "periodId": "3455b125-1421-4448-b9fd-7b8305890961",
+  "results": [
+    {
+      "label": "student: listMyProposals",
+      "iterations": 12,
+      "p50": 269,
+      "p95": 564,
+      "p99": 564,
+      "bytes": 2,
+      "rows": 0
+    },
+    {
+      "label": "student: checkEligibility RPC",
+      "iterations": 12,
+      "p50": 339,
+      "p95": 410,
+      "p99": 410,
+      "bytes": 40,
+      "rows": 1
+    },
+    {
+      "label": "student: isSubmissionDayOpen RPC",
+      "iterations": 12,
+      "p50": 143,
+      "p95": 200,
+      "p99": 200,
+      "bytes": 4,
+      "rows": 0
+    },
+    {
+      "label": "student: announcements (notification path)",
+      "iterations": 12,
+      "p50": 149,
+      "p95": 160,
+      "p99": 160,
+      "bytes": 2,
+      "rows": 0
+    },
+    {
+      "label": "kaprodi: review queue (audit period)",
+      "iterations": 12,
+      "p50": 218,
+      "p95": 257,
+      "p99": 257,
+      "bytes": 42969,
+      "rows": 167
+    },
+    {
+      "label": "kaprodi: all proposals page (200)",
+      "iterations": 12,
+      "p50": 238,
+      "p95": 639,
+      "p99": 639,
+      "bytes": 50679,
+      "rows": 200
+    },
+    {
+      "label": "kaprodi: counts by status (3 queries)",
+      "iterations": 12,
+      "p50": 4340,
+      "p95": 20074,
+      "p99": 20074,
+      "bytes": 2,
+      "rows": 0
+    },
+    {
+      "label": "admin: dashboard stats RPC (period)",
+      "iterations": 12,
+      "p50": 136,
+      "p95": 351,
+      "p99": 351,
+      "bytes": 2157,
+      "rows": 0
+    },
+    {
+      "label": "admin: supervisor load stats RPC",
+      "iterations": 12,
+      "p50": 138,
+      "p95": 239,
+      "p99": 239,
+      "bytes": 12612,
+      "rows": 0
+    },
+    {
+      "label": "admin: searchStudents(\"a\") global",
+      "iterations": 12,
+      "p50": 151,
+      "p95": 174,
+      "p99": 174,
+      "bytes": 50068,
+      "rows": 100
+    },
+    {
+      "label": "admin: searchStudents(\"budi\", period) two-step",
+      "iterations": 12,
+      "p50": 887,
+      "p95": 1489,
+      "p99": 1489,
+      "bytes": 24,
+      "rows": 0
+    },
+    {
+      "label": "admin: listStudents page (500)",
+      "iterations": 12,
+      "p50": 406,
+      "p95": 1414,
+      "p99": 1414,
+      "bytes": 250468,
+      "rows": 500
+    },
+    {
+      "label": "admin: approved for assignment (200)",
+      "iterations": 12,
+      "p50": 21005,
+      "p95": 32094,
+      "p99": 32094,
+      "bytes": 34118,
+      "rows": 124
+    },
+    {
+      "label": "admin: pending verification queue",
+      "iterations": 12,
+      "p50": 139,
+      "p95": 335,
+      "p99": 335,
+      "bytes": 2,
+      "rows": 0
+    },
+    {
+      "label": "admin: notification badge (lean pair)",
+      "iterations": 12,
+      "p50": 281,
+      "p95": 375,
+      "p99": 375,
+      "bytes": 2,
+      "rows": 0
+    }
+  ]
+}
