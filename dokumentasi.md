@@ -180,7 +180,7 @@ src/
 └── router/            # Vue Router + role meta guard
 
 supabase/
-├── migrations/        # skema SQL + RLS + performa (0010–0022; academic_periods, NUPTK, stats, role guard, portal)
+├── migrations/        # skema SQL + RLS + performa (0010–0023; academic_periods, NUPTK, stats, role guard, portal)
 └── functions/         # Edge Functions (push-notify, notification-dispatch)
 
 scripts/               # smoke/e2e/provisioning (bukan Vitest)
@@ -282,6 +282,7 @@ Skema, RLS, dan seed berada di `supabase/migrations/` dan diterapkan berurutan v
 | `0020_fix_handle_new_user_nim.sql` | Perbaikan trigger `handle_new_user` (restore NIM/phone dari metadata) + backfill profil |
 | `0021_perf_and_security.sql` | pg_trgm GIN index pencarian, RPC `search_students`, perbaikan eskalasi role (staf hanya via `service_role`), search_path hardening, revoke anon RPC internal |
 | `0022_staff_guards_and_atomic_decision.sql` | Guard kolom update staf (kaprodi: keputusan saja) + RPC `decide_proposal` atomik (update + audit log) |
+| `0023_atomic_supervisor_assignment.sql` | RPC `assign_proposal_supervisors` atomik (admin-only; update + audit log satu transaksi) |
 
 > **Catatan operasional.** Migrasi `0010`–`0022` wajib diterapkan di remote agar RPC statistik, periode akademik, indeks, fitur CLI Superadmin & maintenance mode, FK pembimbing, pencarian trgm, dan keputusan atomik aktif; tanpanya UI tetap jalan lewat *fallback* client-side namun lebih lambat pada data besar dan sebagian fitur (aktifkan semester, hapus dosen, portal staf, search period) bisa gagal.
 

@@ -173,7 +173,7 @@ Audit terhadap fitur Superadmin CLI (`bun run superadmin`) dan mode pemeliharaan
 
 ## 9. Audit Mendalam — Logika, Performa & Skalabilitas (2026-08-05)
 
-**Baseline:** lint 0 errors · typecheck pass · test **77/77** (72 baseline + 5 spec baru: sync batch concurrency, RPC search fallback) · build pass · migrasi remote 0001–0020 ✓ (sebelum audit ini), 0001–0022 ✓ (setelah).
+**Baseline:** lint 0 errors · typecheck pass · test **80/80** (72 baseline + 8 spec baru: sync batch concurrency, RPC search fallback, RPC assign fallback) · build pass · migrasi remote 0001–0020 ✓ (sebelum audit ini), **0001–0023 ✓ + Edge Functions ter-deploy** (setelah).
 
 **Metode:** audit statis (RLS, trigger, RPC, router, stores, Edge Functions) + `supabase db advisors` + EXPLAIN ANALYZE + load test terisolasi (500 mahasiswa / 500 proposal / 50 dosen di **periode akademik non-current** dengan user uji RLS-scoped) + race test konkurensi. Seluruh data sintetis dihapus setelah pengukuran (verify: 0 baris tersisa).
 
@@ -232,20 +232,22 @@ Audit terhadap fitur Superadmin CLI (`bun run superadmin`) dan mode pemeliharaan
 |---|---|
 | JS awal (gzip) | ~169 KB (index 18 + vendor-core 64.7 + vendor-supabase 54.1 + vendor-dexie 32) — target < 200 KB ✓ |
 | EXPLAIN search | Seq Scan → BitmapOr 5× GIN trgm ✓ |
-| Migrasi remote | 0001–0022 applied ✓ |
+| Migrasi remote | 0001–0023 applied ✓ |
 | Data uji | cleanup + verify 0 baris tersisa ✓ |
 
 ### Checklist deploy
 
-1. `git push origin main` → Vercel auto-deploy (frontend).
-2. `bunx supabase functions deploy push-notify notification-dispatch` (perubahan graceful VAPID).
-3. Verifikasi manual: login NIM, review Kaprodi (approve/revisi/tolak → 1 klik + log), admin search mahasiswa (period + global), notifikasi badge.
+1. `git push origin main` → Vercel auto-deploy (frontend). **Belum dilakukan — butuh `git push` dari Anda.**
+2. `bunx supabase functions deploy push-notify notification-dispatch` — **✅ selesai dalam audit ini.**
+3. `bunx supabase db push` (0021–0023) — **✅ selesai dalam audit ini.**
+4. Verifikasi manual: login NIM, review Kaprodi (approve/revisi/tolak → 1 klik + log), admin assign pembimbing (atomik + log), admin search mahasiswa (period + global), notifikasi badge.
 
 ### Risiko residual
 
 | Risiko | Catatan |
 |---|---|
-| `assignProposalSupervisors` masih 2 langkah (update + log) | Frekuensi rendah, admin-only; RPC atomik lanjutan opsional |
-| Trigger guard kaprodi menolak update kolom non-keputusan oleh **admin** juga | By design (admin hanya boleh keputusan + supervisor); verifikasi/edit konten lewat form mahasiswa |
+| Lighthouse skor penuh belum dijalankan (tooling browser butuh instalasi interaktif) | Digantikan bukti: cold-load profile (8 request, TTFB 1–8ms lokal, ~172 KB gzip awal, SW precache 61 entri terverifikasi) + bundle < 200 KB + EXPLAIN + latensi. Jalankan Lighthouse CI manual di perangkat sebelum sidang |
+| `assignProposalSupervisors` atomik | **Ditutup — 0023**: RPC `assign_proposal_supervisors` (update + log satu transaksi, admin-only). Diverifikasi live: decide→approved, assign→completed, kaprodi diblokir, 2 baris log |
+| Edge Functions deploy | **Selesai dalam audit ini**: `push-notify` + `notification-dispatch` di-deploy (graceful VAPID aktif) |
 | Rate limit Management API / flaky network selama pengukuran | Sudah ada retry di `scripts/audit-perf-2026.ts`; ulangi bila perlu |
 

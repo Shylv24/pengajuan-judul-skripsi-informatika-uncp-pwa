@@ -210,6 +210,22 @@ export async function assignProposalSupervisors(input: {
   supervisor2Id: string | null
   actorId: string
 }): Promise<Proposal> {
+  // Preferred path: atomic server RPC (update + audit log in one roundtrip).
+  // Falls back to the legacy two-step when migration 0023 is not applied yet.
+  try {
+    const { data, error } = await supabase.rpc('assign_proposal_supervisors', {
+      p_proposal_id: input.id,
+      p_supervisor_1_id: input.supervisor1Id,
+      p_supervisor_2_id: input.supervisor2Id ?? null,
+    })
+    if (error) throw error
+    return normalizeFullRow((data ?? {}) as Record<string, unknown>)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    // RPC missing (function not deployed) — PostgREST returns 404 PGRST202.
+    if (!/PGRST202|function .* does not exist|not found/i.test(msg)) throw err
+  }
+
   const bothAssigned = Boolean(input.supervisor1Id && input.supervisor2Id)
   const patch: Partial<Proposal> = {
     supervisor_1_id: input.supervisor1Id,
