@@ -64,7 +64,7 @@ Terapkan skema & RLS dari folder `supabase/migrations/` melalui Supabase SQL edi
 supabase db push
 ```
 
-Migrasi seed mengisi aturan kelayakan default (SKS ≥ 130, semester ≥ 7, PDK lulus, registrasi aktif) dan jadwal hari pengajuan contoh. Terapkan semua migrasi hingga `0022_staff_guards_and_atomic_decision.sql`.
+Migrasi seed mengisi aturan kelayakan default (SKS ≥ 130, semester ≥ 7, PDK lulus, registrasi aktif) dan jadwal hari pengajuan contoh. Terapkan semua migrasi hingga `0023_atomic_supervisor_assignment.sql`.
 
 ### Mengelola Akun Staf (Admin & Kaprodi)
 
@@ -137,7 +137,7 @@ src/
 │   └── pwaInstall.ts   # logika snooze & deteksi platform install
 └── router/             # Vue Router + role guards
 supabase/
-├── migrations/         # skema + RLS + indeks/RPC (0010–0022)
+├── migrations/         # skema + RLS + indeks/RPC (0010–0023)
 └── functions/          # Edge Functions (push-notify, notification-dispatch)
 scripts/                # smoke test, e2e, provisioning agent
 ```

@@ -334,7 +334,7 @@ push_subscriptions
 |---|---|---|
 | No SIAKAD integration | No API v1 | CSV bulk import |
 | Dynamic form field versioning | Soft deactivate only | Snapshot answers at submit if campus needs audit of old form versions |
-| Remote may lack migration `0010`–`0022` | Perf RPC/indexes + academic periods + stats overload cleanup + role guard/portal settings shipped in repo; need `supabase db push` | Apply before load testing / UAT staff dashboards |
+| Remote may lack migration `0010`–`0023` | Perf RPC/indexes + academic periods + stats overload cleanup + role guard/portal settings shipped in repo; need `supabase db push` | Apply before load testing / UAT staff dashboards |
 
 ## Open Questions & Decision Changelog
 
@@ -363,4 +363,5 @@ push_subscriptions
 | 2026-07-13 | Remove Kaprodi `submission_stage` UI; Admin students/supervisors search+sort; role-split notifications (admin ≠ kaprodi queue) | UX + role hygiene — AGENTS/dokumentasi sync |
 | 2026-07-27 | Academic periods (0013–0015); fluid sidebar pushes content; mark-all-read on Notifikasi open; AppSelect + mobile keyboard; remove dead Background Sync registration; admin trend chart height fix; institution naming → Universitas Cokroaminoto Palopo | Audit remediation + UX polish — full docs sync |
 | 2026-08-05 | Docs sync: migrations 0016–0020 (role guard bypass, portal settings, supervisor FK cascade, `handle_new_user` fix) documented in dokumentasi/AGENTS/README/DEPLOY; REVIEW.md garbage line removed; `dev-dist/` untracked + gitignored | Documentation drift cleanup |
-| 2026-08-05 | Audit mendalam: migrations 0021–0022 (pg_trgm + `search_students` RPC, fix eskalasi role signup, guard kolom staf, `decide_proposal` atomik); sync batch offline (concurrency 4); Kaprodi queue independen + load-more; lean notifikasi admin; `devOptions.enabled=false`; push-notify graceful VAPID | High-traffic readiness — REVIEW §9 |
+| 2026-08-05 | Audit mendalam: migrations 0021–0023 (pg_trgm + `search_students` RPC, fix eskalasi role signup, guard kolom staf, `decide_proposal` & `assign_proposal_supervisors` atomik); sync batch offline (concurrency 4); Kaprodi queue independen + load-more; lean notifikasi admin; `devOptions.enabled=false`; push-notify graceful VAPID | High-traffic readiness — REVIEW §9 |
+| 2026-08-05 | Verifikasi final: Lighthouse mobile 94/98/100/100 (FCP 2.1s, LCP 2.5s, TBT 10ms, CLS 0.003); workflow runtime live 11/11 PASS; guard regression matrix; data uji 0 baris; migrasi 0001–0023 + Edge Functions deployed; frontend pushed (Vercel auto-deploy) | Delivery & validation — REVIEW §9 |

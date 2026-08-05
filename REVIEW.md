@@ -1,9 +1,9 @@
 ---
-review_date: 2026-07-27
-scope: Audit & Remediasi Menyeluruh (frontend, Supabase, Edge Functions, docs, tests)
-baseline: lint 0 errors · typecheck pass · test 71/71 · build pass
-migrations_remote: 0001–0014 applied · 0015 pending push
-verdict: remediated — deploy 0015 + edge functions before production UAT
+review_date: 2026-08-05
+scope: Audit & Remediasi Menyeluruh (frontend, Supabase, Edge Functions, docs, tests) + Audit Mendalam Perf/Skalabilitas (REVIEW §9)
+baseline: lint 0 errors · typecheck pass · test 80/80 · build pass
+migrations_remote: 0001–0023 applied · Edge Functions deployed (push-notify v8, notification-dispatch v5)
+verdict: remediated & validated — Lighthouse mobile 94/98/100/100, workflow runtime 11/11 PASS, frontend pushed (Vercel auto-deploy). Sisa: UAT perangkat + set semester berjalan.
 ---
 # REVIEW.md — Audit & Remediasi Menyeluruh
 

@@ -68,7 +68,7 @@ curl -X POST "$SUPABASE_URL/functions/v1/notification-dispatch" \
 
 Admin juga bisa **Kirim sekarang** / **Jalankan sekarang** dari `/admin?tab=notifications` tanpa menunggu cron. Pengumuman terjadwal diproses saat cron (atau tombol jalankan) berjalan.
 
-### Performa dashboard staf & fitur lanjutan (migration `0010`–`0022`)
+### Performa dashboard staf & fitur lanjutan (migration `0010`–`0023`)
 
 Jalankan `bunx supabase db push` (atau SQL Editor) agar:
 
@@ -85,6 +85,7 @@ Jalankan `bunx supabase db push` (atau SQL Editor) agar:
 - Pencarian mahasiswa: pg_trgm GIN index + RPC `search_students` satu roundtrip (`0021`)
 - Keamanan: fix eskalasi role signup publik (staf hanya via service_role), revoke anon RPC internal, search_path hardening (`0021`)
 - Guard kolom staf (kaprodi hanya kolom keputusan) + RPC `decide_proposal` atomik (`0022`)
+- RPC `assign_proposal_supervisors` atomik (admin-only; update + audit log satu transaksi) (`0023`)
 
 ### Semester berjalan ganjil/genap
 

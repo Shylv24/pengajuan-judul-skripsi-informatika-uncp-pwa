@@ -4,7 +4,7 @@ subjudul: "Cetak Biru Arsitektur, Perancangan, dan Panduan Pengembangan"
 institusi: "Program Studi Informatika, Universitas Cokroaminoto Palopo (UNCP)"
 penyusun: "Agung Prasetyo"
 status: living-document
-versi: "1.5.0"
+versi: "1.6.0"
 selaras_dengan_kode: "2026-08-05"
 dokumen_terkait: [README.md, AGENTS.md, PLANNING.md, DESIGN.md, DEPLOY.md, REVIEW.md]
 url_produksi: "https://pengajuskripsiuncp.vercel.app"
@@ -284,7 +284,7 @@ Skema, RLS, dan seed berada di `supabase/migrations/` dan diterapkan berurutan v
 | `0022_staff_guards_and_atomic_decision.sql` | Guard kolom update staf (kaprodi: keputusan saja) + RPC `decide_proposal` atomik (update + audit log) |
 | `0023_atomic_supervisor_assignment.sql` | RPC `assign_proposal_supervisors` atomik (admin-only; update + audit log satu transaksi) |
 
-> **Catatan operasional.** Migrasi `0010`–`0022` wajib diterapkan di remote agar RPC statistik, periode akademik, indeks, fitur CLI Superadmin & maintenance mode, FK pembimbing, pencarian trgm, dan keputusan atomik aktif; tanpanya UI tetap jalan lewat *fallback* client-side namun lebih lambat pada data besar dan sebagian fitur (aktifkan semester, hapus dosen, portal staf, search period) bisa gagal.
+> **Catatan operasional.** Migrasi `0010`–`0023` wajib diterapkan di remote agar RPC statistik, periode akademik, indeks, fitur CLI Superadmin & maintenance mode, FK pembimbing, pencarian trgm, dan keputusan atomik aktif; tanpanya UI tetap jalan lewat *fallback* client-side namun lebih lambat pada data besar dan sebagian fitur (aktifkan semester, hapus dosen, portal staf, search period) bisa gagal.
 
 ### 4.3 Invarian Bisnis (Business Invariants)
 
@@ -598,3 +598,4 @@ Dokumen ini **hidup bersama kode**. Perbarui ketika terjadi perubahan materiil:
 | 1.3.0 | 2026-07-29 | Optimasi Lighthouse (GPU animations, chunk splitting, font preload); penambahan troubleshooting Windows untuk Bun/Vitest |
 | 1.4.0 | 2026-08-05 | Dokumentasi migrasi `0016`–`0020` (role guard service_role, portal settings, FK cascade, `handle_new_user`) di seluruh dokumen |
 | 1.5.0 | 2026-08-05 | Audit mendalam: migrasi `0021`–`0022` (pg_trgm + `search_students`, fix eskalasi role, guard kolom staf, `decide_proposal` atomik); sync batch offline; pagination Kaprodi; lean notifikasi; push-notify graceful VAPID |
+| 1.6.0 | 2026-08-05 | Verifikasi final: migrasi `0023` (assign atomik), Lighthouse mobile 94/98/100/100, workflow runtime live 11/11 PASS, guard regression matrix, data uji 0 baris, migrasi 0001–0023 + Edge Functions deployed, frontend pushed ke Vercel |
