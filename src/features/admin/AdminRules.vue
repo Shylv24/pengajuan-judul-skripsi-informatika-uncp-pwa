@@ -59,8 +59,13 @@ async function toggleActive(rule: EligibilityRule, value: boolean) {
   savingKey.value = rule.rule_key
   message.value = ''
   try {
-    await updateRuleFull(rule.rule_key, { isActive: value })
+    // Boolean rules are enforced solely by `is_active`; keep rule_value in
+    // sync so the stored data never contradicts the toggle.
+    const patch: { isActive: boolean; ruleValue?: string } = { isActive: value }
+    if (isBoolean(rule.rule_key)) patch.ruleValue = value ? 'true' : 'false'
+    await updateRuleFull(rule.rule_key, patch)
     rule.is_active = value
+    if (patch.ruleValue) rule.rule_value = patch.ruleValue
     message.value = value ? 'Kriteria diaktifkan.' : 'Kriteria dinonaktifkan.'
   } finally {
     savingKey.value = null
@@ -122,16 +127,9 @@ onMounted(load)
 
         <div
           v-if="isBoolean(rule.rule_key)"
-          class="mt-2 flex items-center justify-between rounded-lg bg-surface-container-low/50 px-3 py-1.5"
+          class="mt-2 rounded-lg bg-surface-container-low/50 px-3 py-1.5 text-caption text-on-surface-variant"
         >
-          <span class="text-caption text-on-surface-variant">
-            Nilai: <span class="font-medium text-on-surface">{{ rule.rule_value === 'true' ? 'Ya' : 'Tidak' }}</span>
-          </span>
-          <AppToggle
-            :model-value="rule.rule_value === 'true'"
-            :disabled="!rule.is_active || savingKey === rule.rule_key"
-            @update:model-value="(v) => { rule.rule_value = v ? 'true' : 'false'; saveValue(rule) }"
-          />
+          Aktif = syarat diwajibkan · Nonaktif = syarat tidak diperiksa.
         </div>
 
         <div

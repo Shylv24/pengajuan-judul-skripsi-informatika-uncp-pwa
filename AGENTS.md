@@ -64,7 +64,7 @@ Supabase local (when initialized):
 
 ```bash
 supabase start               # local Supabase stack
-supabase db push             # apply pending migrations (0010–0025; see migrations/)
+supabase db push             # apply pending migrations (0010–0026; see migrations/)
 supabase functions serve     # local Edge Functions
 ```
 
@@ -136,7 +136,7 @@ supabase/
 
 **Eligibility rules (admin-configurable via tab Kriteria):**
 - `min_sks`, `min_semester` (numeric) — setiap rule punya toggle **aktif/nonaktif** + input nilai. Nonaktif → rule tidak diperiksa (di-omit dari checklist mahasiswa & skip di `check_student_eligibility`).
-- `require_pdk`, `require_registration`, `use_payment_import` (boolean toggles) — toggle `is_active` mengontrol enforcement; sub-toggle `rule_value` (Ya/Tidak) untuk boolean.
+- `require_pdk`, `require_registration`, `use_payment_import` (boolean toggles) — enforcement **hanya** dikontrol toggle `is_active` (aktif = diwajibkan `true`, nonaktif = tidak diperiksa). Tidak ada sub-toggle nilai di UI; `rule_value` di-normalisasi otomatis saat toggle (`AdminRules.toggleActive`) dan tidak lagi dibaca oleh `check_student_eligibility` (migrasi 0026).
 - `use_payment_import` — when active, `check_student_eligibility` prefers `payment_records` for the current academic period as the registration source of truth, falling back to `profiles.is_registered_current_semester`. Toggle dimatikan → sistem kembali ke mode flag manual.
 - Checklist mahasiswa (`buildChecklist`) honor rule aktif: rule nonaktif di-omit dari daftar; nilai numeric dipakai sebagai threshold aktual. FAB "Ajukan" juga fetch rules agar tidak memblokir mahasiswa saat rule dimatikan admin.
 
@@ -156,7 +156,7 @@ supabase/
 - Supervisor load: `supervisor_load_stats()` RPC first (`supervisors.ts`); client aggregation is fallback.
 - Student proposal list: shared `stores/studentProposals.ts` with inflight dedupe (AppShell FAB + views).
 - Kaprodi dashboard: single lean fetch + count helpers — avoid triple full-table downloads.
-- Push fan-out: Edge Functions chunk recipients (~40). Migrations `0010`–`0025` must be applied on remote for RPCs, indexes, role guard bypass, portal settings, payment import pipeline, and writing guides storage bucket.
+- Push fan-out: Edge Functions chunk recipients (~40). Migrations `0010`–`0026` must be applied on remote for RPCs, indexes, role guard bypass, portal settings, payment import pipeline, writing guides storage bucket, and the boolean-rule simplification.
 - **Academic periods:** `academic_periods` (ganjil/genap + `is_current`) scopes submission schedules, proposal pipeline (one active per period), staff filters, and `is_submission_day_open()`. Admin sets semester berjalan in tab Jadwal.
 
 ## Code Style
