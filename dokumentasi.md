@@ -4,8 +4,8 @@ subjudul: "Cetak Biru Arsitektur, Perancangan, dan Panduan Pengembangan"
 institusi: "Program Studi Informatika, Universitas Cokroaminoto Palopo (UNCP)"
 penyusun: "Agung Prasetyo"
 status: living-document
-versi: "1.3.0"
-selaras_dengan_kode: "2026-07-29"
+versi: "1.4.0"
+selaras_dengan_kode: "2026-08-05"
 dokumen_terkait: [README.md, AGENTS.md, PLANNING.md, DESIGN.md, DEPLOY.md, REVIEW.md]
 url_produksi: "https://pengajuskripsiuncp.vercel.app"
 ---
@@ -180,7 +180,7 @@ src/
 └── router/            # Vue Router + role meta guard
 
 supabase/
-├── migrations/        # skema SQL + RLS + performa (0010–0015; academic_periods, NUPTK, stats)
+├── migrations/        # skema SQL + RLS + performa (0010–0020; academic_periods, NUPTK, stats, role guard, portal)
 └── functions/         # Edge Functions (push-notify, notification-dispatch)
 
 scripts/               # smoke/e2e/provisioning (bukan Vitest)
@@ -275,8 +275,13 @@ Skema, RLS, dan seed berada di `supabase/migrations/` dan diterapkan berurutan v
 | `0013_academic_periods.sql` | Tabel `academic_periods`; scope proposal & jadwal per periode; RPC `admin_dashboard_stats(uuid)` |
 | `0014_fix_set_current_period.sql` | Perbaikan `set_current_academic_period()` (WHERE clause eksplisit) |
 | `0015_admin_stats_overload.sql` | Drop overload `admin_dashboard_stats()` tanpa argumen |
+| `0016_service_role_role_change.sql` | Bypass `guard_role_change` untuk `service_role` (CLI Superadmin dapat mengubah role) |
+| `0017_fix_service_role_guard.sql` | Perbaikan lanjutan guard role untuk pembuatan akun staf via CLI |
+| `0018_staff_portal_settings.sql` | Seed pengaturan portal staf (`staff_login_path`, `staff_portal_enabled`) + policy baca publik |
+| `0019_supervisor_delete_cascade.sql` | FK pembimbing `ON DELETE SET NULL` saat dosen dihapus |
+| `0020_fix_handle_new_user_nim.sql` | Perbaikan trigger `handle_new_user` (restore NIM/phone dari metadata) + backfill profil |
 
-> **Catatan operasional.** Migrasi `0010`–`0015` wajib diterapkan di remote agar RPC statistik, periode akademik, dan indeks aktif; tanpanya UI tetap jalan lewat *fallback* client-side namun lebih lambat pada data besar.
+> **Catatan operasional.** Migrasi `0010`–`0020` wajib diterapkan di remote agar RPC statistik, periode akademik, indeks, fitur CLI Superadmin & maintenance mode, serta FK pembimbing aktif; tanpanya UI tetap jalan lewat *fallback* client-side namun lebih lambat pada data besar dan sebagian fitur (aktifkan semester, hapus dosen, portal staf) bisa gagal.
 
 ### 4.3 Invarian Bisnis (Business Invariants)
 
@@ -588,3 +593,4 @@ Dokumen ini **hidup bersama kode**. Perbarui ketika terjadi perubahan materiil:
 | 1.1.0 | 2026-07-13 | Penugasan pembimbing pindah ke Admin + visibilitas beban; Kaprodi hanya keputusan judul |
 | 1.2.0 | 2026-07-13 | Hapus UI tahap Kaprodi; notifikasi per peran; Admin cari/urut mahasiswa & dosen; sinkron AGENTS/README/PLANNING |
 | 1.3.0 | 2026-07-29 | Optimasi Lighthouse (GPU animations, chunk splitting, font preload); penambahan troubleshooting Windows untuk Bun/Vitest |
+| 1.4.0 | 2026-08-05 | Dokumentasi migrasi `0016`–`0020` (role guard service_role, portal settings, FK cascade, `handle_new_user`) di seluruh dokumen |

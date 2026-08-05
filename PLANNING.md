@@ -334,7 +334,7 @@ push_subscriptions
 |---|---|---|
 | No SIAKAD integration | No API v1 | CSV bulk import |
 | Dynamic form field versioning | Soft deactivate only | Snapshot answers at submit if campus needs audit of old form versions |
-| Remote may lack migration `0010`–`0015` | Perf RPC/indexes + academic periods + stats overload cleanup shipped in repo; need `supabase db push` | Apply before load testing / UAT staff dashboards |
+| Remote may lack migration `0010`–`0020` | Perf RPC/indexes + academic periods + stats overload cleanup + role guard/portal settings shipped in repo; need `supabase db push` | Apply before load testing / UAT staff dashboards |
 
 ## Open Questions & Decision Changelog
 
@@ -362,3 +362,4 @@ push_subscriptions
 | 2026-07-13 | Admin assigns Pembimbing I & II + load visibility; Kaprodi title-only decisions; migration `0011_supervisor_load_stats` | Fair distribution without hard quota — ADR-005 update |
 | 2026-07-13 | Remove Kaprodi `submission_stage` UI; Admin students/supervisors search+sort; role-split notifications (admin ≠ kaprodi queue) | UX + role hygiene — AGENTS/dokumentasi sync |
 | 2026-07-27 | Academic periods (0013–0015); fluid sidebar pushes content; mark-all-read on Notifikasi open; AppSelect + mobile keyboard; remove dead Background Sync registration; admin trend chart height fix; institution naming → Universitas Cokroaminoto Palopo | Audit remediation + UX polish — full docs sync |
+| 2026-08-05 | Docs sync: migrations 0016–0020 (role guard bypass, portal settings, supervisor FK cascade, `handle_new_user` fix) documented in dokumentasi/AGENTS/README/DEPLOY; REVIEW.md garbage line removed; `dev-dist/` untracked + gitignored | Documentation drift cleanup |

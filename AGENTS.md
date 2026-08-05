@@ -64,7 +64,7 @@ Supabase local (when initialized):
 
 ```bash
 supabase start               # local Supabase stack
-supabase db push             # apply pending migrations (0010–0015; see migrations/)
+supabase db push             # apply pending migrations (0010–0020; see migrations/)
 supabase functions serve     # local Edge Functions
 ```
 
@@ -95,7 +95,7 @@ src/
 └── router/            # Vue Router + role meta guards
 
 supabase/
-├── migrations/        # SQL schema + RLS + perf (0010–0015; academic_periods, supervisor NUPTK, stats RPC)
+├── migrations/        # SQL schema + RLS + perf (0010–0020; academic_periods, supervisor NUPTK, stats RPC, role guard, portal settings)
 └── functions/         # Edge Functions (push-notify, notification-dispatch)
 ```
 
@@ -147,7 +147,7 @@ supabase/
 - Supervisor load: `supervisor_load_stats()` RPC first (`supervisors.ts`); client aggregation is fallback.
 - Student proposal list: shared `stores/studentProposals.ts` with inflight dedupe (AppShell FAB + views).
 - Kaprodi dashboard: single lean fetch + count helpers — avoid triple full-table downloads.
-- Push fan-out: Edge Functions chunk recipients (~40). Migrations `0010`–`0015` must be applied on remote for RPCs + indexes.
+- Push fan-out: Edge Functions chunk recipients (~40). Migrations `0010`–`0020` must be applied on remote for RPCs, indexes, role guard bypass, and portal settings.
 - **Academic periods:** `academic_periods` (ganjil/genap + `is_current`) scopes submission schedules, proposal pipeline (one active per period), staff filters, and `is_submission_day_open()`. Admin sets semester berjalan in tab Jadwal.
 
 ## Code Style

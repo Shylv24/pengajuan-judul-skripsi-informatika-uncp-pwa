@@ -64,7 +64,7 @@ Terapkan skema & RLS dari folder `supabase/migrations/` melalui Supabase SQL edi
 supabase db push
 ```
 
-Migrasi seed mengisi aturan kelayakan default (SKS ≥ 130, semester ≥ 7, PDK lulus, registrasi aktif) dan jadwal hari pengajuan contoh. Terapkan semua migrasi hingga `0015_admin_stats_overload.sql`.
+Migrasi seed mengisi aturan kelayakan default (SKS ≥ 130, semester ≥ 7, PDK lulus, registrasi aktif) dan jadwal hari pengajuan contoh. Terapkan semua migrasi hingga `0020_fix_handle_new_user_nim.sql`.
 
 ### Mengelola Akun Staf (Admin & Kaprodi)
 
@@ -137,14 +137,14 @@ src/
 │   └── pwaInstall.ts   # logika snooze & deteksi platform install
 └── router/             # Vue Router + role guards
 supabase/
-├── migrations/         # skema + RLS + indeks/RPC (0010–0015)
+├── migrations/         # skema + RLS + indeks/RPC (0010–0020)
 └── functions/          # Edge Functions (push-notify, notification-dispatch)
 scripts/                # smoke test, e2e, provisioning agent
 ```
 
 **Navigasi desktop:** sidebar sticky in-flow (rail ~76px → 240px saat hover, **mendorong** konten) untuk mahasiswa / Kaprodi / admin; Notifikasi · Profil · Keluar di footer (`SidebarAccountNav`). Header atas sticky — hanya judul (dan tombol kembali di halaman detail).
 
-**Skala data staf:** statistik admin memakai RPC `admin_dashboard_stats(p_period_id)`; daftar proposal/mahasiswa memakai select kolom lean + pagination. Setelah pull migration baru, jalankan `bunx supabase db push` agar indeks + RPC hingga `0015` aktif di remote.
+**Skala data staf:** statistik admin memakai RPC `admin_dashboard_stats(p_period_id)`; daftar proposal/mahasiswa memakai select kolom lean + pagination. Setelah pull migration baru, jalankan `bunx supabase db push` agar indeks + RPC hingga `0020` aktif di remote.
 
 **Notifikasi in-app:** membuka `/notifikasi` menandai semua item terbaca sehingga badge merah hilang.
 

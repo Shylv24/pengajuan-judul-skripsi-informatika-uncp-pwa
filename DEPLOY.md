@@ -68,7 +68,7 @@ curl -X POST "$SUPABASE_URL/functions/v1/notification-dispatch" \
 
 Admin juga bisa **Kirim sekarang** / **Jalankan sekarang** dari `/admin?tab=notifications` tanpa menunggu cron. Pengumuman terjadwal diproses saat cron (atau tombol jalankan) berjalan.
 
-### Performa dashboard staf (migration `0010`–`0015`)
+### Performa dashboard staf & fitur lanjutan (migration `0010`–`0020`)
 
 Jalankan `bunx supabase db push` (atau SQL Editor) agar:
 
@@ -78,6 +78,10 @@ Jalankan `bunx supabase db push` (atau SQL Editor) agar:
 - Tabel `academic_periods` + kolom `academic_period_id` pada `proposals` dan `submission_schedules` (`0013`)
 - Perbaikan `set_current_academic_period()` — tombol **Aktifkan** semester (`0014`)
 - Hapus overload `admin_dashboard_stats()` tanpa argumen; gunakan `admin_dashboard_stats(uuid default null)` saja (`0015`)
+- Bypass `guard_role_change` untuk `service_role` — CLI Superadmin bisa mengubah role (`0016`–`0017`)
+- Seed pengaturan portal staf + policy baca publik (`0018`) — mode maintenance & custom path portal staf
+- FK pembimbing `ON DELETE SET NULL` saat dosen dihapus (`0019`)
+- Perbaikan trigger `handle_new_user` (NIM/phone dari metadata) + backfill profil (`0020`)
 
 ### Semester berjalan ganjil/genap
 
