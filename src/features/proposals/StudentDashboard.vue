@@ -46,7 +46,7 @@ defineOptions({ name: 'StudentDashboard' })
 const auth = useAuthStore()
 const router = useRouter()
 const chrome = useShellChrome()
-const { result, submissionOpen, paymentRecordExists, refresh } = useEligibility()
+const { result, submissionOpen, paymentRecordExists, rules, refresh } = useEligibility()
 const currentPeriodLabel = ref<string | null>(null)
 
 const proposals = ref<Proposal[]>([])
@@ -58,7 +58,10 @@ const requestError = ref('')
 const requestSuccess = ref(false)
 
 const checklist = computed(() =>
-  buildChecklist(auth.profile, { paymentRecordExists: paymentRecordExists.value }),
+  buildChecklist(auth.profile, {
+    rules: rules.value,
+    paymentRecordExists: paymentRecordExists.value,
+  }),
 )
 const allChecksOk = computed(() => checklist.value.every((c) => c.ok))
 const firstName = computed(() => (auth.profile?.full_name || 'Mahasiswa').split(' ')[0])

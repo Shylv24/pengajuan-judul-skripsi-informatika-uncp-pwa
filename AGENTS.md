@@ -135,8 +135,10 @@ supabase/
 - `AdminWritingGuides` — CRUD panduan PDF (judul, deskripsi, kategori `proposal`/`skripsi`/`lainnya`, toggle `visible_after_approval`, sort order, toggle aktif). Upload via `writingGuides.ts` → bucket `guides` (public URL). Delete memakai `window.prompt` dengan frase `HAPUS PANDUAN <title>` (mirror pattern penghapusan `AdminSupervisors`). Section "Panduan Penulisan" muncul di `StudentDashboard` hanya bila ada proposal `approved`/`completed`.
 
 **Eligibility rules (admin-configurable via tab Kriteria):**
-- `min_sks`, `min_semester` (numeric), `require_pdk`, `require_registration` (boolean toggles) — original v1 rules.
-- `use_payment_import` (boolean) — when active, `check_student_eligibility` prefers `payment_records` for the current academic period as the registration source of truth, falling back to `profiles.is_registered_current_semester`. Toggle dimatikan → sistem kembali ke mode flag manual.
+- `min_sks`, `min_semester` (numeric) — setiap rule punya toggle **aktif/nonaktif** + input nilai. Nonaktif → rule tidak diperiksa (di-omit dari checklist mahasiswa & skip di `check_student_eligibility`).
+- `require_pdk`, `require_registration`, `use_payment_import` (boolean toggles) — toggle `is_active` mengontrol enforcement; sub-toggle `rule_value` (Ya/Tidak) untuk boolean.
+- `use_payment_import` — when active, `check_student_eligibility` prefers `payment_records` for the current academic period as the registration source of truth, falling back to `profiles.is_registered_current_semester`. Toggle dimatikan → sistem kembali ke mode flag manual.
+- Checklist mahasiswa (`buildChecklist`) honor rule aktif: rule nonaktif di-omit dari daftar; nilai numeric dipakai sebagai threshold aktual. FAB "Ajukan" juga fetch rules agar tidak memblokir mahasiswa saat rule dimatikan admin.
 
 **Sticky header (do not regress):**
 - `AppShell` header is `sticky top-0`. Ancestors must **not** use `overflow-x: hidden` (breaks sticky in browsers). Use `overflow-x: clip` on `html`/`body`/`App.vue` root, and `overflow-x-clip` on `main` only.

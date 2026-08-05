@@ -1,9 +1,10 @@
-import { computed, onUnmounted, ref, type Ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, type Ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useStudentNavStore } from '@/stores/studentNav'
 import { buildChecklist } from '@/composables/useEligibility'
-import type { Proposal } from '@/lib/supabase/types'
+import { listRules } from '@/lib/supabase/schedules'
+import type { EligibilityRule, Proposal } from '@/lib/supabase/types'
 
 const ACTIVE_STATUSES = ['draft', 'submitted', 'under_review', 'revision_required'] as const
 
@@ -12,13 +13,28 @@ export function useStudentProposalGate(
   currentPeriodId: Ref<string | null> = ref(null),
 ) {
   const auth = useAuthStore()
+  const rules = ref<EligibilityRule[]>([])
+
+  // Fetch the active rule set once so the FAB gate honours admin-disabled
+  // rules (e.g. when `min_sks` is inactive, a student with <130 SKS must
+  // still be able to create a proposal — the DB trigger is the final gate
+  // on submit, but the FAB should not pre-emptively block them).
+  onMounted(async () => {
+    try {
+      rules.value = await listRules()
+    } catch {
+      rules.value = []
+    }
+  })
 
   const periodProposals = computed(() => {
     if (!currentPeriodId.value) return proposals.value
     return proposals.value.filter((p) => p.academic_period_id === currentPeriodId.value)
   })
 
-  const eligible = computed(() => buildChecklist(auth.profile).every((c) => c.ok))
+  const eligible = computed(() =>
+    buildChecklist(auth.profile, { rules: rules.value }).every((c) => c.ok),
+  )
   const hasActive = computed(() =>
     periodProposals.value.some((p) =>
       ACTIVE_STATUSES.includes(p.status as (typeof ACTIVE_STATUSES)[number]),

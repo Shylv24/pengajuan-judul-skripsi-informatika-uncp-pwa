@@ -47,3 +47,28 @@ export async function updateRule(ruleKey: string, ruleValue: string): Promise<vo
     .eq('rule_key', ruleKey)
   if (error) throw error
 }
+
+export async function updateRuleActive(ruleKey: string, isActive: boolean): Promise<void> {
+  if (INTERNAL_SYSTEM_KEYS.includes(ruleKey)) {
+    throw new Error('Pengaturan sistem internal hanya dapat diubah melalui Superadmin CLI.')
+  }
+  const { error } = await supabase
+    .from('eligibility_rules')
+    .update({ is_active: isActive, updated_at: new Date().toISOString() })
+    .eq('rule_key', ruleKey)
+  if (error) throw error
+}
+
+export async function updateRuleFull(
+  ruleKey: string,
+  patch: { ruleValue?: string; isActive?: boolean },
+): Promise<void> {
+  if (INTERNAL_SYSTEM_KEYS.includes(ruleKey)) {
+    throw new Error('Pengaturan sistem internal hanya dapat diubah melalui Superadmin CLI.')
+  }
+  const update: Record<string, unknown> = { updated_at: new Date().toISOString() }
+  if (patch.ruleValue !== undefined) update.rule_value = patch.ruleValue
+  if (patch.isActive !== undefined) update.is_active = patch.isActive
+  const { error } = await supabase.from('eligibility_rules').update(update).eq('rule_key', ruleKey)
+  if (error) throw error
+}
