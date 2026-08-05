@@ -231,23 +231,26 @@ Audit terhadap fitur Superadmin CLI (`bun run superadmin`) dan mode pemeliharaan
 | Item | Hasil |
 |---|---|
 | JS awal (gzip) | ~169 KB (index 18 + vendor-core 64.7 + vendor-supabase 54.1 + vendor-dexie 32) — target < 200 KB ✓ |
+| **Lighthouse mobile (Chrome headless, preview build)** | **Performance 94 · Accessibility 98 · Best-practices 100 · SEO 100** (target ≥ 80 / WCAG AA ✓). FCP 2.1s, LCP 2.5s, TBT 10ms, CLS 0.003, TTI 2.5s. Laporan: `scripts/audit-results/lighthouse-mobile.json`. Kategori PWA legacy dihapus di Lighthouse 12+ (plugin terpisah); bukti PWA setara: SW precache 61 entri terverifikasi, manifest valid, `meta-viewport`/`viewport-insight` score 1 |
 | EXPLAIN search | Seq Scan → BitmapOr 5× GIN trgm ✓ |
 | Migrasi remote | 0001–0023 applied ✓ |
 | Data uji | cleanup + verify 0 baris tersisa ✓ |
 
 ### Checklist deploy
 
-1. `git push origin main` → Vercel auto-deploy (frontend). **Belum dilakukan — butuh `git push` dari Anda.**
+1. `git push origin main` → Vercel auto-deploy — **✅ selesai dalam audit ini (d261072..63b8f67).**
 2. `bunx supabase functions deploy push-notify notification-dispatch` — **✅ selesai dalam audit ini.**
 3. `bunx supabase db push` (0021–0023) — **✅ selesai dalam audit ini.**
-4. Verifikasi manual: login NIM, review Kaprodi (approve/revisi/tolak → 1 klik + log), admin assign pembimbing (atomik + log), admin search mahasiswa (period + global), notifikasi badge.
+4. Lighthouse mobile — **✅ 94/98/100/100** (`scripts/audit-results/lighthouse-mobile.json`).
+5. Verifikasi manual terakhir di perangkat: login NIM, review Kaprodi (approve/revisi/tolak → 1 klik + log), admin assign pembimbing (atomik + log), admin search mahasiswa (period + global), notifikasi badge.
 
 ### Risiko residual
 
 | Risiko | Catatan |
 |---|---|
-| Lighthouse skor penuh belum dijalankan (tooling browser butuh instalasi interaktif) | Digantikan bukti: cold-load profile (8 request, TTFB 1–8ms lokal, ~172 KB gzip awal, SW precache 61 entri terverifikasi) + bundle < 200 KB + EXPLAIN + latensi. Jalankan Lighthouse CI manual di perangkat sebelum sidang |
+| Lighthouse skor penuh | **Selesai dalam audit ini** — mobile 94/98/100/100 (lihat tabel NFR) |
 | `assignProposalSupervisors` atomik | **Ditutup — 0023**: RPC `assign_proposal_supervisors` (update + log satu transaksi, admin-only). Diverifikasi live: decide→approved, assign→completed, kaprodi diblokir, 2 baris log |
 | Edge Functions deploy | **Selesai dalam audit ini**: `push-notify` + `notification-dispatch` di-deploy (graceful VAPID aktif) |
+| Frontend ke produksi | **Selesai dalam audit ini**: `git push origin main` → Vercel auto-deploy (d261072..63b8f67) |
 | Rate limit Management API / flaky network selama pengukuran | Sudah ada retry di `scripts/audit-perf-2026.ts`; ulangi bila perlu |
 
