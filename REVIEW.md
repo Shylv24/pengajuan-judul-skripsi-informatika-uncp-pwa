@@ -226,6 +226,18 @@ Audit terhadap fitur Superadmin CLI (`bun run superadmin`) dan mode pemeliharaan
 - 20 upsert paralel `client_id` sama → **1 baris** (idempotensi offline aman)
 - 20 insert paralel draft aktif mahasiswa+periode sama → **1 baris aktif**; insert serial duplikat ditolak unique index `one_active_proposal_per_period` (invariant DB terjaga)
 
+### Uji regresi guard 0022 & RPC (live, seed minimal → cleanup)
+
+| Kasus | Hasil |
+|---|---|
+| Student mengedit draft sendiri | **allowed ✓** (guard early-return untuk student — tidak ada regresi) |
+| `decide_proposal` branch `revision_required` | ok ✓ (status tersimpan) |
+| `decide_proposal` branch `rejected` | ok ✓ (status tersimpan) |
+| Admin mengedit kolom konten proposal | **blocked ✓** (guard berlaku untuk semua staf) |
+| Admin `assign_proposal_supervisors` 1 pembimbing | ok status=approved ✓ (bukan completed — benar) |
+| Trigger `enforce_proposal_rules` penuh | Terverifikasi berfungsi berlapis: periode current, hari pengajuan (schedule), word count 300/200, field dinamis `software_plan` wajib, referensi ≥5 |
+| Cleanup | 0 baris audit tersisa; current period di-restore ke state awal (tidak ada current — kondisi produksi pra-UAT) |
+
 ### NFR
 
 | Item | Hasil |
