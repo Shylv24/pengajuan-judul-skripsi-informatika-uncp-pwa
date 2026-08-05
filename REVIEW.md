@@ -173,7 +173,7 @@ Audit terhadap fitur Superadmin CLI (`bun run superadmin`) dan mode pemeliharaan
 
 ## 9. Audit Mendalam — Logika, Performa & Skalabilitas (2026-08-05)
 
-**Baseline:** lint 0 errors · typecheck pass · test 72/72 · build pass · migrasi remote 0001–0020 ✓ (sebelum audit ini), 0001–0022 ✓ (setelah).
+**Baseline:** lint 0 errors · typecheck pass · test **77/77** (72 baseline + 5 spec baru: sync batch concurrency, RPC search fallback) · build pass · migrasi remote 0001–0020 ✓ (sebelum audit ini), 0001–0022 ✓ (setelah).
 
 **Metode:** audit statis (RLS, trigger, RPC, router, stores, Edge Functions) + `supabase db advisors` + EXPLAIN ANALYZE + load test terisolasi (500 mahasiswa / 500 proposal / 50 dosen di **periode akademik non-current** dengan user uji RLS-scoped) + race test konkurensi. Seluruh data sintetis dihapus setelah pengukuran (verify: 0 baris tersisa).
 
