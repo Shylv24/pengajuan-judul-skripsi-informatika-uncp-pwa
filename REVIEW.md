@@ -238,6 +238,25 @@ Audit terhadap fitur Superadmin CLI (`bun run superadmin`) dan mode pemeliharaan
 | Trigger `enforce_proposal_rules` penuh | Terverifikasi berfungsi berlapis: periode current, hari pengajuan (schedule), word count 300/200, field dinamis `software_plan` wajib, referensi ≥5 |
 | Cleanup | 0 baris audit tersisa; current period di-restore ke state awal (tidak ada current — kondisi produksi pra-UAT) |
 
+### Validasi workflow runtime end-to-end (live, client supabase-js yang sama dengan app)
+
+| Langkah | Hasil |
+|---|---|
+| Signup via jalur app (anon) | PASS ✓ |
+| Signin via password | PASS ✓ (session OK) |
+| Profile auto-create trigger `handle_new_user` (0021) | PASS ✓ — role=student (eskalasi tertutup), nim tersimpan |
+| Fetch seed `eligibility_rules` (auth) | PASS ✓ — 6 rules, min_sks=130 |
+| Fetch `academic_years` current | PASS ✓ — 2025/2026 |
+| Fetch `submission_schedules` active | PASS ✓ — 11 hari |
+| RPC `check_student_eligibility` | PASS ✓ — ok=true "Memenuhi syarat" |
+| RPC `is_submission_day_open` | PASS ✓ — true |
+| Draft insert via client (trigger isi period) | PASS ✓ — status=draft |
+| Draft update (student edit diizinkan) | PASS ✓ |
+| Draft delete (student) | PASS ✓ |
+| Cleanup + restore current period | 0 baris audit tersisa; current period kembali state awal |
+
+Ini menutup celah "Lighthouse hanya memuat halaman statis": seluruh jalur data yang dipakai frontend (auth, profile, seed, RPC, CRUD proposal) terverifikasi live terhadap backend produksi tanpa meninggalkan data uji.
+
 ### NFR
 
 | Item | Hasil |
