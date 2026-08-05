@@ -74,6 +74,59 @@ export interface EligibilityRule {
   updated_at: string
 }
 
+export interface PaymentImport {
+  id: string
+  imported_by: string | null
+  academic_period_id: string
+  file_name: string
+  row_count: number
+  matched_count: number
+  unmatched_count: number
+  auto_approved_count: number
+  created_at: string
+  /** Joined from academic_periods when listed. */
+  academic_period?: AcademicPeriod | null
+  /** Joined from profiles when listed. */
+  importer?: Pick<Profile, 'id' | 'full_name' | 'email'> | null
+}
+
+export interface PaymentRecord {
+  id: string
+  nim: string
+  academic_period_id: string
+  import_id: string | null
+  paid_at: string
+  created_at: string
+}
+
+export type WritingGuideCategory = 'proposal' | 'skripsi' | 'lainnya'
+
+export interface WritingGuide {
+  id: string
+  title: string
+  description: string
+  category: WritingGuideCategory
+  file_path: string
+  file_size_kb: number
+  visible_after_approval: boolean
+  is_active: boolean
+  sort_order: number
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface PaymentImportResult {
+  importId: string
+  rowCount: number
+  inserted: number
+  updated: number
+  matched: number
+  unmatchedCount: number
+  unmatchedNims: (string | null)[]
+  autoApproved: number
+}
+
 export interface SubmissionSchedule {
   id: string
   academic_period_id: string

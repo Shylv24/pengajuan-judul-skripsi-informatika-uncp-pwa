@@ -64,7 +64,7 @@ Supabase local (when initialized):
 
 ```bash
 supabase start               # local Supabase stack
-supabase db push             # apply pending migrations (0010–0023; see migrations/)
+supabase db push             # apply pending migrations (0010–0025; see migrations/)
 supabase functions serve     # local Edge Functions
 ```
 
@@ -77,7 +77,8 @@ src/
 │   ├── proposals/     # form, draft, submit, status, studentNav config, Lampiran print
 │   ├── kaprodi/       # review queue; approve/revise/reject titles only (no tahap, no supervisors)
 │   ├── admin/         # schedules, eligibility, students (search/sort), supervisors
-│   │                  #   (assignment + load), stats, form fields, announcements
+│   │                  #   (assignment + load), stats, form fields, announcements,
+│   │                  #   payment CSV imports (auto-sync registration), writing guides
 │   ├── notifications/ # in-app center — role-specific sources & deep links
 │   └── profile/       # account settings, install app entry
 ├── layouts/           # TabShellLayout — persistent shell + keep-alive tabs
@@ -106,7 +107,7 @@ supabase/
 **Roles (do not mix workflows):**
 - **Student** — draft/submit proposals, track status, print Lampiran when eligible.
 - **Kaprodi** — approve / revise / reject **titles only**. No `submission_stage` UI; no Pembimbing I/II selection. Home: `/kaprodi` only (`roles: ['kaprodi']`).
-- **Admin** — schedules, eligibility verification, students, **assign Pembimbing I & II** after `approved` (tab Dosen), load visibility per dosen, form fields, announcements. Never land on Kaprodi routes (router redirects `kaprodi-dashboard` / `kaprodi-review` → `admin-dashboard`).
+- **Admin** — schedules, eligibility verification, students, **assign Pembimbing I & II** after `approved` (tab Dosen), load visibility per dosen, form fields, announcements, **import pembayaran keuangan via CSV** (tab Pembayaran → auto-sync `is_registered_current_semester` + auto-approve verifikasi tertunda bila kelayakan terpenuhi), **unggah panduan PDF** (tab Panduan → terlihat mahasiswa setelah `approved`/`completed`). Never land on Kaprodi routes (router redirects `kaprodi-dashboard` / `kaprodi-review` → `admin-dashboard`).
 
 **In-app notifications (`stores/notifications.ts`):**
 - Student → own proposal status + announcements → student dashboard / notifications.
@@ -130,6 +131,12 @@ supabase/
 - `AdminStudents` — gelombang tabs (Semester berjalan / Semua / Ganjil–Genap per tahun); search nama/NIM/telepon/email/angkatan; sortable columns including pembimbing when assigned.
 - `AdminSupervisors` — sub-tab **Kelola Dosen** (CRUD: nama, NIDN/NUPTK min satu, bidang wajib) + **Penugasan** (period filter + pending/done/all + search); `assignProposalSupervisors` → `completed` when both I & II set.
 - `AdminStatsOverview` — monthly trend bar chart needs a definite-height track (`h-44`); bars use `%` height inside that track (do not nest `%` height in auto-height flex columns).
+- `AdminPayments` — upload CSV (col `nim` wajib, `paid_at` opsional); parsed client-side (`parsePaymentCsv`) → `import_payments(jsonb, uuid, text)` SECURITY DEFINER RPC upserts `payment_records`, flips `is_registered_current_semester`, and auto-approves pending verification requests when `check_student_eligibility` returns `ok=true`. Unmatched NIMs stay in the manual verification queue. Riwayat import audit per batch (`payment_imports`).
+- `AdminWritingGuides` — CRUD panduan PDF (judul, deskripsi, kategori `proposal`/`skripsi`/`lainnya`, toggle `visible_after_approval`, sort order, toggle aktif). Upload via `writingGuides.ts` → bucket `guides` (public URL). Delete memakai `window.prompt` dengan frase `HAPUS PANDUAN <title>` (mirror pattern penghapusan `AdminSupervisors`). Section "Panduan Penulisan" muncul di `StudentDashboard` hanya bila ada proposal `approved`/`completed`.
+
+**Eligibility rules (admin-configurable via tab Kriteria):**
+- `min_sks`, `min_semester` (numeric), `require_pdk`, `require_registration` (boolean toggles) — original v1 rules.
+- `use_payment_import` (boolean) — when active, `check_student_eligibility` prefers `payment_records` for the current academic period as the registration source of truth, falling back to `profiles.is_registered_current_semester`. Toggle dimatikan → sistem kembali ke mode flag manual.
 
 **Sticky header (do not regress):**
 - `AppShell` header is `sticky top-0`. Ancestors must **not** use `overflow-x: hidden` (breaks sticky in browsers). Use `overflow-x: clip` on `html`/`body`/`App.vue` root, and `overflow-x-clip` on `main` only.
@@ -147,7 +154,7 @@ supabase/
 - Supervisor load: `supervisor_load_stats()` RPC first (`supervisors.ts`); client aggregation is fallback.
 - Student proposal list: shared `stores/studentProposals.ts` with inflight dedupe (AppShell FAB + views).
 - Kaprodi dashboard: single lean fetch + count helpers — avoid triple full-table downloads.
-- Push fan-out: Edge Functions chunk recipients (~40). Migrations `0010`–`0023` must be applied on remote for RPCs, indexes, role guard bypass, and portal settings.
+- Push fan-out: Edge Functions chunk recipients (~40). Migrations `0010`–`0025` must be applied on remote for RPCs, indexes, role guard bypass, portal settings, payment import pipeline, and writing guides storage bucket.
 - **Academic periods:** `academic_periods` (ganjil/genap + `is_current`) scopes submission schedules, proposal pipeline (one active per period), staff filters, and `is_submission_day_open()`. Admin sets semester berjalan in tab Jadwal.
 
 ## Code Style

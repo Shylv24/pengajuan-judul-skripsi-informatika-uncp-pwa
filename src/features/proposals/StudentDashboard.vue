@@ -11,6 +11,8 @@ import {
   Clock,
   XCircle,
   FileDown,
+  BookOpen,
+  Download,
 } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
 import StatusChip from '@/components/StatusChip.vue'
@@ -24,7 +26,17 @@ import {
   getMyLatestVerificationRequest,
   requestEligibilityVerification,
 } from '@/lib/supabase/verification'
-import { CONCENTRATION_LABELS, type EligibilityVerificationRequest, type Proposal } from '@/lib/supabase/types'
+import {
+  listWritingGuides,
+  guideDownloadUrl,
+  WRITING_GUIDE_CATEGORY_LABELS,
+} from '@/lib/supabase/writingGuides'
+import {
+  CONCENTRATION_LABELS,
+  type EligibilityVerificationRequest,
+  type Proposal,
+  type WritingGuide,
+} from '@/lib/supabase/types'
 import { formatDate } from '@/lib/format'
 import { formatSupabaseError } from '@/lib/supabase/errors'
 import { STUDENT_FAB_KEY } from '@/composables/studentFabContext'
@@ -34,17 +46,20 @@ defineOptions({ name: 'StudentDashboard' })
 const auth = useAuthStore()
 const router = useRouter()
 const chrome = useShellChrome()
-const { result, submissionOpen, refresh } = useEligibility()
+const { result, submissionOpen, paymentRecordExists, refresh } = useEligibility()
 const currentPeriodLabel = ref<string | null>(null)
 
 const proposals = ref<Proposal[]>([])
 const verification = ref<EligibilityVerificationRequest | null>(null)
+const guides = ref<WritingGuide[]>([])
 const loading = ref(true)
 const requesting = ref(false)
 const requestError = ref('')
 const requestSuccess = ref(false)
 
-const checklist = computed(() => buildChecklist(auth.profile))
+const checklist = computed(() =>
+  buildChecklist(auth.profile, { paymentRecordExists: paymentRecordExists.value }),
+)
 const allChecksOk = computed(() => checklist.value.every((c) => c.ok))
 const firstName = computed(() => (auth.profile?.full_name || 'Mahasiswa').split(' ')[0])
 
@@ -59,11 +74,16 @@ const canRequestVerification = computed(
   () => !allChecksOk.value && !verificationPending.value && !requesting.value,
 )
 
+const showWritingGuides = computed(() =>
+  proposals.value.some((p) => p.status === 'approved' || p.status === 'completed'),
+)
+
 async function load() {
   if (applySharedProposals()) {
     if (auth.userId) {
       verification.value = await getMyLatestVerificationRequest()
-      await refresh(auth.userId)
+      await refresh(auth.userId, auth.profile?.nim)
+      await maybeLoadGuides()
     }
     return
   }
@@ -75,11 +95,25 @@ async function load() {
       proposals.value = await listMyProposals(auth.userId)
       verification.value = await getMyLatestVerificationRequest()
       currentPeriodLabel.value = (await getCurrentAcademicPeriod())?.label ?? null
-      await refresh(auth.userId)
+      await refresh(auth.userId, auth.profile?.nim)
       await auth.loadProfile()
+      await maybeLoadGuides()
     }
   } finally {
     loading.value = false
+  }
+}
+
+async function maybeLoadGuides() {
+  if (!showWritingGuides.value) {
+    guides.value = []
+    return
+  }
+  try {
+    guides.value = await listWritingGuides({ postApprovalOnly: true })
+  } catch {
+    guides.value = []
+    // Best-effort — drafts/eligibility flow must remain usable if guide fetch fails.
   }
 }
 
@@ -355,6 +389,56 @@ onActivated(() => {
           Belum ada pengajuan. Mulai dengan mengajukan judul.
         </p>
       </div>
+    </section>
+
+    <section
+      v-if="showWritingGuides && guides.length"
+      class="rounded-2xl border border-secondary/25 bg-surface p-4 lg:p-5"
+    >
+      <h3 class="flex items-center gap-2 text-headline-md text-primary">
+        <BookOpen
+          class="h-5 w-5"
+          :stroke-width="2"
+        /> Panduan Penulisan
+      </h3>
+      <p class="mt-1 text-caption text-on-surface-variant">
+        Unduh panduan berikut sebagai referensi penulisan proposal / skripsi Anda.
+      </p>
+      <ul class="mt-3 space-y-2">
+        <li
+          v-for="g in guides"
+          :key="g.id"
+          class="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-secondary/20 bg-surface-container-low/40 p-3"
+        >
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <p class="text-body-md font-semibold text-primary">
+                {{ g.title }}
+              </p>
+              <span class="rounded-full bg-secondary-container/50 px-2 py-0.5 text-label-sm text-on-secondary-container">
+                {{ WRITING_GUIDE_CATEGORY_LABELS[g.category] ?? g.category }}
+              </span>
+            </div>
+            <p
+              v-if="g.description"
+              class="mt-1 text-caption text-on-surface-variant"
+            >
+              {{ g.description }}
+            </p>
+          </div>
+          <a
+            :href="guideDownloadUrl(g.file_path)"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center justify-center gap-2 rounded-xl border border-secondary px-3 py-2 text-label-sm font-semibold text-secondary hover:bg-secondary-container"
+          >
+            <Download
+              class="h-4 w-4"
+              :stroke-width="2"
+            /> Unduh
+          </a>
+        </li>
+      </ul>
     </section>
 
     <section

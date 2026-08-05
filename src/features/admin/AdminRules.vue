@@ -11,9 +11,14 @@ const RULE_LABELS: Record<string, string> = {
   min_semester: 'Semester minimal',
   require_pdk: 'Wajib PDK selesai',
   require_registration: 'Wajib registrasi semester',
+  use_payment_import: 'Cek import data pembayaran',
 }
 
-const BOOLEAN_KEYS = ['require_pdk', 'require_registration']
+const BOOLEAN_KEYS = [
+  'require_pdk',
+  'require_registration',
+  'use_payment_import',
+]
 
 const rules = ref<EligibilityRule[]>([])
 const loading = ref(true)

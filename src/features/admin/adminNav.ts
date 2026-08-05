@@ -7,15 +7,19 @@ import {
   Users,
   GraduationCap,
   FormInput,
+  BookOpen,
   Bell,
+  Wallet,
 } from 'lucide-vue-next'
 
 export type AdminTab =
   | 'overview'
   | 'verification'
+  | 'payments'
   | 'schedules'
   | 'rules'
   | 'form'
+  | 'guides'
   | 'notifications'
   | 'students'
   | 'supervisors'
@@ -29,9 +33,11 @@ export interface AdminNavItem {
 export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { id: 'overview', label: 'Ringkasan', icon: LayoutGrid },
   { id: 'verification', label: 'Verifikasi', icon: ClipboardCheck },
+  { id: 'payments', label: 'Pembayaran', icon: Wallet },
   { id: 'schedules', label: 'Jadwal', icon: CalendarDays },
   { id: 'rules', label: 'Kriteria', icon: SlidersHorizontal },
   { id: 'form', label: 'Formulir', icon: FormInput },
+  { id: 'guides', label: 'Panduan', icon: BookOpen },
   { id: 'notifications', label: 'Notifikasi', icon: Bell },
   { id: 'students', label: 'Mahasiswa', icon: Users },
   { id: 'supervisors', label: 'Dosen', icon: GraduationCap },

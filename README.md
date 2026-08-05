@@ -10,7 +10,7 @@ Progressive Web App (PWA) untuk pengajuan judul skripsi mahasiswa Program Studi 
 |------|-----------|
 | **Mahasiswa** | Dashboard kelayakan, formulir pengajuan (Lampiran 1), daftar pengajuan, draft offline, login NIM / Google |
 | **Kaprodi** | Antrian review, approve / revisi / tolak judul |
-| **Admin** | Jadwal, kelayakan, verifikasi, mahasiswa (cari/urut), dosen + penugasan pembimbing & beban, statistik |
+| **Admin** | Jadwal, kelayakan, verifikasi, mahasiswa (cari/urut), dosen + penugasan pembimbing & beban, statistik, import pembayaran CSV (auto-sync registrasi), unggah panduan PDF |
 | **Bersama** | Notifikasi in-app, profil & ganti kata sandi, PWA install prompt, sinkronisasi offline |
 
 ## Tech stack
@@ -64,7 +64,7 @@ Terapkan skema & RLS dari folder `supabase/migrations/` melalui Supabase SQL edi
 supabase db push
 ```
 
-Migrasi seed mengisi aturan kelayakan default (SKS ≥ 130, semester ≥ 7, PDK lulus, registrasi aktif) dan jadwal hari pengajuan contoh. Terapkan semua migrasi hingga `0023_atomic_supervisor_assignment.sql`.
+Migrasi seed mengisi aturan kelayakan default (SKS ≥ 130, semester ≥ 7, PDK lulus, registrasi aktif) dan jadwal hari pengajuan contoh. Terapkan semua migrasi hingga `0025_writing_guides.sql`.
 
 ### Mengelola Akun Staf (Admin & Kaprodi)
 
@@ -94,7 +94,7 @@ Setelah login, `/beranda` mengarahkan ke dashboard sesuai role.
 | `/mahasiswa/pengajuan` | Mahasiswa | Daftar pengajuan |
 | `/mahasiswa/proposal/:clientId` | Mahasiswa | Formulir pengajuan (mode fokus, tanpa bottom nav) |
 | `/kaprodi` | Kaprodi | Antrian review (bukan Admin) |
-| `/admin` | Admin | Panel pengaturan (`?tab=` termasuk `form` Formulir, `notifications` Notifikasi mahasiswa) |
+| `/admin` | Admin | Panel pengaturan (`?tab=` termasuk `payments` Pembayaran, `guides` Panduan, `form` Formulir, `notifications` Notifikasi mahasiswa) |
 | `/notifikasi` | Semua (auth) | Pusat notifikasi |
 | `/profil` | Semua (auth) | Profil & pengaturan akun |
 | `/lampiran-1/:id` | Auth | Cetak Lampiran 1 (setelah diajukan) |
@@ -137,14 +137,14 @@ src/
 │   └── pwaInstall.ts   # logika snooze & deteksi platform install
 └── router/             # Vue Router + role guards
 supabase/
-├── migrations/         # skema + RLS + indeks/RPC (0010–0023)
+├── migrations/         # skema + RLS + indeks/RPC (0010–0025)
 └── functions/          # Edge Functions (push-notify, notification-dispatch)
 scripts/                # smoke test, e2e, provisioning agent
 ```
 
 **Navigasi desktop:** sidebar sticky in-flow (rail ~76px → 240px saat hover, **mendorong** konten) untuk mahasiswa / Kaprodi / admin; Notifikasi · Profil · Keluar di footer (`SidebarAccountNav`). Header atas sticky — hanya judul (dan tombol kembali di halaman detail).
 
-**Skala data staf:** statistik admin memakai RPC `admin_dashboard_stats(p_period_id)`; daftar proposal/mahasiswa memakai select kolom lean + pagination. Setelah pull migration baru, jalankan `bunx supabase db push` agar indeks + RPC hingga `0022` aktif di remote.
+**Skala data staf:** statistik admin memakai RPC `admin_dashboard_stats(p_period_id)`; daftar proposal/mahasiswa memakai select kolom lean + pagination. Setelah pull migration baru, jalankan `bunx supabase db push` agar indeks + RPC hingga `0025` aktif di remote.
 
 **Notifikasi in-app:** membuka `/notifikasi` menandai semua item terbaca sehingga badge merah hilang.
 

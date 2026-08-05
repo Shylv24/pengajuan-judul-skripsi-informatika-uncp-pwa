@@ -7,9 +7,11 @@ import AdminMobileTabs from './AdminMobileTabs.vue'
 import AdminStatsOverview from './AdminStatsOverview.vue'
 
 const AdminVerification = defineAsyncComponent(() => import('./AdminVerification.vue'))
+const AdminPayments = defineAsyncComponent(() => import('./AdminPayments.vue'))
 const AdminSchedules = defineAsyncComponent(() => import('./AdminSchedules.vue'))
 const AdminRules = defineAsyncComponent(() => import('./AdminRules.vue'))
 const AdminFormFields = defineAsyncComponent(() => import('./AdminFormFields.vue'))
+const AdminWritingGuides = defineAsyncComponent(() => import('./AdminWritingGuides.vue'))
 const AdminNotifications = defineAsyncComponent(() => import('./AdminNotifications.vue'))
 const AdminStudents = defineAsyncComponent(() => import('./AdminStudents.vue'))
 const AdminSupervisors = defineAsyncComponent(() => import('./AdminSupervisors.vue'))
@@ -150,6 +152,11 @@ watch(
         key="verification"
         @updated="onVerificationUpdated"
       />
+      <AdminPayments
+        v-else-if="tab === 'payments'"
+        key="payments"
+        @updated="onVerificationUpdated"
+      />
       <AdminSchedules
         v-else-if="tab === 'schedules'"
         key="schedules"
@@ -161,6 +168,10 @@ watch(
       <AdminFormFields
         v-else-if="tab === 'form'"
         key="form"
+      />
+      <AdminWritingGuides
+        v-else-if="tab === 'guides'"
+        key="guides"
       />
       <AdminNotifications
         v-else-if="tab === 'notifications'"
