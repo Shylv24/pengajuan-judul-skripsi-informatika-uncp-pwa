@@ -1,14 +1,14 @@
 ﻿# AGENTS.md — Skripsi Proposal PWA (Universitas Cokroaminoto Palopo)
 
 > Bun + Vite + Vue 3 + TypeScript + Tailwind + Supabase PWA for thesis title proposals.
-> Full technical blueprint (living reference): docs/dokumentasi.md — read for complete architecture, data model, flows, and dev guide before deep work.
+> Technical blueprint: docs/PLANNING.md — architecture, data model, migrations, functional flows, security, glossary (read for deep work).
 > Human docs: README.md — setup and deployment for humans.
 > Deploy: docs/DEPLOY.md — Vercel (`pengajuskripsiuncp.vercel.app`).
 > Always read docs/PLANNING.md at the start of a new conversation.
 > For all UI work, follow docs/DESIGN.md.
 > Before merging, run lint + typecheck + test; resolve Critical/High findings from docs/REVIEW.md when present.
 >
-> **Docs organization:** all markdown documentation lives in `docs/` (dokumentasi, PLANNING, DESIGN, REVIEW, DEPLOY, Stitch guides, `docs/diagrams/`). Only `README.md` and this `AGENTS.md` stay at repo root. Update paths accordingly when referencing docs.
+> **Docs organization:** all markdown documentation lives in `docs/` (PLANNING, DESIGN, REVIEW, DEPLOY, Stitch guides, `docs/diagrams/`). Only `README.md` and this `AGENTS.md` stay at repo root. Update paths accordingly when referencing docs. (Former `docs/dokumentasi.md` merged into PLANNING.md + this file on 2026-08-07.)
 
 ## Setup & Commands
 
@@ -103,6 +103,13 @@ supabase/
 └── functions/         # Edge Functions (push-notify, notification-dispatch)
 ```
 
+**Module map:**
+
+- **`src/lib/supabase/`** (satu-satunya pintu ke Supabase dari UI): `client.ts` (klien + `isSupabaseConfigured`), `types.ts` (tipe & label domain), `proposals.ts` (+ `assignProposalSupervisors`, `listApprovedForAssignment`), `profiles.ts` (+ `checkEligibility`, `isSubmissionDayOpen`, `searchStudents`, `listStudentDirectory`), `references.ts`, `supervisors.ts` (+ `listSupervisorsWithLoad`), `schedules.ts`, `verification.ts`, `formFields.ts`, `researchThemes.ts`, `announcements.ts`, `notificationRules.ts`, `paymentImports.ts` (+ `parsePaymentCsv`), `writingGuides.ts`, `adminStats.ts`, `pushSubscriptions.ts`, `notify.ts`, `pushDiag.ts`, `googleAuth.ts`, `errors.ts`, `index.ts`.
+- **`src/stores/`** (Pinia): `auth.ts`, `pwa.ts`, `sync.ts`, `notifications.ts`, `studentNav.ts`, `studentProposals.ts` (cache + inflight dedupe), `adminNav.ts`.
+- **`src/composables/`**: `useEligibility.ts`, `useOfflineSync.ts`, `usePwaInstallPrompt.ts`, `useSlidingHighlight.ts`, `useShellChrome.ts`, `useStudentProposalFab.ts`, `useIsDesktop.ts`, `studentFabContext.ts`, `useMobileKeyboard.ts`.
+- **`supabase/functions/`** (Deno Edge): `push-notify/` (dispatch per user/role), `notification-dispatch/` (pengumuman + aturan otomatis + cron), `push-diag/` (diagnostik).
+
 **Data flow:** View → Pinia/composable → `lib/supabase` service → Supabase (RLS enforced). Offline drafts → Dexie → sync queue → replay on `online` / `visibilitychange` only (no Background Sync registration — SW has no `sync` handler).
 
 **PWA flow:** `vite-plugin-pwa` registers SW → `PwaPrompt.vue` handles update/offline/install UI → `usePwaInstallPrompt` schedules install banner → `stores/pwa.ts` holds `beforeinstallprompt` deferred event.
@@ -185,15 +192,25 @@ supabase/
 - Branch naming: `feat/`, `fix/`, `chore/` prefixes
 - Lint + typecheck + test green before declaring done
 
+## Docs maintenance protocol
+
+Dokumentasi **hidup bersama kode** — perbarui saat terjadi perubahan materiil:
+
+1. **Kapan memperbarui:** perubahan struktur folder, rute, model data/migrasi, alur fungsional, pola UI/desain, aturan kelayakan/status, tumpukan teknologi, atau strategi deploy/performa.
+2. **Sumber kebenaran:** `package.json` (versi), `src/router/index.ts` (rute), `supabase/migrations/` (skema), `docs/DESIGN.md` (UI), `docs/DEPLOY.md` (operasional), `docs/REVIEW.md` (log audit).
+3. **Konsistensi lintas-dokumen:** perintah/struktur berubah → `AGENTS.md`; perilaku pengguna/UI berubah → `README.md`/`DESIGN.md`/`PLANNING.md`; operasional berubah → `DEPLOY.md`; keputusan arsitektur → `PLANNING.md` (ADR + changelog).
+4. **Catat riwayat:** naikkan `last_updated`/`version` dan tambahkan baris changelog di `PLANNING.md` untuk setiap sinkronisasi besar.
+5. **Setelah edit kode:** jalankan `graphify update .` agar graf pengetahuan tetap mutakhir.
+
 ## Boundaries
 
 ### Always (do without asking)
 
-- Read docs/PLANNING.md at conversation start (and docs/dokumentasi.md for full blueprint when doing deep work)
+- Read docs/PLANNING.md at conversation start (architecture, data model, flows, security, glossary)
 - Run lint + typecheck before declaring done
 - Update AGENTS.md when commands, folder structure, or role workflows change
 - Update `.env.example` whenever new environment variables are added or modified (never commit `.env.local`)
-- Update README.md / docs/DESIGN.md / docs/dokumentasi.md when user-facing behavior or UI patterns change materially
+- Update README.md / docs/DESIGN.md / docs/PLANNING.md when user-facing behavior or UI patterns change materially
 - Enforce RLS on every new Supabase table
 - After code edits, keep `graphify-out/` current when the graphify toolchain is available (`graphify update .`)
 

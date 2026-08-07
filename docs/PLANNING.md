@@ -1,17 +1,27 @@
 ﻿---
 status: active
-version: 0.2.0
+version: 0.3.0
 last_updated: 2026-08-07
 owners: [Agung Prasetyo — Prodi Informatika Universitas Cokroaminoto Palopo]
-related: [README.md, AGENTS.md, DESIGN.md, REVIEW.md, DEPLOY.md, dokumentasi.md]
+related: [README.md, AGENTS.md, DESIGN.md, REVIEW.md, DEPLOY.md]
 ---
 
 # PLANNING.md — Skripsi Proposal PWA (Universitas Cokroaminoto Palopo)
 
 > Digital thesis title proposal system for Informatics students at Universitas Cokroaminoto Palopo, replacing manual PDF print-and-submit workflow with a mobile-first PWA. Status: **Phase 5 (push & polish done; remaining: on-device UAT + set semester berjalan)**. Read this first.
-> Human docs: README.md • Agent rules: AGENTS.md • UI: docs/DESIGN.md • Review log: docs/REVIEW.md • Full technical blueprint: docs/dokumentasi.md • Deploy: docs/DEPLOY.md
+> Human docs: README.md • Agent rules: AGENTS.md • UI: docs/DESIGN.md • Review log: docs/REVIEW.md • Deploy: docs/DEPLOY.md
 >
-> **Docs organization:** all markdown documentation lives in `docs/` (dokumentasi, PLANNING, DESIGN, REVIEW, DEPLOY, Stitch guides, `docs/diagrams/`). Only `README.md` and `AGENTS.md` stay at repo root.
+> **Docs organization:** all markdown documentation lives in `docs/` (PLANNING, DESIGN, REVIEW, DEPLOY, Stitch guides, `docs/diagrams/`). Only `README.md` and `AGENTS.md` stay at repo root. This document is the single technical blueprint: architecture, data model, migrations, functional flows, security, and glossary. (The former `docs/dokumentasi.md` was merged here and into AGENTS.md on 2026-08-07.)
+
+## Abstract (Ringkasan)
+
+Mahasiswa Program Studi Informatika Universitas Cokroaminoto Palopo mengajukan judul skripsi melalui alur manual berbasis cetak formulir (Lampiran 1 & 2) yang diisi tangan dan diserahkan langsung kepada Ketua Program Studi (Kaprodi). Alur ini menimbulkan antrean yang tidak menentu, biaya cetak dan perjalanan, ketiadaan pelacakan status, serta arsip fisik yang rapuh. Penelitian ini merancang dan membangun sebuah **Progressive Web App (PWA)** *mobile-first* dan *offline-first* yang menggantikan alur kertas dengan formulir digital terstruktur yang selaras dengan template resmi. Sistem menekankan pengisian **Temuan Masalah** (≥ 300 kata) dan **Usulan Solusi** (≥ 200 kata), unggah referensi jurnal, verifikasi kelayakan, serta persetujuan Kaprodi secara asinkron dengan notifikasi *Web Push*. Arsitektur menganut pola *thin client, fat RLS*: seluruh aturan bisnis dan keamanan ditegakkan pada lapisan basis data (PostgreSQL + Row Level Security) melalui Supabase, sementara klien memperlakukan dirinya sebagai pihak tak-tepercaya.
+
+**Rumusan masalah:** (1) bagaimana merancang sistem pengajuan judul skripsi digital yang selaras dengan template resmi (Lampiran 1 & 2) namun tetap fleksibel terhadap perubahan formulir; (2) bagaimana menjamin integritas aturan kelayakan dan transisi status pengajuan meskipun klien tidak tepercaya; (3) bagaimana menghadirkan pengalaman *mobile-first* yang tetap berfungsi pada koneksi tidak stabil (offline-first) dengan biaya kuota rendah.
+
+**Tujuan:** (a) mendigitalkan formulir Lampiran 1 secara terstruktur dan dapat dikonfigurasi admin; (b) menegakkan kelayakan dan alur persetujuan pada lapisan basis data; (c) menyediakan penyimpanan draf offline yang tahan kehilangan koneksi; (d) memberi notifikasi status secara asinkron; (e) mengekspor Lampiran 2 (Form Judul) setelah disetujui.
+
+**Manfaat:** bagi mahasiswa — pengajuan dan pelacakan dari ponsel kapan saja; bagi Kaprodi — peninjauan asinkron dengan notifikasi; bagi admin/prodi — rekap dan arsip digital yang terlacak dan tersimpan aman.
 
 ## Vision & Problem
 
@@ -347,6 +357,114 @@ Inactive rules are omitted from the student checklist (`buildChecklist`) and ski
 | Supabase Edge Functions | Web Push dispatch | Service role (server) | Log failure; student sees in-app notification as fallback |
 | Web Push (VAPID) | Status change alerts | Subscription per device | Graceful degrade — in-app badge if push denied |
 
+## Database Migrations
+
+Schema, RLS, dan seed berada di `supabase/migrations/` dan diterapkan berurutan via `supabase db push` (lihat README Langkah 4):
+
+| Migrasi | Isi |
+|---|---|
+| `0001_init.sql` | Skema inti (profiles, proposals, dsb.) |
+| `0002_rls.sql` | Kebijakan Row Level Security |
+| `0003_seed.sql` | Data awal (aturan kelayakan, jadwal, field sistem) |
+| `0004_nim_verification.sql` | Verifikasi & ketersediaan NIM |
+| `0005_google_auth.sql` | Dukungan Google OAuth (1 NIM ↔ 1 Gmail) |
+| `0006_google_profile_guard.sql` | Guard kelengkapan profil Google |
+| `0007_form_fields.sql` | Field formulir dinamis + `extra_answers` |
+| `0008_research_themes.sql` | Tema penelitian per tahun/konsentrasi |
+| `0009_announcements.sql` | Pengumuman + aturan notifikasi otomatis |
+| `0010_perf_indexes_and_stats.sql` | Indeks performa + RPC `admin_dashboard_stats()` + RPC batch reorder |
+| `0011_supervisor_load_stats.sql` | Indeks FK pembimbing + RPC `supervisor_load_stats()` (beban Admin) |
+| `0012_supervisor_nuptk_bidang.sql` | Kolom `nuptk`, `bidang` wajib pada `supervisors` |
+| `0013_academic_periods.sql` | Tabel `academic_periods`; scope proposal & jadwal per periode; RPC `admin_dashboard_stats(uuid)` |
+| `0014_fix_set_current_period.sql` | Perbaikan `set_current_academic_period()` (WHERE clause eksplisit) |
+| `0015_admin_stats_overload.sql` | Drop overload `admin_dashboard_stats()` tanpa argumen |
+| `0016_service_role_role_change.sql` | Bypass `guard_role_change` untuk `service_role` (CLI Superadmin dapat mengubah role) |
+| `0017_fix_service_role_guard.sql` | Perbaikan lanjutan guard role untuk pembuatan akun staf via CLI |
+| `0018_staff_portal_settings.sql` | Seed pengaturan portal staf (`staff_login_path`, `staff_portal_enabled`) + policy baca publik |
+| `0019_supervisor_delete_cascade.sql` | FK pembimbing `ON DELETE SET NULL` saat dosen dihapus |
+| `0020_fix_handle_new_user_nim.sql` | Perbaikan trigger `handle_new_user` (restore NIM/phone dari metadata) + backfill profil |
+| `0021_perf_and_security.sql` | pg_trgm GIN index pencarian, RPC `search_students`, perbaikan eskalasi role (staf hanya via `service_role`), search_path hardening, revoke anon RPC internal |
+| `0022_staff_guards_and_atomic_decision.sql` | Guard kolom update staf (kaprodi: keputusan saja) + RPC `decide_proposal` atomik (update + audit log) |
+| `0023_atomic_supervisor_assignment.sql` | RPC `assign_proposal_supervisors` atomik (admin-only; update + audit log satu transaksi) |
+| `0024_payment_imports.sql` | Tabel `payment_imports` + `payment_records`; RPC `import_payments(jsonb, uuid, text)` SECURITY DEFINER (upsert, flip registrasi, auto-approve verifikasi tertunda); rule `use_payment_import`; `check_student_eligibility` prefer `payment_records` (ADR-008) |
+| `0025_writing_guides.sql` | Tabel `writing_guides` + bucket Storage publik `guides` + RLS `storage.objects` (baca publik, tulis admin via `is_admin()`) (ADR-009) |
+| `0026_boolean_rules_by_is_active.sql` | Penyederhanaan rule boolean: `require_pdk`/`require_registration`/`use_payment_import` diperkuat hanya oleh `is_active`; normalisasi `rule_value`; `check_student_eligibility` tidak lagi membaca `rule_value` boolean |
+
+> **Catatan operasional.** Migrasi `0010`–`0026` wajib diterapkan di remote agar RPC statistik, periode akademik, indeks, fitur CLI Superadmin & maintenance mode, FK pembimbing, pencarian trgm, keputusan atomik, pipeline import pembayaran, bucket panduan, dan penyederhanaan rule aktif; tanpanya UI tetap jalan lewat *fallback* client-side namun lebih lambat pada data besar dan sebagian fitur (aktifkan semester, hapus dosen, portal staf, search period, import CSV, unggah panduan, kriteria nonaktif) bisa gagal.
+
+## Functional Flows
+
+### Autentikasi & peran
+
+| Peran | Cara masuk | Catatan |
+|---|---|---|
+| Mahasiswa | NIM + kata sandi di `/login` | Email sintetis `{nim}@student.uncp.ac.id` |
+| Mahasiswa | Google OAuth (opsional) | 1 NIM ↔ 1 Gmail; onboarding di `/lengkapi-profil` bila NIM belum ada |
+| Kaprodi / Admin | Email + kata sandi di `/portal-staf` | Portal terpisah (`noindex`); bukan halaman mahasiswa |
+
+Sumber logika: `src/stores/auth.ts` (state sesi, `role`, `needsGoogleOnboarding`, `canLinkGoogle`), `src/lib/supabase/googleAuth.ts`, `src/lib/nimAuth.ts`. Setelah login, `/beranda` (`RoleRedirect.vue`) mengarahkan ke dashboard sesuai peran. *Guard* rute di `src/router/index.ts` (`beforeEach`): cek `requiresAuth`, `roles`, onboarding Google, dan pengalihan ke portal staf bila path adalah area staf.
+
+### Siklus hidup proposal (Mahasiswa)
+
+1. **Kelayakan.** `StudentDashboard.vue` menampilkan checklist (`useEligibility`) + status hari pengajuan.
+2. **Pengisian.** `ProposalForm.vue` (rute `proposal-form`, mode fokus tanpa bottom nav): draf otomatis tersimpan ke IndexedDB (Dexie) dan ter-upsert ke Supabase saat online. Field dinamis dirender dari `form_fields`; teks panjang divalidasi hitung kata (`WordCountField.vue`).
+3. **Referensi.** `ReferenceManager.vue` mengelola ≥ 5 sitasi + unggah PDF ke Storage.
+4. **Submit.** Gerbang kelayakan + hari pengajuan; status → `submitted`; Edge Function `push-notify` mengirim ke Kaprodi.
+5. **Pelacakan.** `ProposalListView.vue` (filter Semua/Berjalan/Riwayat) + `StatusChip`.
+
+### Peninjauan (Kaprodi)
+
+`KaprodiDashboard.vue` (antrean + filter Antrian/Semua) → `ReviewDetail.vue` (`/kaprodi/proposal/:id`). Tindakan: **Tolak** (`danger`), **Revisi** (`accent`), **Setujui** (`primary`). Saat approve: konfirmasi judul saja — **tanpa** tahap pengajuan maupun memilih pembimbing. Setiap tindakan tercatat di `approval_logs` dan memicu push ke mahasiswa.
+
+### Administrasi (Admin)
+
+`AdminDashboard.vue` dengan tab tersinkron URL (`/admin?tab=…`):
+
+- **Ringkasan** (`AdminStatsOverview`): metrik dari RPC `admin_dashboard_stats(p_period_id)` (fallback client); tren 6 bulan = bar chart CSS dengan track tinggi tetap (`h-44`).
+- **Verifikasi**: antrean verifikasi NIM/kelayakan.
+- **Jadwal**: hari pengajuan per `academic_period_id` + aktifkan semester berjalan (ganjil/genap). Activity: [`diagrams/activity-admin-08-jadwal.puml`](diagrams/activity-admin-08-jadwal.puml).
+- **Mahasiswa** (`AdminStudents`): tab gelombang semester; cari nama/NIM/telepon/email/angkatan; tabel sortable (termasuk kolom pembimbing bila judul sudah disetujui); edit flag kelayakan.
+- **Dosen** (`AdminSupervisors`): kelola `supervisors` (NIDN/NUPTK + bidang) — [`activity-admin-09-kelola-dosen.puml`](diagrams/activity-admin-09-kelola-dosen.puml); penugasan Pembimbing I & II — [`activity-admin-05-penugasan-pembimbing.puml`](diagrams/activity-admin-05-penugasan-pembimbing.puml); RPC `supervisor_load_stats` / fallback.
+- **Formulir**: kelola `form_fields` (drag-and-drop urutan) + `research_themes` (per tahun akademik).
+- **Notifikasi**: kirim pengumuman manual + atur `notification_rules` via `notification-dispatch` (rule `verified_not_submitted` di-scope semester berjalan).
+- **Pembayaran** (`AdminPayments`, ADR-008): import CSV keuangan — kolom `nim` wajib, `paid_at` opsional; parse client-side (`parsePaymentCsv`, tanpa dependensi baru) → RPC `import_payments` SECURITY DEFINER men-*upsert* `payment_records`, mem-flip `is_registered_current_semester`, dan **auto-approve** verifikasi tertunda bila `check_student_eligibility` mengembalikan `ok=true`. NIM tak terpadankan tetap di antrean verifikasi manual. Riwayat import per batch di `payment_imports`.
+- **Panduan** (`AdminWritingGuides`, ADR-009): CRUD panduan PDF (judul, deskripsi, kategori `proposal`/`skripsi`/`lainnya`, toggle `visible_after_approval`, sort order, toggle aktif). Unggah via `writingGuides.ts` → bucket publik `guides`. Section **Panduan Penulisan** muncul di `StudentDashboard` hanya bila mahasiswa punya proposal `approved`/`completed`.
+- **Kriteria** (`AdminRules.vue`): toggle aktif/nonaktif + nilai untuk setiap rule kelayakan; sinkron dengan `buildChecklist` dan `check_student_eligibility`.
+
+> Diagram aktivitas PlantUML admin lainnya ada di folder [`diagrams/`](diagrams/) (`activity-admin-*.puml`). Render dengan ekstensi PlantUML / [plantuml.com](https://www.plantuml.com/plantuml).
+
+### Notifikasi
+
+- **In-app:** `stores/notifications.ts` + `NotificationsView.vue` (badge di bottom nav / sidebar). Sumber & deep-link **per peran**: mahasiswa → status proposal + pengumuman; Kaprodi → antrean tinjau → `kaprodi-review`; Admin → verifikasi pending (`?tab=verification`) + penugasan pembimbing (`?tab=supervisors`) — **bukan** antrean Kaprodi.
+- Membuka halaman Notifikasi menandai semua item terbaca (`markAllRead`) sehingga badge merah hilang segera (termasuk saat tab `keep-alive` diaktifkan kembali).
+- **Web Push:** klien subscribe via `src/lib/push.ts` → baris di `push_subscriptions`. Edge Function `push-notify` men-*dispatch* per `user_id` atau `role` (role `student`/`admin` = JWT admin saja). Handler `push`/`notificationclick` di `public/push-sw.js` (di-*import* ke SW terbangun via `workbox.importScripts`). Fan-out di-*chunk* (~40 penerima). Tanpa VAPID, toggle push disembunyikan dan sistem *graceful degrade* ke notifikasi in-app.
+
+### Ekspor Lampiran
+
+- **Lampiran 1** (`/lampiran-1/:id`, `LampiranSatu.vue`): mengikuti data pengajuan; tersedia setelah diajukan.
+- **Lampiran 2 / Form Judul** (`/lampiran/:id`, `LampiranDua.vue`): tersedia setelah `approved`/`completed`. Builder data murni & teruji (`lampiranSatu.ts`, `lampiran.ts`); CSS cetak mengisolasi lembar; cetak/simpan PDF via dialog browser.
+
+## Security
+
+- **RLS wajib** pada setiap tabel Supabase baru — tidak ada penulisan anon ke `proposals`.
+- **`service_role` tidak pernah** dipakai di kode klien; lookup lintas-peran (mis. mencari semua Kaprodi untuk push) dijalankan **server-side** di Edge Function dengan service role, menjaga RLS tetap utuh.
+- Rahasia (`.env`, `.env.local`, VAPID private key) tidak pernah di-commit.
+- Kebijakan RLS berlokasi bersama migrasi di `supabase/migrations/`.
+- Eskalasi role: staf hanya dibuat via `service_role` (CLI Superadmin); signup publik selalu `student` (migrasi `0021`).
+
+## Glossary
+
+| Istilah | Makna |
+|---|---|
+| **PDK** | Praktek Dunia Kerja (semester 6); syarat kelayakan |
+| **Kaprodi** | Ketua Program Studi — pemegang otoritas persetujuan judul |
+| **Lampiran 1** | Formulir pengajuan judul (identitas + isi proposal) |
+| **Lampiran 2** | Form Judul yang dicetak setelah disetujui |
+| **RLS** | Row Level Security (PostgreSQL) — penegak aturan bisnis |
+| **Pipeline aktif** | Proposal berstatus draft/submitted/under_review/revision_required |
+| **`client_id`** | UUID draf untuk idempotensi replay offline |
+| **Tab shell** | `TabShellLayout` — shell persisten dengan keep-alive |
+
 ## Risks, Mitigations & Technical Debt
 
 | Risk | L / I | Mitigation |
@@ -396,3 +514,4 @@ Inactive rules are omitted from the student checklist (`buildChecklist`) and ski
 | 2026-08-05 | Kriteria fleksibel: semua rule (`min_sks`, `min_semester`, `require_pdk`, `require_registration`, `use_payment_import`) kini punya toggle `is_active` di tab Kriteria (`AdminRules.vue` via `updateRuleFull`). `buildChecklist` + FAB honor rule aktif (rule nonaktif di-omit dari checklist mahasiswa; threshold numeric pakai nilai terkonfigurasi). Backend `check_student_eligibility` sudah hormat `is_active` sejak 0024. Tests `useEligibility.spec.ts` +14 (legacy & rules-aware). | FE/BE coherence untuk kriteria nonaktif |
 | 2026-08-05 | Boolean rules disederhanakan (migrasi 0026): `require_pdk`, `require_registration`, `use_payment_import` kini diperkuat **hanya** oleh `is_active` — sub-toggle "Nilai Ya/Tidak" dihapus dari `AdminRules.vue`; saat toggle aktif/nonaktif, `rule_value` di-normalisasi otomatis. `check_student_eligibility` tidak lagi membaca `rule_value` untuk rule boolean (nilai lama di-normalisasi via migrasi). | Satu sumber kebenaran per rule, UI lebih bersih |
 | 2026-08-07 | Reorganisasi dokumentasi: seluruh markdown docs dipindah ke `docs/` (kecuali `README.md` + `AGENTS.md`); path & cross-link diperbarui; dokumentasi/AGENTS/DESIGN/REVIEW/DEPLOY disinkronkan ke migrasi 0024–0026 (payment import, writing guides, boolean rules) | Docs hygiene — satu folder dokumen, referensi konsisten |
+| 2026-08-07 | `docs/dokumentasi.md` dihapus — isinya disebar: Abstrak, tabel migrasi 0001–0026, alur fungsional, keamanan, glosarium → **dokumen ini**; peta modul & protokol pemeliharaan → **AGENTS.md**; README/tabel docs diperbarui | Satu blueprint tunggal (`PLANNING.md`) tanpa dokumen perantara |

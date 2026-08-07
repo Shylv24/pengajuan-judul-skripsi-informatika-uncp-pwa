@@ -289,7 +289,7 @@ Ini menutup celah "Lighthouse hanya memuat halaman statis": seluruh jalur data y
 
 ## 10. Lanjutan — Payment Import, Writing Guides & Kriteria Fleksibel (2026-08-05 → 2026-08-07)
 
-**Baseline:** migrations `0024`–`0026` implemented (repo + UI + tests) · fitur terverifikasi via unit tests (`payments.spec.ts`, `writingGuides.spec.ts`, `useEligibility.spec.ts` +14) · dokumentasi disinkronkan 2026-08-07 (reorganisasi ke `docs/`).
+**Baseline:** migrations `0024`–`0026` implemented (repo + UI + tests) · fitur terverifikasi via unit tests (`payments.spec.ts`, `writingGuides.spec.ts`, `useEligibility.spec.ts` +14) · dokumentasi disinkronkan 2026-08-07 (reorganisasi ke `docs/`) · **`docs/dokumentasi.md` dihapus** — isinya disebar ke `PLANNING.md` (Abstrak, tabel migrasi, alur fungsional, keamanan, glosarium) dan `AGENTS.md` (peta modul, protokol pemeliharaan dokumen); `PLANNING.md` kini blueprint teknis tunggal.
 
 ### 🔴 Critical
 

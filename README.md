@@ -490,8 +490,7 @@ Semua dokumentasi markdown ada di folder [`docs/`](docs/) — hanya `README.md` 
 
 | Dokumen | Isi |
 |---------|-----|
-| 📘 [`docs/dokumentasi.md`](docs/dokumentasi.md) | Cetak biru teknis lengkap (arsitektur, data model, alur, panduan pengembangan) |
-| 📐 [`docs/PLANNING.md`](docs/PLANNING.md) | Rencana proyek & keputusan arsitektur (ADR) |
+| 📐 [`docs/PLANNING.md`](docs/PLANNING.md) | Blueprint teknis tunggal — arsitektur, data model, migrasi `0001–0026`, alur fungsional, keamanan, glosarium, ADR |
 | 🎨 [`docs/DESIGN.md`](docs/DESIGN.md) | Sistem desain UI (token warna, komponen, layout) |
 | 📦 [`docs/DEPLOY.md`](docs/DEPLOY.md) | Runbook deploy & operasional Vercel/Supabase |
 | 🔍 [`docs/REVIEW.md`](docs/REVIEW.md) | Log audit & remediasi |
