@@ -5,7 +5,7 @@
 /*
  * Design tokens — Material Design 3 palette derived from the Stitch redesign.
  * Brand palette source: https://colorhunt.co/palette/ffbf00fff78d467235283f24
- * See DESIGN.md for the semantic roles of each token.
+ * See docs/DESIGN.md for the semantic roles of each token.
  */
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;

@@ -88,10 +88,10 @@ Untuk setiap entry di `screens` dengan `status: pending`:
 
 | Cek | Sumber benar | Target kode |
 |-----|--------------|-------------|
-| Primary `#283F24` | DESIGN.md | `style.css` `--color-primary`, class `text-primary` |
-| Neutral `#FFF78D` | DESIGN.md | body bg, `bg-neutral` |
-| Accent `#FFBF00` | DESIGN.md | max 1 filled CTA per layar |
-| Radius 10px interaktif | DESIGN.md | `rounded-md` |
+| Primary `#132910` (`primary_container` `#283F24`) | DESIGN.md | `style.css` `--color-primary`, class `text-primary` |
+| Background `#FFFADE` (palet mentah `#FFF78D`) | DESIGN.md | body bg, `bg-background` |
+| Accent `#FBBC00` (`tertiary-fixed-dim`, palet mentah `#FFBF00`) | DESIGN.md | max 1 filled CTA per layar; teks `on-tertiary-fixed` `#261A00` |
+| Radius interaktif 12px | DESIGN.md | `rounded-xl` (`AppButton`, `AppSelect`, input form) |
 | Chip `rounded-full` | DESIGN.md | `StatusChip.vue` |
 | Touch ≥ 44px | DESIGN.md | `AppButton` `min-h-11` |
 

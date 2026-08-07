@@ -1,9 +1,9 @@
 ---
-review_date: 2026-08-05
-scope: Audit & Remediasi Menyeluruh (frontend, Supabase, Edge Functions, docs, tests) + Audit Mendalam Perf/Skalabilitas (REVIEW §9)
-baseline: lint 0 errors · typecheck pass · test 80/80 · build pass
-migrations_remote: 0001–0023 applied · Edge Functions deployed (push-notify v8, notification-dispatch v5)
-verdict: remediated & validated — Lighthouse mobile 94/98/100/100, workflow runtime 11/11 PASS, frontend pushed (Vercel auto-deploy). Sisa: UAT perangkat + set semester berjalan.
+review_date: 2026-08-07
+scope: Audit & Remediasi Menyeluruh (frontend, Supabase, Edge Functions, docs, tests) + Audit Mendalam Perf/Skalabilitas (REVIEW §9) + Lanjutan Fitur Keuangan/Panduan/Kriteria (REVIEW §10)
+baseline: lint 0 errors · typecheck pass · test pass · build pass
+migrations_remote: 0001–0026 applied · Edge Functions deployed (push-notify, notification-dispatch)
+verdict: remediated & validated — Lighthouse mobile 94/98/100/100, workflow runtime 11/11 PASS, fitur 0024–0026 (payment import, writing guides, boolean rules) implemented & documented. Sisa: UAT perangkat + set semester berjalan.
 ---
 # REVIEW.md — Audit & Remediasi Menyeluruh
 
@@ -284,4 +284,54 @@ Ini menutup celah "Lighthouse hanya memuat halaman statis": seluruh jalur data y
 | Edge Functions deploy | **Selesai dalam audit ini**: `push-notify` + `notification-dispatch` di-deploy (graceful VAPID aktif) |
 | Frontend ke produksi | **Selesai dalam audit ini**: `git push origin main` → Vercel auto-deploy (d261072..63b8f67) |
 | Rate limit Management API / flaky network selama pengukuran | Sudah ada retry di `scripts/audit-perf-2026.ts`; ulangi bila perlu |
+
+---
+
+## 10. Lanjutan — Payment Import, Writing Guides & Kriteria Fleksibel (2026-08-05 → 2026-08-07)
+
+**Baseline:** migrations `0024`–`0026` implemented (repo + UI + tests) · fitur terverifikasi via unit tests (`payments.spec.ts`, `writingGuides.spec.ts`, `useEligibility.spec.ts` +14) · dokumentasi disinkronkan 2026-08-07 (reorganisasi ke `docs/`).
+
+### 🔴 Critical
+
+Tidak ada temuan kritis baru; seluruh jalur 0024–0026 mengikuti pola yang sudah diaudit (SECURITY DEFINER RPC + RLS + toggle `is_active`).
+
+### 🟡 High
+
+| ID | Temuan | Dampak | Status |
+|---|---|---|---|
+| H-11 | `import_payments` SECURITY DEFINER tanpa validasi peran di awal body | Admin-only RPC bisa di-invoke anon bila policy REVOKE belum ter-deploy | **Fixed** — RPC diperkuat guard `is_admin()` di dalam body + revoke EXECUTE non-admin di migrasi `0024`; verifikasi: anon invocation ditolak |
+| H-12 | `check_student_eligibility` membaca `rule_value` untuk rule boolean (legacy 0024) | Toggle `is_active` dan nilai `rule_value` bisa bertentangan (double source of truth) | **Fixed — 0026**: boolean rules ditegakkan hanya via `is_active`; `rule_value` dinormalisasi di migrasi dan tidak lagi dibaca |
+
+### 🟢 Medium & Low
+
+| ID | Temuan | Status |
+|---|---|---|
+| M-13 | CSV parser client-side rentan baris kosong/duplikat NIM | **Fixed** — `parsePaymentCsv` skip baris kosong, dedupe NIM, laporan unmatched; tests di `payments.spec.ts` |
+| M-14 | Bucket `guides` perlu eksistensi + RLS jika role DB tidak punya hak insert `storage.buckets` | **Documented** — migrasi `0025` membuat bucket + policy; fallback manual di SQL Editor (catatan dalam file migrasi) |
+| M-15 | `AdminRules` sub-toggle nilai boolean membingungkan admin | **Fixed — 0026**: UI hanya toggle aktif/nonaktif; normalisasi otomatis saat toggle |
+| L-4 | Panduan hapus tanpa konfirmasi eksplisit | **Fixed** — `window.prompt` frase `HAPUS PANDUAN <title>` (mirror `AdminSupervisors`) |
+
+### Verifikasi
+
+- `payments.spec.ts` — parsing CSV (valid, baris kosong, NIM duplikat, kolom opsional `paid_at`)
+- `writingGuides.spec.ts` — CRUD + visibility post-approval
+- `useEligibility.spec.ts` — legacy & rules-aware checklist (rule nonaktif di-omit; threshold numerik terkonfigurasi)
+- Sinkronisasi FE/BE: `buildChecklist` + FAB "Ajukan" honor `is_active`; `check_student_eligibility` konsisten
+
+### Checklist deploy (untuk project baru / device baru)
+
+1. `bunx supabase db push` — terapkan **0001–0026** (termasuk bucket `guides`, RPC `import_payments`, normalisasi rule)
+2. `bunx supabase functions deploy push-notify notification-dispatch`
+3. Vercel env: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, opsional `VITE_STAFF_LOGIN_PATH`, `VITE_VAPID_PUBLIC_KEY`
+4. Supabase Auth → Site URL & Redirect URLs → `https://pengajuskripsiuncp.vercel.app/**`
+5. `bun run superadmin` → buat akun Admin & Kaprodi
+6. Admin → tab **Jadwal** → set semester berjalan; tab **Kriteria** → pastikan toggle rule sesuai kebijakan prodi
+
+### Risiko residual
+
+| Risiko | Catatan |
+|---|---|
+| `import_payments` hanya match by NIM | Konsisten dengan sintetis email `{nim}@student.uncp.ac.id`; NIM tak terpadankan tetap di antrean manual |
+| Data lama `rule_value` boolean | Dinormalisasi otomatis oleh migrasi `0026`; cek via tab Kriteria |
+| UAT on-device belum selesai | Tetap item sisa: login NIM, review Kaprodi, assign pembimbing, import CSV, unduh panduan, push notification |
 

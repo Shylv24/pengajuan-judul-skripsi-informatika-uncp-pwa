@@ -4,8 +4,8 @@ subjudul: "Cetak Biru Arsitektur, Perancangan, dan Panduan Pengembangan"
 institusi: "Program Studi Informatika, Universitas Cokroaminoto Palopo (UNCP)"
 penyusun: "Agung Prasetyo"
 status: living-document
-versi: "1.6.0"
-selaras_dengan_kode: "2026-08-05"
+versi: "1.7.0"
+selaras_dengan_kode: "2026-08-07"
 dokumen_terkait: [README.md, AGENTS.md, PLANNING.md, DESIGN.md, DEPLOY.md, REVIEW.md]
 url_produksi: "https://pengajuskripsiuncp.vercel.app"
 ---
@@ -14,7 +14,7 @@ url_produksi: "https://pengajuskripsiuncp.vercel.app"
 
 > **Sifat dokumen.** Berkas ini adalah *living document* — dokumen hidup yang berkembang bersama basis kode. Ia disusun dalam gaya penulisan ilmiah (skripsi/jurnal) sekaligus berfungsi sebagai **cetak biru tunggal** yang cukup lengkap untuk dijadikan rujukan oleh pengembang manusia maupun agen AI, tanpa perlu membaca seluruh berkas kode dan dokumentasi lain terlebih dahulu.
 >
-> **Hierarki dokumen.** `dokumentasi.md` (dokumen ini) merangkum dan menautkan seluruh dokumen kontrak: `PLANNING.md` (rencana & keputusan arsitektur), `AGENTS.md` (aturan operasional agen & perintah), `DESIGN.md` (sistem desain UI), `DEPLOY.md` (operasional rilis), `REVIEW.md` (log tinjauan). Bila terjadi konflik, dokumen spesifik tersebut adalah sumber kebenaran untuk domainnya masing-masing; dokumen ini menjaga konsistensi lintas-domain.
+> **Hierarki dokumen.** Seluruh dokumentasi markdown berada di folder `docs/`. `dokumentasi.md` (dokumen ini) merangkum dan menautkan seluruh dokumen kontrak: `docs/PLANNING.md` (rencana & keputusan arsitektur), `AGENTS.md` (aturan operasional agen & perintah — satu-satunya dokumen, selain `README.md`, yang tetap di root repo), `docs/DESIGN.md` (sistem desain UI), `docs/DEPLOY.md` (operasional rilis), `docs/REVIEW.md` (log tinjauan). Bila terjadi konflik, dokumen spesifik tersebut adalah sumber kebenaran untuk domainnya masing-masing; dokumen ini menjaga konsistensi lintas-domain.
 
 ---
 
@@ -163,7 +163,8 @@ src/
 │   ├── auth/          # login, register, Google OAuth, sesi, role guard
 │   ├── proposals/     # formulir, draf, submit, status, studentNav, cetak Lampiran
 │   ├── kaprodi/       # antrean review, approve/revisi/reject, penugasan pembimbing
-│   ├── admin/         # jadwal, kelayakan, mahasiswa, dosen, statistik, form fields
+│   ├── admin/         # jadwal, kelayakan (Kriteria), mahasiswa, dosen, statistik,
+│   │                  #   form fields, notifikasi, import pembayaran CSV, panduan PDF
 │   ├── notifications/ # pusat notifikasi in-app
 │   └── profile/       # pengaturan akun, entri install app
 ├── layouts/           # TabShellLayout — shell persisten + keep-alive tab
@@ -180,7 +181,7 @@ src/
 └── router/            # Vue Router + role meta guard
 
 supabase/
-├── migrations/        # skema SQL + RLS + performa (0010–0023; academic_periods, NUPTK, stats, role guard, portal)
+├── migrations/        # skema SQL + RLS + performa (0010–0026; academic_periods, NUPTK, stats, role guard, portal, payment import, writing guides, boolean rules)
 └── functions/         # Edge Functions (push-notify, notification-dispatch)
 
 scripts/               # smoke/e2e/provisioning (bukan Vitest)
@@ -219,18 +220,26 @@ profiles (memperluas auth.users)
   pdk_completed (bool)                    -- lulus Praktek Dunia Kerja (sem 6)
   is_registered_current_semester (bool)
 
-academic_years            id, label, is_current
+academic_periods          id, label (mis. "Ganjil 2025/2026"), is_current
+                          -- menggantikan model per tahun; ganjil/genap dalam satu tahun akademik
 
 eligibility_rules         rule_key, rule_value, is_active
-  -- seed: min_sks=130, min_semester=7, require_pdk=true, require_registration=true
+  -- seed: min_sks=130, min_semester=7, require_pdk=true, require_registration=true, use_payment_import=true
+  -- rule boolean (require_*/use_*) diperkuat HANYA oleh is_active (migrasi 0026); rule_value tidak lagi dibaca
 
-submission_schedules      academic_year_id, day_of_week (0=Min..6=Sab), is_active
+submission_schedules      academic_period_id, day_of_week (0=Min..6=Sab), is_active
 
-supervisors               id, full_name, nidn, is_active   -- lookup saja: tanpa auth/kuota
+supervisors               id, full_name, nidn, nuptk, bidang, is_active   -- lookup saja: tanpa auth/kuota
+
+payment_records           student_id, academic_period_id, paid_at  -- fakta pembayaran per periode (ADR-008)
+payment_imports           -- audit batch import CSV (file_name, row_count, imported_by, created_at)
+
+writing_guides            id, title, description, category [proposal|skripsi|lainnya],
+                          file_path (bucket `guides`), visible_after_approval, sort_order, is_active
 
 proposals
   id, client_id (UUID unik — idempotensi offline)
-  student_id, academic_year_id
+  student_id, academic_period_id
   concentration, research_theme, research_location, proposed_title
   problem_statement        -- min kata dari form_fields
   proposed_solution        -- min kata dari form_fields
@@ -283,8 +292,11 @@ Skema, RLS, dan seed berada di `supabase/migrations/` dan diterapkan berurutan v
 | `0021_perf_and_security.sql` | pg_trgm GIN index pencarian, RPC `search_students`, perbaikan eskalasi role (staf hanya via `service_role`), search_path hardening, revoke anon RPC internal |
 | `0022_staff_guards_and_atomic_decision.sql` | Guard kolom update staf (kaprodi: keputusan saja) + RPC `decide_proposal` atomik (update + audit log) |
 | `0023_atomic_supervisor_assignment.sql` | RPC `assign_proposal_supervisors` atomik (admin-only; update + audit log satu transaksi) |
+| `0024_payment_imports.sql` | Tabel `payment_imports` + `payment_records`; RPC `import_payments(jsonb, uuid, text)` SECURITY DEFINER (upsert, flip registrasi, auto-approve verifikasi tertunda); rule `use_payment_import`; `check_student_eligibility` prefer `payment_records` (ADR-008) |
+| `0025_writing_guides.sql` | Tabel `writing_guides` + bucket Storage publik `guides` + RLS `storage.objects` (baca publik, tulis admin via `is_admin()`) (ADR-009) |
+| `0026_boolean_rules_by_is_active.sql` | Penyederhanaan rule boolean: `require_pdk`/`require_registration`/`use_payment_import` diperkuat hanya oleh `is_active`; normalisasi `rule_value`; `check_student_eligibility` tidak lagi membaca `rule_value` boolean |
 
-> **Catatan operasional.** Migrasi `0010`–`0023` wajib diterapkan di remote agar RPC statistik, periode akademik, indeks, fitur CLI Superadmin & maintenance mode, FK pembimbing, pencarian trgm, dan keputusan atomik aktif; tanpanya UI tetap jalan lewat *fallback* client-side namun lebih lambat pada data besar dan sebagian fitur (aktifkan semester, hapus dosen, portal staf, search period) bisa gagal.
+> **Catatan operasional.** Migrasi `0010`–`0026` wajib diterapkan di remote agar RPC statistik, periode akademik, indeks, fitur CLI Superadmin & maintenance mode, FK pembimbing, pencarian trgm, keputusan atomik, pipeline import pembayaran, bucket panduan, dan penyederhanaan rule aktif; tanpanya UI tetap jalan lewat *fallback* client-side namun lebih lambat pada data besar dan sebagian fitur (aktifkan semester, hapus dosen, portal staf, search period, import CSV, unggah panduan, kriteria nonaktif) bisa gagal.
 
 ### 4.3 Invarian Bisnis (Business Invariants)
 
@@ -298,13 +310,16 @@ Skema, RLS, dan seed berada di `supabase/migrations/` dan diterapkan berurutan v
 
 ### 4.4 Aturan Kelayakan (seed v1)
 
-| Aturan | Nilai |
-|---|---|
-| `min_sks` | 130 |
-| `min_semester` | 7 |
-| `require_pdk` | true (lulus Praktek Dunia Kerja) |
-| `require_registration` | true (registrasi semester aktif) |
-| `min_ipk` | tidak ada |
+| Aturan | Nilai | Toggle |
+|---|---|---|
+| `min_sks` | 130 | aktif/nonaktif + input nilai |
+| `min_semester` | 7 | aktif/nonaktif + input nilai |
+| `require_pdk` | true (lulus Praktek Dunia Kerja) | **hanya** `is_active` (0026) |
+| `require_registration` | true (registrasi semester aktif) | **hanya** `is_active` (0026) |
+| `use_payment_import` | true — `payment_records` jadi sumber kebenaran registrasi periode berjalan, fallback ke flag manual | **hanya** `is_active` (0026) |
+| `min_ipk` | tidak ada | — |
+
+Semantik `is_active` (tab **Kriteria** — `AdminRules.vue`): rule nonaktif di-*omit* dari checklist mahasiswa (`buildChecklist`) dan dilewati di `check_student_eligibility`; rule boolean tidak memiliki sub-toggle nilai (nilai lama di-normalisasi via migrasi 0026); nilai numeric dipakai sebagai threshold aktual. FAB "Ajukan" juga fetch rules agar tidak memblokir mahasiswa saat rule dimatikan admin.
 
 Cermin klien untuk umpan balik instan: `src/composables/useEligibility.ts` (`buildChecklist`). Sumber kebenaran tetap trigger/aturan basis data saat submit.
 
@@ -346,13 +361,16 @@ Sumber logika: `src/stores/auth.ts` (state sesi, `role`, `needsGoogleOnboarding`
 `AdminDashboard.vue` dengan tab tersinkron URL (`/admin?tab=…`):
 - **Ringkasan** (`AdminStatsOverview`): metrik dari RPC `admin_dashboard_stats(p_period_id)` (fallback client); tren 6 bulan = bar chart CSS dengan track tinggi tetap (`h-44`).
 - **Verifikasi**: antrean verifikasi NIM/kelayakan.
-- **Jadwal**: hari pengajuan per `academic_period_id` + aktifkan semester berjalan (ganjil/genap). Activity: [`docs/diagrams/activity-admin-08-jadwal.puml`](docs/diagrams/activity-admin-08-jadwal.puml).
+- **Jadwal**: hari pengajuan per `academic_period_id` + aktifkan semester berjalan (ganjil/genap). Activity: [`activity-admin-08-jadwal.puml`](diagrams/activity-admin-08-jadwal.puml).
 - **Mahasiswa** (`AdminStudents`): tab gelombang semester; cari nama/NIM/telepon/email/angkatan; tabel sortable (termasuk kolom pembimbing bila judul sudah disetujui); edit flag kelayakan.
-- **Dosen** (`AdminSupervisors`): kelola `supervisors` (NIDN/NUPTK + bidang) — [`activity-admin-09-kelola-dosen.puml`](docs/diagrams/activity-admin-09-kelola-dosen.puml); penugasan Pembimbing I & II — [`activity-admin-05-penugasan-pembimbing.puml`](docs/diagrams/activity-admin-05-penugasan-pembimbing.puml); RPC `supervisor_load_stats` / fallback.
+- **Dosen** (`AdminSupervisors`): kelola `supervisors` (NIDN/NUPTK + bidang) — [`activity-admin-09-kelola-dosen.puml`](diagrams/activity-admin-09-kelola-dosen.puml); penugasan Pembimbing I & II — [`activity-admin-05-penugasan-pembimbing.puml`](diagrams/activity-admin-05-penugasan-pembimbing.puml); RPC `supervisor_load_stats` / fallback.
 - **Formulir**: kelola `form_fields` (drag-and-drop urutan) + `research_themes` (per tahun akademik).
 - **Notifikasi**: kirim pengumuman manual + atur `notification_rules` via `notification-dispatch` (rule `verified_not_submitted` di-scope semester berjalan).
+- **Pembayaran** (`AdminPayments`, ADR-008): import CSV keuangan — kolom `nim` wajib, `paid_at` opsional; parse client-side (`parsePaymentCsv`, tanpa dependensi baru) → RPC `import_payments(jsonb, uuid, text)` SECURITY DEFINER men-*upsert* `payment_records`, mem-flip `is_registered_current_semester`, dan **auto-approve** verifikasi tertunda bila `check_student_eligibility` mengembalikan `ok=true`. NIM tak terpadankan tetap di antrean verifikasi manual. Riwayat import per batch di `payment_imports`.
+- **Panduan** (`AdminWritingGuides`, ADR-009): CRUD panduan PDF (judul, deskripsi, kategori `proposal`/`skripsi`/`lainnya`, toggle `visible_after_approval`, sort order, toggle aktif). Unggah via `writingGuides.ts` → bucket publik `guides`. Section **Panduan Penulisan** muncul di `StudentDashboard` hanya bila mahasiswa punya proposal `approved`/`completed`.
+- **Kriteria** (`AdminRules.vue`): toggle aktif/nonaktif + nilai untuk setiap rule kelayakan (§4.4); sinkron dengan `buildChecklist` dan `check_student_eligibility`.
 
-> Diagram aktivitas PlantUML admin lainnya ada di folder [`docs/diagrams/`](docs/diagrams/) (`activity-admin-*.puml`). Render dengan ekstensi PlantUML / [plantuml.com](https://www.plantuml.com/plantuml).
+> Diagram aktivitas PlantUML admin lainnya ada di folder [`diagrams/`](diagrams/) (`activity-admin-*.puml`). Render dengan ekstensi PlantUML / [plantuml.com](https://www.plantuml.com/plantuml).
 
 ### 5.5 Notifikasi
 
@@ -562,8 +580,11 @@ Sumber: `PLANNING.md`.
 | 003 | Flag kelayakan dikelola admin (bukan integrasi SIAKAD) | accepted |
 | 004 | Rencana Software via `form_fields` + `extra_answers` (jsonb) | accepted (menggantikan 004-old) |
 | 005 | Lingkup pengajuan judul saja — Admin assign pembimbing + load visibility (bukan hard quota / login dosen) | accepted (updated 2026-07-13) |
-| 006 | Satu pipeline proposal per mahasiswa per tahun | accepted |
+| 006 | Satu pipeline proposal per mahasiswa per periode akademik | accepted (updated 2026-07-27) |
 | 007 | Prompt install PWA ditunda + UX per platform | accepted |
+| 008 | `use_payment_import` — import pembayaran CSV sebagai sumber kebenaran registrasi periode berjalan (RPC `import_payments` + auto-approve verifikasi) | accepted (2026-08-05) |
+| 009 | Panduan penulisan post-approval — tabel `writing_guides` + bucket publik `guides` (CRUD admin tab Panduan) | accepted (2026-08-05) |
+| — | Penyederhanaan rule boolean via `is_active` saja (migrasi 0026) — tanpa ADR baru; dicatat di changelog PLANNING | implemented |
 
 ## Lampiran D — Glosarium
 
@@ -599,3 +620,4 @@ Dokumen ini **hidup bersama kode**. Perbarui ketika terjadi perubahan materiil:
 | 1.4.0 | 2026-08-05 | Dokumentasi migrasi `0016`–`0020` (role guard service_role, portal settings, FK cascade, `handle_new_user`) di seluruh dokumen |
 | 1.5.0 | 2026-08-05 | Audit mendalam: migrasi `0021`–`0022` (pg_trgm + `search_students`, fix eskalasi role, guard kolom staf, `decide_proposal` atomik); sync batch offline; pagination Kaprodi; lean notifikasi; push-notify graceful VAPID |
 | 1.6.0 | 2026-08-05 | Verifikasi final: migrasi `0023` (assign atomik), Lighthouse mobile 94/98/100/100, workflow runtime live 11/11 PASS, guard regression matrix, data uji 0 baris, migrasi 0001–0023 + Edge Functions deployed, frontend pushed ke Vercel |
+| 1.7.0 | 2026-08-07 | Migrasi `0024`–`0026` (import pembayaran + `payment_records`/`payment_imports`, panduan penulisan + bucket `guides`, penyederhanaan rule boolean via `is_active`); admin tab Pembayaran / Panduan / Kriteria; aturan kelayakan `use_payment_import`; ADR-008/009; reorganisasi seluruh dokumentasi markdown ke folder `docs/` |

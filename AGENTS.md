@@ -1,12 +1,14 @@
 ﻿# AGENTS.md — Skripsi Proposal PWA (Universitas Cokroaminoto Palopo)
 
 > Bun + Vite + Vue 3 + TypeScript + Tailwind + Supabase PWA for thesis title proposals.
-> Full technical blueprint (living reference): dokumentasi.md — read for complete architecture, data model, flows, and dev guide before deep work.
+> Full technical blueprint (living reference): docs/dokumentasi.md — read for complete architecture, data model, flows, and dev guide before deep work.
 > Human docs: README.md — setup and deployment for humans.
-> Deploy: DEPLOY.md — Vercel (`pengajuskripsiuncp.vercel.app`).
-> Always read PLANNING.md at the start of a new conversation.
-> For all UI work, follow DESIGN.md.
-> Before merging, run lint + typecheck + test; resolve Critical/High findings from REVIEW.md when present.
+> Deploy: docs/DEPLOY.md — Vercel (`pengajuskripsiuncp.vercel.app`).
+> Always read docs/PLANNING.md at the start of a new conversation.
+> For all UI work, follow docs/DESIGN.md.
+> Before merging, run lint + typecheck + test; resolve Critical/High findings from docs/REVIEW.md when present.
+>
+> **Docs organization:** all markdown documentation lives in `docs/` (dokumentasi, PLANNING, DESIGN, REVIEW, DEPLOY, Stitch guides, `docs/diagrams/`). Only `README.md` and this `AGENTS.md` stay at repo root. Update paths accordingly when referencing docs.
 
 ## Setup & Commands
 
@@ -83,7 +85,8 @@ src/
 │   └── profile/       # account settings, install app entry
 ├── layouts/           # TabShellLayout — persistent shell + keep-alive tabs
 ├── components/        # AppShell, BottomNav, StudentSidebar, KaprodiSidebar,
-│                      # AdminSidebar, SidebarAccountNav, PwaPrompt, …
+│                      # SidebarAccountNav, PwaPrompt, …
+│                      # (AdminSidebar lives in features/admin/)
 ├── composables/       # useEligibility, useOfflineSync, usePwaInstallPrompt,
 │                      # useSlidingHighlight, useShellChrome, useStudentProposalFab,
 │                      # useMobileKeyboard
@@ -96,7 +99,7 @@ src/
 └── router/            # Vue Router + role meta guards
 
 supabase/
-├── migrations/        # SQL schema + RLS + perf (0010–0023; academic_periods, supervisor NUPTK, stats RPC, role guard, portal settings)
+├── migrations/        # SQL schema + RLS + perf (0010–0026; academic_periods, supervisor NUPTK, stats RPC, role guard, portal settings, payment import, writing guides, boolean rules)
 └── functions/         # Edge Functions (push-notify, notification-dispatch)
 ```
 
@@ -165,7 +168,7 @@ supabase/
 - Named exports; no default exports except Vue SFC components
 - Comments and identifiers in **English**; UI strings in **Bahasa Indonesia**
 - Supabase client never imported directly in `.vue` files — use `src/lib/supabase/` modules
-- Proposal status changes only via allowed transitions (see PLANNING.md invariants)
+- Proposal status changes only via allowed transitions (see docs/PLANNING.md invariants)
 
 ## Testing
 
@@ -186,11 +189,11 @@ supabase/
 
 ### Always (do without asking)
 
-- Read PLANNING.md at conversation start (and dokumentasi.md for full blueprint when doing deep work)
+- Read docs/PLANNING.md at conversation start (and docs/dokumentasi.md for full blueprint when doing deep work)
 - Run lint + typecheck before declaring done
 - Update AGENTS.md when commands, folder structure, or role workflows change
 - Update `.env.example` whenever new environment variables are added or modified (never commit `.env.local`)
-- Update README.md / DESIGN.md / dokumentasi.md when user-facing behavior or UI patterns change materially
+- Update README.md / docs/DESIGN.md / docs/dokumentasi.md when user-facing behavior or UI patterns change materially
 - Enforce RLS on every new Supabase table
 - After code edits, keep `graphify-out/` current when the graphify toolchain is available (`graphify update .`)
 

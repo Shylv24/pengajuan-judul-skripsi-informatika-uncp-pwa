@@ -3,7 +3,7 @@ version: beta
 name: UNCP Skripsi Proposal
 description: Mobile-first academic PWA for thesis title submission — Program Studi Informatika, Universitas Cokroaminoto Palopo.
 source_palette: "https://colorhunt.co/palette/ffbf00fff78d467235283f24"
-last_updated: 2026-07-13
+last_updated: 2026-08-07
 colors:
   primary: "#132910"
   primary_container: "#283F24"
@@ -80,7 +80,7 @@ Palette: [Color Hunt #FFBF00 #FFF78D #467235 #283F24](https://colorhunt.co/palet
 
 | Breakpoint | Mahasiswa | Staf (Kaprodi/Admin) |
 |------------|-----------|----------------------|
-| `< lg` (< 1024px) | Bottom nav 5-slot (2 + FAB + 2), `pb-[5.75rem]` pada main | Bottom nav 3-tab (Beranda · Notifikasi · Profil) + sliding highlight; Admin: segmented 3×2 di konten |
+| `< lg` (< 1024px) | Bottom nav 5-slot (2 + FAB + 2), `pb-[5.75rem]` pada main | Bottom nav 3-tab (Beranda · Notifikasi · Profil) + sliding highlight; Admin: tab strip scroll horizontal (`AdminMobileTabs`) di konten |
 | `≥ lg` | Sidebar kiri rail ikon (~76px), expand ke 240px saat hover/`focus-within` **mendorong konten utama** (fluid); label fade-in; konten `max-w-4xl` | Admin: pola sama; Kaprodi: `max-w-5xl`; bottom nav disembunyikan; Notifikasi / Profil / Keluar di **footer sidebar** |
 
 - Padding horizontal konten: `16px` (`px-4`).
@@ -168,6 +168,12 @@ Admin dan Kaprodi berbagi **TabShellLayout** dengan mahasiswa untuk tab Beranda 
 | **Kaprodi** | Bottom nav 3-tab + wayfinder Antrian/Semua + kartu proposal | Sidebar kiri (Antrian + Notifikasi / Profil / Keluar); header hanya judul; konten `max-w-5xl` |
 
 Tab pengaturan admin disinkron ke URL: `/admin?tab=students` atau `/admin?tab=form`. Navigasi antar tab: sidebar desktop, strip horizontal mobile, dan **`SectionWayfinder`** (Sebelumnya / Selanjutnya). Tab **Formulir** mengelola `form_fields` (label, min kata, wajib, urutan drag-and-drop ala Google Form, aktif) dan **Tema penelitian** (`research_themes` per tahun akademik + konsentrasi). Mahasiswa memilih tema lewat dropdown `theme_select`. Tab **Notifikasi** mengirim pengumuman manual ke mahasiswa dan mengatur aturan otomatis (hari pengajuan buka/tutup, pengingat verifikasi tanpa pengajuan) dengan on/off, jam, dan interval.
+
+Tab admin saat ini (urutan nav): **Ringkasan · Verifikasi · Jadwal · Mahasiswa · Dosen · Formulir · Notifikasi · Pembayaran · Panduan · Kriteria**.
+
+- **Pembayaran** (`AdminPayments`): upload CSV keuangan (`nim` wajib, `paid_at` opsional) → import massal registrasi + auto-approve verifikasi; riwayat batch di `payment_imports`. Kolom penting: NIM, status hasil import, tombol pilih file CSV (input `accept=".csv"`).
+- **Panduan** (`AdminWritingGuides`): CRUD panduan PDF — kartu judul/deskripsi/kategori, toggle `visible_after_approval` & aktif, sort order; delete dengan konfirmasi frase `HAPUS PANDUAN <title>`; pratinjau URL publik bucket `guides`.
+- **Kriteria** (`AdminRules`): tiap rule kelayakan punya toggle `AppToggle` (aktif/nonaktif) + input numerik untuk rule SKS/semester; rule boolean (`require_pdk`, `require_registration`, `use_payment_import`) **tanpa** sub-toggle nilai — enforcement ditentukan `is_active` saja (migrasi 0026). Perubahan langsung memengaruhi checklist mahasiswa.
 
 ### Admin — tab default `Ringkasan`
 
@@ -313,7 +319,7 @@ Banner fixed di bawah layar, di atas bottom nav pada mobile (`max-lg:bottom-[5.7
 - Satu FAB / satu tombol emas per layar mahasiswa.
 - Beri alasan saat aksi dinonaktifkan (toast atau banner `lg:hidden` di konten).
 - `shrink-0` pada kontrol interaktif di ujung baris (toggle, tombol aksi).
-- Grid 3×2 untuk tab admin mobile — hindari scroll horizontal.
+- Tab admin mobile: strip scroll horizontal (`AdminMobileTabs`) — kini 10 tab; hindari grid penuh yang memakan ruang vertikal.
 - `min-w-0` + `shrink-0` pada baris judul + chip status di kartu pengajuan.
 
 **Don't**

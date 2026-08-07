@@ -1,15 +1,17 @@
 ﻿---
 status: active
-version: 0.1.0
-last_updated: 2026-07-27T14
+version: 0.2.0
+last_updated: 2026-08-07
 owners: [Agung Prasetyo — Prodi Informatika Universitas Cokroaminoto Palopo]
-related: [README.md, AGENTS.md, DESIGN.md, REVIEW.md]
+related: [README.md, AGENTS.md, DESIGN.md, REVIEW.md, DEPLOY.md, dokumentasi.md]
 ---
 
 # PLANNING.md — Skripsi Proposal PWA (Universitas Cokroaminoto Palopo)
 
-> Digital thesis title proposal system for Informatics students at Universitas Cokroaminoto Palopo, replacing manual PDF print-and-submit workflow with a mobile-first PWA. Status: **Phase 4–5 (core built, polish & UAT)**. Read this first.
-> Human docs: README.md • Agent rules: AGENTS.md • UI: DESIGN.md • Review log: REVIEW.md • Full technical blueprint: dokumentasi.md
+> Digital thesis title proposal system for Informatics students at Universitas Cokroaminoto Palopo, replacing manual PDF print-and-submit workflow with a mobile-first PWA. Status: **Phase 5 (push & polish done; remaining: on-device UAT + set semester berjalan)**. Read this first.
+> Human docs: README.md • Agent rules: AGENTS.md • UI: docs/DESIGN.md • Review log: docs/REVIEW.md • Full technical blueprint: docs/dokumentasi.md • Deploy: docs/DEPLOY.md
+>
+> **Docs organization:** all markdown documentation lives in `docs/` (dokumentasi, PLANNING, DESIGN, REVIEW, DEPLOY, Stitch guides, `docs/diagrams/`). Only `README.md` and `AGENTS.md` stay at repo root.
 
 ## Vision & Problem
 
@@ -184,7 +186,8 @@ Student fills form → save draft to IndexedDB (always)
 - [x] **Phase 2 — Core workflow**: Proposal CRUD, eligibility gate, submission day check, Kaprodi review actions.
 - [x] **Phase 3 — References & admin**: Journal uploads (Storage), admin schedule + eligibility UI, student profile flags, verification queue.
 - [x] **Phase 4 — Offline & PWA**: Dexie drafts, Workbox caching, sync queue via `online`/`visibilitychange`, install prompt with snooze.
-- [x] **Phase 5 — Push & polish**: Web Push end-to-end (client subscribe + SW handlers + `push-notify` by user/role), Lampiran 2 (Form Judul) printable export after approval, notification toggle in Profil. Remaining: Lighthouse ≥ 90 audit + UAT sign-off on-device.
+- [x] **Phase 5 — Push & polish**: Web Push end-to-end (client subscribe + SW handlers + `push-notify` by user/role), Lampiran 2 (Form Judul) printable export after approval, notification toggle in Profil, Lighthouse audit (94/98/100/100) + runtime workflow validation. **Remaining: UAT sign-off on-device + set semester berjalan di tab Jadwal.**
+- [x] **Phase 5b — Keuangan & dokumen**: Payment CSV import (ADR-008, `0024`) auto-sync registrasi; writing guides PDF post-approval (ADR-009, `0025`); flexible eligibility rules with `is_active` toggles (`0026`).
 
 ## Non-Functional Requirements
 
@@ -241,22 +244,32 @@ profiles (extends auth.users)
   pdk_completed (bool)        -- Praktek Dunia Kerja passed (sem 6)
   is_registered_current_semester (bool)
 
-academic_years
-  id, label, is_current
+academic_periods (migration 0013 — replaces academic_years)
+  id, label, is_current   -- ganjil/genap; satu periode aktif per pipeline
 
-eligibility_rules (admin-configurable)
+eligibility_rules (admin-configurable via tab Kriteria)
   rule_key, rule_value, is_active
-  -- seed: min_sks=130, min_semester=7, require_pdk=true, require_registration=true
+  -- seed: min_sks=130, min_semester=7, require_pdk=true, require_registration=true, use_payment_import=true
+  -- boolean rules (require_*/use_*) enforced by is_active ONLY (migration 0026); rule_value no longer read
 
 submission_schedules
-  academic_year_id, day_of_week (0=Sun..6=Sat), is_active
+  academic_period_id, day_of_week (0=Sun..6=Sat), is_active
 
 supervisors (lookup only — no auth; load counts for Admin fairness)
-  id, full_name, nidn, is_active
+  id, full_name, nidn, nuptk, bidang, is_active   -- nuptk + bidang required (0012)
+
+payment_records (ADR-008, migration 0024)
+  student_id, academic_period_id, paid_at   -- registration fact per period; preferred by check_student_eligibility when use_payment_import active
+payment_imports
+  -- batch audit of CSV imports (file_name, row_count, imported_by, created_at)
+
+writing_guides (ADR-009, migration 0025)
+  id, title, description, category [proposal|skripsi|lainnya]
+  file_path (public `guides` bucket), visible_after_approval, sort_order, is_active
 
 proposals
   id, client_id (UUID, unique, offline idempotency)
-  student_id, academic_year_id
+  student_id, academic_period_id
   concentration, research_theme, research_location, proposed_title
   problem_statement       -- min words from form_fields
   proposed_solution       -- min words from form_fields
@@ -295,13 +308,16 @@ push_subscriptions
 
 ### Eligibility rules (v1 seed)
 
-| Rule | Value |
-|---|---|
-| `min_sks` | 130 |
-| `min_semester` | 7 |
-| `require_pdk` | true (passed Praktek Dunia Kerja) |
-| `require_registration` | true (current semester registration) |
-| `min_ipk` | none |
+| Rule | Value | Toggle |
+|---|---|---|
+| `min_sks` | 130 | active/inactive + numeric input |
+| `min_semester` | 7 | active/inactive + numeric input |
+| `require_pdk` | true (passed Praktek Dunia Kerja) | **is_active only** (0026) |
+| `require_registration` | true (current semester registration) | **is_active only** (0026) |
+| `use_payment_import` | true — `payment_records` is source of truth for current-period registration, fallback to legacy flag | **is_active only** (0026) |
+| `min_ipk` | none | — |
+
+Inactive rules are omitted from the student checklist (`buildChecklist`) and skipped by `check_student_eligibility`; boolean rules have no value sub-toggle (values normalized by migration 0026); numeric values are used as the actual threshold. The FAB "Ajukan" also fetches rules so students are not blocked when an admin disables a rule.
 
 #### ADR-006: One proposal pipeline per student per academic period (Status: accepted 2026-07-08, updated 2026-07-27)
 - **Context:** Need a clear rule for concurrent submissions; years now split into ganjil/genap (`academic_periods`).
@@ -336,15 +352,15 @@ push_subscriptions
 | Risk | L / I | Mitigation |
 |---|---|---|
 | iOS / closed-tab sync | H / M | Rely on `online`/`visibilitychange` when app reopens; document in thesis |
-| Admin-managed SKS data stale | M / H | CSV import Phase 2; validation UI for admin |
+| Admin-managed SKS data stale | M / H | **Solved** — payment CSV import (0024) auto-syncs registration; remaining flags (SKS/semester) manual via Admin Mahasiswa |
 | Push not granted on iOS | M / M | In-app notification center as fallback |
 | Scope creep (SIAKAD, bimbingan module) | H / H | Non-goals enforced; ADR log |
 
 | Debt | Why | Payoff plan |
 |---|---|---|
-| No SIAKAD integration | No API v1 | CSV bulk import |
+| No SIAKAD integration | No API v1 | **Done** — CSV bulk import (0024) for registration; SKS/semester still admin-managed |
 | Dynamic form field versioning | Soft deactivate only | Snapshot answers at submit if campus needs audit of old form versions |
-| Remote may lack migration `0010`–`0023` | Perf RPC/indexes + academic periods + stats overload cleanup + role guard/portal settings shipped in repo; need `supabase db push` | Apply before load testing / UAT staff dashboards |
+| ~~Remote may lack migration `0010`–`0023`~~ | **Resolved** — `supabase db push` applied through `0026`; verify with `supabase migration list` after fresh project setup | Apply before load testing / UAT staff dashboards |
 
 ## Open Questions & Decision Changelog
 
@@ -379,3 +395,4 @@ push_subscriptions
 | 2026-08-05 | ADR-009 Writing Guides: migration `0025_writing_guides.sql` menambah `writing_guides` + bucket public `guides` + RLS storage.objects. UI: tab `Panduan` (`AdminWritingGuides.vue` + `writingGuides.ts`); section "Panduan Penulisan" muncul di `StudentDashboard` hanya bila ada proposal `approved`/`completed` (`visible_after_approval` toggle). Hapus pakai `window.prompt` frase `HAPUS PANDUAN`. Tests `writingGuides.spec.ts` | Dokumen panduan fleksibel post-approval |
 | 2026-08-05 | Kriteria fleksibel: semua rule (`min_sks`, `min_semester`, `require_pdk`, `require_registration`, `use_payment_import`) kini punya toggle `is_active` di tab Kriteria (`AdminRules.vue` via `updateRuleFull`). `buildChecklist` + FAB honor rule aktif (rule nonaktif di-omit dari checklist mahasiswa; threshold numeric pakai nilai terkonfigurasi). Backend `check_student_eligibility` sudah hormat `is_active` sejak 0024. Tests `useEligibility.spec.ts` +14 (legacy & rules-aware). | FE/BE coherence untuk kriteria nonaktif |
 | 2026-08-05 | Boolean rules disederhanakan (migrasi 0026): `require_pdk`, `require_registration`, `use_payment_import` kini diperkuat **hanya** oleh `is_active` — sub-toggle "Nilai Ya/Tidak" dihapus dari `AdminRules.vue`; saat toggle aktif/nonaktif, `rule_value` di-normalisasi otomatis. `check_student_eligibility` tidak lagi membaca `rule_value` untuk rule boolean (nilai lama di-normalisasi via migrasi). | Satu sumber kebenaran per rule, UI lebih bersih |
+| 2026-08-07 | Reorganisasi dokumentasi: seluruh markdown docs dipindah ke `docs/` (kecuali `README.md` + `AGENTS.md`); path & cross-link diperbarui; dokumentasi/AGENTS/DESIGN/REVIEW/DEPLOY disinkronkan ke migrasi 0024–0026 (payment import, writing guides, boolean rules) | Docs hygiene — satu folder dokumen, referensi konsisten |

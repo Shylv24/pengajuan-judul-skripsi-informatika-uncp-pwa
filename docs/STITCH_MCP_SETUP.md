@@ -30,8 +30,7 @@ Ini adalah project redesign yang sudah dibuat user di Stitch UI — **jangan bua
 1. Buka [stitch.withgoogle.com](https://stitch.withgoogle.com/) → login Google
 2. Buka **Settings** (ikon gear) atau menu profil
 3. Salin **API Key** (format biasanya `AIza...`)
-4. Buat **project baru** di Stitch untuk PWA ini (atau pakai project yang sudah ada)
-5. Salin **Project ID** dari URL project, contoh:
+4. Salin **Project ID** dari URL project — untuk PWA ini gunakan **project yang sudah ada** (lihat bagian "Project Stitch" di atas), jangan buat project baru. Contoh format Project ID dari URL:
    ```
    https://stitch.withgoogle.com/projects/9004493556380081097
    → projectId = 9004493556380081097
@@ -174,7 +173,7 @@ Sync desain Stitch ke Vue:
 
 ```
 Gunakan stitch::code-to-design:
-Upload frontend Vue di D:\Shylv Projects\Dev\My Web Skripsi PWA
+Upload frontend Vue di D:\Shylv Projects\Website\My-Web-Skripsi-PWA
 ke Stitch project [PROJECT_ID] sebagai referensi desain existing.
 ```
 
