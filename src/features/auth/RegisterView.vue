@@ -69,7 +69,12 @@ async function onSubmit() {
     })
     done.value = true
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Gagal mendaftar.'
+    const msg = e instanceof Error ? e.message : 'Gagal mendaftar.'
+    if (msg.includes('User already registered') || msg.toLowerCase().includes('already exists')) {
+      error.value = 'NIM atau Email sudah terdaftar. Silakan Masuk (Login) ke akun Anda.'
+    } else {
+      error.value = msg
+    }
   } finally {
     loading.value = false
   }

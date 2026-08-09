@@ -5,6 +5,7 @@ import { Lock, Mail, Shield, Eye, EyeOff } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
 import { supabase } from '@/lib/supabase/client'
 import AppButton from '@/components/AppButton.vue'
+import ForgotPasswordModal from '@/features/auth/ForgotPasswordModal.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -15,6 +16,7 @@ const password = ref('')
 const error = ref('')
 const loading = ref(false)
 const showPassword = ref(false)
+const showForgotModal = ref(false)
 
 const previousTitle = document.title
 let robotsMeta: HTMLMetaElement | null = null
@@ -63,7 +65,12 @@ async function onSubmit() {
     const redirect = (route.query.redirect as string) || '/beranda'
     await router.push(redirect)
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Gagal masuk. Periksa email dan kata sandi.'
+    const msg = e instanceof Error ? e.message : 'Gagal masuk. Periksa email dan kata sandi.'
+    if (msg.includes('Invalid login credentials')) {
+      error.value = 'Email atau kata sandi salah. Pastikan akun staf Anda telah didaftarkan oleh Superadmin.'
+    } else {
+      error.value = msg
+    }
   } finally {
     loading.value = false
   }
@@ -156,6 +163,21 @@ async function onSubmit() {
             </button>
           </div>
         </div>
+
+        <div class="flex items-center justify-end">
+          <button
+            type="button"
+            class="text-caption font-semibold text-secondary transition-colors hover:text-primary hover:underline"
+            @click="showForgotModal = true"
+          >
+            Lupa kata sandi?
+          </button>
+        </div>
+
+        <ForgotPasswordModal
+          v-model="showForgotModal"
+          :default-identifier="staffEmail"
+        />
 
         <p
           v-if="portalDisabled"

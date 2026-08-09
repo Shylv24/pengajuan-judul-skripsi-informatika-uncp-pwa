@@ -5,6 +5,7 @@ import { GraduationCap, Hash, Lock, Eye, EyeOff } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
 import AppButton from '@/components/AppButton.vue'
 import GoogleAuthButton from '@/components/GoogleAuthButton.vue'
+import ForgotPasswordModal from '@/features/auth/ForgotPasswordModal.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -16,7 +17,7 @@ const error = ref('')
 const loading = ref(false)
 const googleLoading = ref(false)
 const showPassword = ref(false)
-const showForgotHint = ref(false)
+const showForgotModal = ref(false)
 
 async function afterAuthRedirect() {
   if (auth.needsGoogleOnboarding) {
@@ -34,7 +35,12 @@ async function onSubmitStudent() {
     await auth.signInStudent(nim.value.trim(), password.value)
     await afterAuthRedirect()
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Gagal masuk. Periksa NIM dan kata sandi.'
+    const msg = e instanceof Error ? e.message : 'Gagal masuk. Periksa NIM dan kata sandi.'
+    if (msg.includes('Invalid login credentials')) {
+      error.value = 'Akun tidak ditemukan atau sandi salah. Jika belum punya akun, silakan Daftar (Sign Up).'
+    } else {
+      error.value = msg
+    }
   } finally {
     loading.value = false
   }
@@ -176,17 +182,16 @@ async function onGoogle() {
           <button
             type="button"
             class="text-caption font-semibold text-secondary transition-colors hover:text-primary hover:underline"
-            @click="showForgotHint = !showForgotHint"
+            @click="showForgotModal = true"
           >
             Lupa kata sandi?
           </button>
         </div>
-        <p
-          v-if="showForgotHint"
-          class="rounded-xl border border-secondary/20 bg-surface-container-low px-3.5 py-2.5 text-caption text-on-surface-variant"
-        >
-          Hubungi admin prodi untuk reset sandi, atau masuk dengan Google jika sudah terhubung.
-        </p>
+
+        <ForgotPasswordModal
+          v-model="showForgotModal"
+          :default-identifier="nim"
+        />
 
         <p
           v-if="error"

@@ -215,6 +215,23 @@ export const useAuthStore = defineStore('auth', () => {
     profile.value = null
   }
 
+  async function requestPasswordResetOtp(identifier: string) {
+    const email = resolveAuthEmail(identifier)
+    const { error } = await supabase.auth.resetPasswordForEmail(email)
+    if (error) throw error
+    return email
+  }
+
+  async function verifyPasswordResetOtp(email: string, token: string) {
+    const { data, error } = await supabase.auth.verifyOtp({
+      email,
+      token: token.trim(),
+      type: 'recovery',
+    })
+    if (error) throw error
+    return data
+  }
+
   async function changePassword(newPassword: string) {
     const { error } = await supabase.auth.updateUser({ password: newPassword })
     if (error) throw error
@@ -242,5 +259,7 @@ export const useAuthStore = defineStore('auth', () => {
     completeGoogleOnboarding,
     signOut,
     changePassword,
+    requestPasswordResetOtp,
+    verifyPasswordResetOtp,
   }
 })
