@@ -78,7 +78,7 @@ function closeModal() {
 async function handleSendOtp() {
   error.value = ''
   if (!identifier.value.trim()) {
-    error.value = 'Masukkan NIM atau Email Anda'
+    error.value = 'Masukkan Email Anda'
     return
   }
   loading.value = true
@@ -90,7 +90,7 @@ async function handleSendOtp() {
     await nextTick()
     digitInputRefs.value[0]?.focus()
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Gagal mengirimkan kode OTP. Periksa NIM/Email Anda.'
+    error.value = e instanceof Error ? e.message : 'Gagal mengirimkan kode OTP. Periksa Email Anda.'
   } finally {
     loading.value = false
   }
@@ -198,7 +198,7 @@ async function handleSetNewPassword() {
           </h2>
           <p class="mt-1 text-body-sm text-on-surface-variant">
             <template v-if="step === 1">
-              Masukkan NIM atau email terdaftar Anda. Kami akan mengirimkan kode 6-digit ke email.
+              Masukkan email terdaftar Anda. Kami akan mengirimkan kode 6-digit ke email tersebut.
             </template>
             <template v-else-if="step === 2">
               Kode OTP telah dikirim ke <span class="font-semibold text-on-surface">{{ resolvedEmail }}</span>.
@@ -234,16 +234,16 @@ async function handleSetNewPassword() {
           @submit.prevent="handleSendOtp"
         >
           <div class="space-y-1.5">
-            <label class="text-label-sm font-semibold text-on-surface" for="reset-identifier">NIM atau Email</label>
+            <label class="text-label-sm font-semibold text-on-surface" for="reset-identifier">Email</label>
             <div class="group relative">
               <Mail class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-outline transition-colors group-focus-within:text-primary" :stroke-width="1.75" />
               <input
                 id="reset-identifier"
                 v-model="identifier"
-                type="text"
+                type="email"
                 required
                 class="block h-12 w-full rounded-xl border border-secondary/35 bg-surface-container-lowest/60 pl-11 pr-3 text-body-sm text-on-surface transition-all focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20"
-                placeholder="Contoh: 2204411184 atau email@uncp.ac.id"
+                placeholder="Contoh: email@uncp.ac.id"
               >
             </div>
           </div>
@@ -294,7 +294,7 @@ async function handleSetNewPassword() {
               class="inline-flex items-center gap-1 font-semibold text-secondary hover:text-primary"
               @click="step = 1"
             >
-              <ArrowLeft class="h-4 w-4" /> Ubah Email/NIM
+              <ArrowLeft class="h-4 w-4" /> Ubah Email
             </button>
 
             <button
