@@ -304,6 +304,18 @@ Banner fixed di bawah layar, di atas bottom nav pada mobile (`max-lg:bottom-[5.7
 - Word count Temuan (≥300) / Solusi (≥200) dengan feedback on blur.
 - Textarea panjang: `scrollbar-hide` (bukan scrollbar terlihat).
 
+## Pencetakan & Ekspor Lampiran
+
+- **Font Klasik Resmi**: Seluruh form cetak (`LampiranSatu` dan `LampiranDua`) harus menggunakan gaya cetak formal dengan font **Times New Roman** (diset melalui inline style `font-family: 'Times New Roman', Times, serif`), teks berwarna hitam legam (`text-black`), dan tata letak paragraf *justify*.
+- **Kop Surat (Grid 3-Kolom)**: Header institusi dengan logo harus ditata menggunakan `grid-cols-[6rem_1fr_6rem]`. Ini menjaga teks tetap presisi di tengah tanpa saling tumpang-tindih (overlap) atau terdorong oleh logo saat teks panjang (contoh: teks alamat).
+- **Tata Letak Penilaian/Cetak**: Poin-poin penilaian atau isi lampiran menggunakan kotak border solid (`border border-black`). Blok tanda tangan ditandai dengan kelas `break-inside-avoid` agar tidak terpotong (orphaned) ke halaman baru sendirian.
+
+## Drag and Drop (DND) UX
+
+- Elemen *Drop Zone* (seperti unggah CSV Pembayaran atau unggah PDF Panduan) **harus memakai `<div>`** ber-atribut `role="button" tabindex="0"` dilengkapi dengan aksi klik yang memicu (*trigger*) `<input type="file" class="hidden">` secara programatik (lewat `ref.click()`).
+- **Jangan pernah** memakai tag `<label>` sebagai *drop zone* utama! Perilaku bawaan `<label>` di beberapa peramban meneruskan *event drop* ke `<input>`, yang justru mengganggu fungsi DND (seperti memicu event *change* dengan *file* kosong dan menimpa *file* hasil DND).
+- Semua elemen anak (seperti teks instruksi dan ikon) di dalam zona seret harus diberi kelas `pointer-events-none` untuk mencegah efek berkedip (*flicker* `dragleave`) saat menyeret file tepat di atas teks.
+
 ## Motion
 
 - Entrances: `animate-fade-in-up`, stagger list (`.stagger`).

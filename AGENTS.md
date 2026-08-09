@@ -1,4 +1,4 @@
-﻿# AGENTS.md — Skripsi Proposal PWA (Universitas Cokroaminoto Palopo)
+# AGENTS.md — Skripsi Proposal PWA (Universitas Cokroaminoto Palopo)
 
 > Bun + Vite + Vue 3 + TypeScript + Tailwind + Supabase PWA for thesis title proposals.
 > Technical blueprint: docs/PLANNING.md — architecture, data model, migrations, functional flows, security, glossary (read for deep work).
@@ -134,21 +134,21 @@ supabase/
 - Admin sidebar tab clicks must `router.push` to `admin-dashboard` when leaving Notifikasi/Profil (dashboard unmounts otherwise).
 - Active tabs: `NavSlidingHighlight` + `data-nav-key` + `useSlidingHighlight`. Student config: `features/proposals/studentNav.ts`; admin tabs: `features/admin/adminNav.ts`.
 - Forms: prefer `AppSelect.vue` (Headless UI) over native `<select>`. Mobile keyboard: `useMobileKeyboard` hides bottom chrome while typing.
-- Dynamic Lampiran fields: `form_fields` + `proposals.extra_answers`. Print: `/lampiran-1/:id`, `/lampiran/:id` — `meta.roles: ['student','kaprodi']` + `canViewProposal` ownership check (student = own only; kaprodi may open from review).
+- Dynamic Lampiran fields: `form_fields` + `proposals.extra_answers`. Print: `/lampiran-1/:id`, `/lampiran/:id` — `meta.roles: ['student','kaprodi']` + `canViewProposal` ownership check (student = own only; kaprodi may open from review). Print views enforce formal styling: Times New Roman, 3-column grid header for logos, and `break-inside-avoid` to prevent signature orphans.
 - Review detail back/home (`ReviewDetail.vue`) uses role: admin → `admin-dashboard`, kaprodi → `kaprodi-dashboard`.
 
 **Admin staff UI (search / sort):**
 - `AdminStudents` — gelombang tabs (Semester berjalan / Semua / Ganjil–Genap per tahun); search nama/NIM/telepon/email/angkatan; sortable columns including pembimbing when assigned.
 - `AdminSupervisors` — sub-tab **Kelola Dosen** (CRUD: nama, NIDN/NUPTK min satu, bidang wajib) + **Penugasan** (period filter + pending/done/all + search); `assignProposalSupervisors` → `completed` when both I & II set.
 - `AdminStatsOverview` — monthly trend bar chart needs a definite-height track (`h-44`); bars use `%` height inside that track (do not nest `%` height in auto-height flex columns).
-- `AdminPayments` — upload CSV (col `nim` wajib, `paid_at` opsional); parsed client-side (`parsePaymentCsv`) → `import_payments(jsonb, uuid, text)` SECURITY DEFINER RPC upserts `payment_records`, flips `is_registered_current_semester`, and auto-approves pending verification requests when `check_student_eligibility` returns `ok=true`. Unmatched NIMs stay in the manual verification queue. Riwayat import audit per batch (`payment_imports`).
-- `AdminWritingGuides` — CRUD panduan PDF (judul, deskripsi, kategori `proposal`/`skripsi`/`lainnya`, toggle `visible_after_approval`, sort order, toggle aktif). Upload via `writingGuides.ts` → bucket `guides` (public URL). Delete memakai `window.prompt` dengan frase `HAPUS PANDUAN <title>` (mirror pattern penghapusan `AdminSupervisors`). Section "Panduan Penulisan" muncul di `StudentDashboard` hanya bila ada proposal `approved`/`completed`.
+- `AdminPayments` — upload CSV (col `nim` wajib, `paid_at` opsional); parsed client-side (`parsePaymentCsv`) → `import_payments(jsonb, uuid, text)` SECURITY DEFINER RPC upserts `payment_records`, flips `is_registered_current_semester`, and auto-approves pending verification requests when `check_student_eligibility` returns `ok=true`. Unmatched NIMs stay in the manual verification queue. Riwayat import audit per batch (`payment_imports`). Drag-and-drop uploads must use `<div role="button">` instead of `<label>` to prevent event bubbling conflicts with hidden inputs.
+- `AdminWritingGuides` — CRUD panduan PDF (judul, deskripsi, kategori `proposal`/`skripsi`/`lainnya`, toggle `visible_after_approval`, sort order, toggle aktif). Upload via `writingGuides.ts` → bucket `guides` (public URL). Delete memakai `window.prompt` dengan frase `HAPUS PANDUAN <title>` (mirror pattern penghapusan `AdminSupervisors`). Section "Panduan Penulisan" muncul di `StudentDashboard` hanya bila ada proposal `approved`/`completed`. Drag-and-drop PDF uploads must use the same `<div>` pattern as `AdminPayments`.
 
 **Eligibility rules (admin-configurable via tab Kriteria):**
 - `min_sks`, `min_semester` (numeric) — setiap rule punya toggle **aktif/nonaktif** + input nilai. Nonaktif → rule tidak diperiksa (di-omit dari checklist mahasiswa & skip di `check_student_eligibility`).
 - `require_pdk`, `require_registration`, `use_payment_import` (boolean toggles) — enforcement **hanya** dikontrol toggle `is_active` (aktif = diwajibkan `true`, nonaktif = tidak diperiksa). Tidak ada sub-toggle nilai di UI; `rule_value` di-normalisasi otomatis saat toggle (`AdminRules.toggleActive`) dan tidak lagi dibaca oleh `check_student_eligibility` (migrasi 0026).
 - `use_payment_import` — when active, `check_student_eligibility` prefers `payment_records` for the current academic period as the registration source of truth, falling back to `profiles.is_registered_current_semester`. Toggle dimatikan → sistem kembali ke mode flag manual.
-- Checklist mahasiswa (`buildChecklist`) honor rule aktif: rule nonaktif di-omit dari daftar; nilai numeric dipakai sebagai threshold aktual. FAB "Ajukan" juga fetch rules agar tidak memblokir mahasiswa saat rule dimatikan admin.
+- Checklist mahasiswa (`buildChecklist`) honor rule aktif: rule nonaktif di-omit dari daftar; nilai numeric dipakai sebagai threshold aktual. FAB "Ajukan" juga fetch rules agar tidak memblokir mahasiswa saat rule dimatikan admin. Komponen UI *Status Kelayakan* menggunakan tata letak *adaptive flex-wrap* agar kartu tetap proporsional (melebar memanjang) jika hanya sedikit *rule* yang diaktifkan.
 
 **Sticky header (do not regress):**
 - `AppShell` header is `sticky top-0`. Ancestors must **not** use `overflow-x: hidden` (breaks sticky in browsers). Use `overflow-x: clip` on `html`/`body`/`App.vue` root, and `overflow-x-clip` on `main` only.

@@ -1,4 +1,4 @@
-﻿---
+---
 status: active
 version: 0.3.0
 last_updated: 2026-08-07
@@ -515,3 +515,4 @@ Sumber logika: `src/stores/auth.ts` (state sesi, `role`, `needsGoogleOnboarding`
 | 2026-08-05 | Boolean rules disederhanakan (migrasi 0026): `require_pdk`, `require_registration`, `use_payment_import` kini diperkuat **hanya** oleh `is_active` — sub-toggle "Nilai Ya/Tidak" dihapus dari `AdminRules.vue`; saat toggle aktif/nonaktif, `rule_value` di-normalisasi otomatis. `check_student_eligibility` tidak lagi membaca `rule_value` untuk rule boolean (nilai lama di-normalisasi via migrasi). | Satu sumber kebenaran per rule, UI lebih bersih |
 | 2026-08-07 | Reorganisasi dokumentasi: seluruh markdown docs dipindah ke `docs/` (kecuali `README.md` + `AGENTS.md`); path & cross-link diperbarui; dokumentasi/AGENTS/DESIGN/REVIEW/DEPLOY disinkronkan ke migrasi 0024–0026 (payment import, writing guides, boolean rules) | Docs hygiene — satu folder dokumen, referensi konsisten |
 | 2026-08-07 | `docs/dokumentasi.md` dihapus — isinya disebar: Abstrak, tabel migrasi 0001–0026, alur fungsional, keamanan, glosarium → **dokumen ini**; peta modul & protokol pemeliharaan → **AGENTS.md**; README/tabel docs diperbarui | Satu blueprint tunggal (`PLANNING.md`) tanpa dokumen perantara |
+| 2026-08-09 | Form Lampiran 1 & 2 di-styling resmi (Times New Roman, 3-column Grid header berlogo, border tegas, `break-inside-avoid`). UI Status Kelayakan dibuat adaptif (`flex-wrap`). Tombol Panduan Penulisan berganti "Lihat" (`target="_blank"`). *Race condition* DND unggah PDF/CSV diperbaiki dengan mengubah label jadi div terpisah | Peningkatan UX pencetakan resmi, responsivitas fluid komponen aktif, & kestabilan event DOM pada Drag and Drop |

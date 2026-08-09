@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
 
 ---
 
@@ -29,9 +29,9 @@
 
 | 👤   | Untuk               | Kemampuan                                                                                                                                                                                                                                                 |
 | ---- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🎓   | **Mahasiswa** | Dashboard kelayakan, formulir pengajuan (Lampiran 1), daftar & pelacakan status,**draft offline**, login NIM / Google, unduh panduan penulisan setelah judul disetujui                                                                              |
-| 📋   | **Kaprodi**   | Antrian review,**approve / revisi / tolak** judul — satu klik + tercatat di log audit                                                                                                                                                              |
-| ⚙️ | **Admin**     | Jadwal & semester berjalan, kelayakan (Kriteria), verifikasi, mahasiswa (cari/urut), dosen + penugasan Pembimbing I & II + beban, statistik, form fields, notifikasi,**import pembayaran CSV** (auto-sync registrasi), **unggah panduan PDF** |
+| 🎓   | **Mahasiswa** | Dashboard kelayakan responsif, formulir pengajuan, daftar & pelacakan status, **draft offline**, cetak **Lampiran cetak berstandar resmi (Times New Roman & Kop 3-kolom)**, lihat panduan penulisan |
+| 📋   | **Kaprodi**   | Antrian review, **approve / revisi / tolak** judul — satu klik + tercatat di log audit, cetak form |
+| ⚙️ | **Admin**     | Jadwal, kelayakan (Kriteria), verifikasi, mahasiswa, dosen, statistik, form fields, notifikasi, **import pembayaran CSV (Drag & Drop)**, **unggah panduan PDF (Drag & Drop)** |
 | 🔔   | **Semua**     | Notifikasi in-app + Web Push, profil & ganti kata sandi, PWA install prompt, sinkronisasi offline                                                                                                                                                         |
 
 ---
