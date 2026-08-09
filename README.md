@@ -1,5 +1,18 @@
 <div align="center">
 
+# 🎓 Portal Pengajuan Judul Skripsi PWA
+### Universitas Cokroaminoto Palopo (UNCP)
+
+*Progressive Web App (PWA) modern berbasis Bun, Vite, Vue 3, Tailwind CSS, dan Supabase.*
+
+[![Vue 3](https://img.shields.io/badge/Vue-3.x-4fc08d?logo=vuedotjs)](https://vuejs.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.x-38bdf8?logo=tailwindcss)](https://tailwindcss.com/)
+[![Supabase](https://img.shields.io/badge/Supabase-Database%20%26%20Auth-3ecf8e?logo=supabase)](https://supabase.com/)
+[![Bun](https://img.shields.io/badge/Bun-1.x-fbf0df?logo=bun)](https://bun.sh/)
+[![Deploy Status](https://img.shields.io/badge/Vercel-Deployed-000000?logo=vercel)](https://pengajuskripsiuncp.vercel.app)
+
+</div>
+
 ---
 
 ## 📑 Daftar Isi
@@ -449,9 +462,7 @@ bun run scripts/e2e-nim-verification-flow.ts
 
 ## 🚀 Deploy (Vercel)
 
-<div align="center">
-
-Ringkas: **langkah 10** di atas — import repo, set env `VITE_*`, update Supabase Auth URL, push ke `main`. Build & SPA rewrite di [`vercel.json`](vercel.json).
+Ringkas: import repo ke Vercel, set variabel lingkungan `VITE_*`, update Supabase Auth Redirect URL, dan push ke branch `main`. Pengaturan build & SPA rewrite dapat dilihat pada [`vercel.json`](vercel.json) atau panduan lengkap di [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ---
 
