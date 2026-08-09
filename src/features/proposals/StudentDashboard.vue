@@ -12,7 +12,7 @@ import {
   XCircle,
   FileDown,
   BookOpen,
-  Download,
+  ExternalLink,
 } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
 import StatusChip from '@/components/StatusChip.vue'
@@ -363,8 +363,19 @@ onActivated(() => {
               :stroke-width="2"
             /> Cetak Lampiran 1
           </RouterLink>
+          <button
+            v-if="p.status === 'approved'"
+            disabled
+            class="flex w-full items-center justify-center gap-1.5 border-t border-secondary/20 bg-surface-variant/30 py-2.5 text-label-sm font-medium text-on-surface-variant/60 cursor-not-allowed"
+            title="Dosen pembimbing belum ditentukan"
+          >
+            <FileDown
+              class="h-4 w-4 opacity-60"
+              :stroke-width="2"
+            /> Cetak Form Judul (Menunggu Pembimbing)
+          </button>
           <RouterLink
-            v-if="p.status === 'approved' || p.status === 'completed'"
+            v-else-if="p.status === 'completed'"
             :to="{ name: 'lampiran-form', params: { id: p.id } }"
             class="flex items-center justify-center gap-1.5 border-t border-secondary/20 bg-secondary-container/40 py-2.5 text-label-sm font-medium text-on-secondary-container transition-colors hover:bg-secondary-container/70"
           >
@@ -405,7 +416,7 @@ onActivated(() => {
         /> Panduan Penulisan
       </h3>
       <p class="mt-1 text-caption text-on-surface-variant">
-        Unduh panduan berikut sebagai referensi penulisan proposal / skripsi Anda.
+        Lihat panduan berikut sebagai referensi penulisan proposal / skripsi Anda.
       </p>
       <ul class="mt-3 space-y-2">
         <li
@@ -435,10 +446,10 @@ onActivated(() => {
             rel="noopener noreferrer"
             class="inline-flex items-center justify-center gap-2 rounded-xl border border-secondary px-3 py-2 text-label-sm font-semibold text-secondary hover:bg-secondary-container"
           >
-            <Download
+            <ExternalLink
               class="h-4 w-4"
               :stroke-width="2"
-            /> Unduh
+            /> Lihat
           </a>
         </li>
       </ul>

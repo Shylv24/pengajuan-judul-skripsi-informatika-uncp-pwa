@@ -36,6 +36,8 @@ const rows = ref<ParsedPaymentRow[]>([])
 const invalidRows = ref<{ lineNumber: number; raw: string; reason: string }[]>([])
 const detectedHeader = ref(false)
 const fileName = ref('')
+const isDragging = ref(false)
+const csvInputRef = ref<HTMLInputElement | null>(null)
 
 const imports = ref<PaymentImportWithRelations[]>([])
 const lastResult = ref<PaymentImportResult | null>(null)
@@ -95,23 +97,18 @@ async function loadImports() {
   }
 }
 
-async function onFileSelected(event: Event) {
+async function processFile(file: File) {
   message.value = ''
   error.value = ''
   lastResult.value = null
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
   fileName.value = file.name
 
   if (!/\.csv$/i.test(file.name) && file.type !== 'text/csv') {
     error.value = 'File harus berekstensi .csv'
-    resetFileInput(input)
     return
   }
   if (file.size > 5 * 1024 * 1024) {
     error.value = 'Ukuran CSV maksimal 5 MB'
-    resetFileInput(input)
     return
   }
 
@@ -127,8 +124,23 @@ async function onFileSelected(event: Event) {
   } catch (e) {
     error.value = formatSupabaseError(e)
     rows.value = []
-  } finally {
-    resetFileInput(input)
+  }
+}
+
+async function onFileSelected(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (file) {
+    await processFile(file)
+  }
+  resetFileInput(input)
+}
+
+function onDrop(event: DragEvent) {
+  isDragging.value = false
+  const file = event.dataTransfer?.files?.[0]
+  if (file) {
+    processFile(file)
   }
 }
 
@@ -223,22 +235,31 @@ onMounted(load)
           </ul>
         </div>
 
-        <label
-          class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-secondary/40 bg-surface-container-low/30 px-4 py-6 text-center text-body-sm text-on-surface-variant transition-colors hover:border-secondary hover:bg-surface-container-low/60"
+        <div
+          class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center text-body-sm transition-colors"
+          :class="isDragging ? 'border-primary bg-primary-container/20 text-primary' : 'border-secondary/40 bg-surface-container-low/30 text-on-surface-variant hover:border-secondary hover:bg-surface-container-low/60'"
+          role="button"
+          tabindex="0"
+          @click="csvInputRef?.click()"
+          @keydown.enter.prevent="csvInputRef?.click()"
+          @dragover.prevent="isDragging = true"
+          @dragenter.prevent="isDragging = true"
+          @dragleave.prevent="isDragging = false"
+          @drop.prevent="onDrop"
         >
           <Upload
-            class="h-5 w-5"
+            class="h-5 w-5 pointer-events-none"
             :stroke-width="2"
           />
-          <span v-if="!fileName">Pilih file CSV…</span>
-          <span v-else>{{ fileName }}</span>
+          <span class="pointer-events-none">{{ fileName || 'Pilih atau seret file CSV…' }}</span>
           <input
+            ref="csvInputRef"
             type="file"
             accept=".csv,text/csv"
             class="hidden"
             @change="onFileSelected"
           >
-        </label>
+        </div>
 
         <div
           v-if="hasValidRows || invalidRows.length"

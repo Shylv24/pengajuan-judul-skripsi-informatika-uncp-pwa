@@ -8,9 +8,9 @@ import {
 
 const DASH = '—'
 
-/** Lampiran 2 (Form Judul) is only meaningful once Kaprodi has approved. */
+/** Lampiran 2 (Form Judul) is only available once Admin has assigned both supervisors (status: completed). */
 export function isLampiranAvailable(status: ProposalStatus): boolean {
-  return status === 'approved' || status === 'completed'
+  return status === 'completed'
 }
 
 export interface LampiranData {

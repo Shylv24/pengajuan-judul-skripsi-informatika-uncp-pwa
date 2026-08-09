@@ -1,26 +1,5 @@
 ﻿<div align="center">
 
-# 🎓 Sistem Pengajuan Judul Skripsi
-
-### Universitas Cokroaminoto Palopo — Program Studi Informatika
-
-**PWA mobile-first & offline-first** yang menggantikan alur cetak-isi-serahkan manual dengan formulir digital — cepat, hemat kuota, dan bisa diisi tanpa sinyal.
-
-![Status](https://img.shields.io/badge/Status-Phase_5_%C2%B7_UAT_%C2%B7_Production-467235?style=for-the-badge)
-![Vue 3](https://img.shields.io/badge/Vue_3-4FC08D?style=for-the-badge&logo=vue.js&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
-![Bun](https://img.shields.io/badge/Bun-000000?style=for-the-badge&logo=bun&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
-![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![PWA](https://img.shields.io/badge/PWA-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white)
-![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
-
-**📱 Live di** [pengajuskripsiuncp.vercel.app](https://pengajuskripsiuncp.vercel.app)
-
-</div>
-
 ---
 
 ## 📑 Daftar Isi
@@ -38,7 +17,7 @@
 - [🧭 Rute Utama](#rute-utama)
 - [⚙️ Perintah](#perintah)
 - [📁 Struktur Proyek](#struktur-proyek)
-- [📱 PWA & Offline](#pwa--offline)
+- [📱 PWA &amp; Offline](#pwa--offline)
 - [🧪 Pengujian](#pengujian)
 - [🚀 Deploy](#deploy-vercel)
 - [📚 Dokumentasi](#dokumentasi)
@@ -48,12 +27,12 @@
 
 ## ✨ Fitur Utama
 
-| 👤 | Untuk | Kemampuan |
-|----|-------|-----------|
-| 🎓 | **Mahasiswa** | Dashboard kelayakan, formulir pengajuan (Lampiran 1), daftar & pelacakan status, **draft offline**, login NIM / Google, unduh panduan penulisan setelah judul disetujui |
-| 📋 | **Kaprodi** | Antrian review, **approve / revisi / tolak** judul — satu klik + tercatat di log audit |
-| ⚙️ | **Admin** | Jadwal & semester berjalan, kelayakan (Kriteria), verifikasi, mahasiswa (cari/urut), dosen + penugasan Pembimbing I & II + beban, statistik, form fields, notifikasi, **import pembayaran CSV** (auto-sync registrasi), **unggah panduan PDF** |
-| 🔔 | **Semua** | Notifikasi in-app + Web Push, profil & ganti kata sandi, PWA install prompt, sinkronisasi offline |
+| 👤   | Untuk               | Kemampuan                                                                                                                                                                                                                                                 |
+| ---- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🎓   | **Mahasiswa** | Dashboard kelayakan, formulir pengajuan (Lampiran 1), daftar & pelacakan status,**draft offline**, login NIM / Google, unduh panduan penulisan setelah judul disetujui                                                                              |
+| 📋   | **Kaprodi**   | Antrian review,**approve / revisi / tolak** judul — satu klik + tercatat di log audit                                                                                                                                                              |
+| ⚙️ | **Admin**     | Jadwal & semester berjalan, kelayakan (Kriteria), verifikasi, mahasiswa (cari/urut), dosen + penugasan Pembimbing I & II + beban, statistik, form fields, notifikasi,**import pembayaran CSV** (auto-sync registrasi), **unggah panduan PDF** |
+| 🔔   | **Semua**     | Notifikasi in-app + Web Push, profil & ganti kata sandi, PWA install prompt, sinkronisasi offline                                                                                                                                                         |
 
 ---
 
@@ -109,17 +88,17 @@ stateDiagram-v2
 
 ## 🛠️ Tech Stack
 
-| Lapisan | Pilihan | |
-|---------|---------|--|
-| **Runtime & package manager** | [Bun](https://bun.sh) ≥ 1.1 | ⚡ skrip & install cepat |
-| **Build** | Vite 6 | HMR cepat, bundel teroptimasi |
-| **Frontend** | Vue 3 `<script setup lang="ts">` + TypeScript + Vue Router + Pinia | |
-| **CSS** | Tailwind CSS 4 (`@tailwindcss/forms`, `@tailwindcss/typography`) | |
-| **UI** | `@headlessui/vue`, `lucide-vue-next` | aksesibel + ikon SVG tree-shakeable |
-| **Backend** | Supabase — PostgreSQL + Auth + Storage + Edge Functions | |
-| **Offline** | `vite-plugin-pwa` (Workbox) + Dexie (IndexedDB) | draft anti-hilang |
-| **Validasi** | VeeValidate + Zod | hitung kata, field wajib |
-| **Hosting** | Vercel | deploy otomatis dari `main` |
+| Lapisan                             | Pilihan                                                              |                                     |
+| ----------------------------------- | -------------------------------------------------------------------- | ----------------------------------- |
+| **Runtime & package manager** | [Bun](https://bun.sh) ≥ 1.1                                          | ⚡ skrip & install cepat            |
+| **Build**                     | Vite 6                                                               | HMR cepat, bundel teroptimasi       |
+| **Frontend**                  | Vue 3`<script setup lang="ts">` + TypeScript + Vue Router + Pinia  |                                     |
+| **CSS**                       | Tailwind CSS 4 (`@tailwindcss/forms`, `@tailwindcss/typography`) |                                     |
+| **UI**                        | `@headlessui/vue`, `lucide-vue-next`                             | aksesibel + ikon SVG tree-shakeable |
+| **Backend**                   | Supabase — PostgreSQL + Auth + Storage + Edge Functions             |                                     |
+| **Offline**                   | `vite-plugin-pwa` (Workbox) + Dexie (IndexedDB)                    | draft anti-hilang                   |
+| **Validasi**                  | VeeValidate + Zod                                                    | hitung kata, field wajib            |
+| **Hosting**                   | Vercel                                                               | deploy otomatis dari`main`        |
 
 ---
 
@@ -139,13 +118,13 @@ bun run dev                     # http://localhost:5173
 
 ## 🧰 Prasyarat
 
-| Kebutuhan | Versi | Catatan |
-|-----------|-------|---------|
-| [Git](https://git-scm.com) | ≥ 2.x | clone & push |
-| [Bun](https://bun.sh) | ≥ 1.1 | runtime & package manager |
-| Akun [Supabase](https://supabase.com) | gratis | database + auth + storage |
-| Akun [Vercel](https://vercel.com) | gratis | hosting produksi (langkah 10) |
-| (Opsional) Google Cloud / Google OAuth | — | login mahasiswa via Google |
+| Kebutuhan                              | Versi  | Catatan                       |
+| -------------------------------------- | ------ | ----------------------------- |
+| [Git](https://git-scm.com)              | ≥ 2.x | clone & push                  |
+| [Bun](https://bun.sh)                   | ≥ 1.1 | runtime & package manager     |
+| Akun[Supabase](https://supabase.com)    | gratis | database + auth + storage     |
+| Akun[Vercel](https://vercel.com)        | gratis | hosting produksi (langkah 10) |
+| (Opsional) Google Cloud / Google OAuth | —     | login mahasiswa via Google    |
 
 ---
 
@@ -185,10 +164,10 @@ VITE_SUPABASE_ANON_KEY=eyJ...                   # anon/public key
 
 Opsional:
 
-| Variabel | Fungsi |
-|----------|--------|
-| `VITE_STAFF_LOGIN_PATH` | Segmen URL login staf (default `portal-staf` → `/portal-staf`) |
-| `VITE_VAPID_PUBLIC_KEY` | Kunci publik Web Push — kosong = toggle push disembunyikan, notifikasi tetap in-app |
+| Variabel                      | Fungsi                                                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `VITE_STAFF_LOGIN_PATH`     | Segmen URL login staf (default`portal-staf` → `/portal-staf`)                                           |
+| `VITE_VAPID_PUBLIC_KEY`     | Kunci publik Web Push — kosong = toggle push disembunyikan, notifikasi tetap in-app                         |
 | `SUPABASE_SERVICE_ROLE_KEY` | Hanya untuk CLI manajemen (`bun run superadmin`, `bun run db:clean`) — **tidak** dipakai aplikasi |
 
 > ⚠️ `.env.local` jangan pernah di-commit — sudah di `.gitignore`.
@@ -223,9 +202,9 @@ Menu interaktif → **Tambah Admin / Kaprodi** → nama, email, password. CLI me
 
 **Supabase Dashboard → Authentication → URL Configuration:**
 
-| Field | Nilai |
-|-------|-------|
-| **Site URL** | `https://pengajuskripsiuncp.vercel.app` (atau `http://localhost:5173` saat dev) |
+| Field                   | Nilai                                                                                        |
+| ----------------------- | -------------------------------------------------------------------------------------------- |
+| **Site URL**      | `https://pengajuskripsiuncp.vercel.app` (atau `http://localhost:5173` saat dev)          |
 | **Redirect URLs** | `https://pengajuskripsiuncp.vercel.app/**` (tambah `http://localhost:5173/**` untuk dev) |
 
 **Google OAuth (opsional):** Dashboard → **Providers → Google** → aktifkan → buat OAuth Client ID di [Google Cloud Console](https://console.cloud.google.com) (Authorized redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`) → tempel Client ID & Secret.
@@ -337,11 +316,11 @@ Skema & RLS di `supabase/migrations/0001–0026` — penerapan: **langkah 4** di
 
 ## 🔐 Autentikasi
 
-| Peran | Cara masuk | Catatan |
-|-------|------------|---------|
-| 🎓 Mahasiswa | NIM + kata sandi di `/login` | Email sintetis `{nim}@student.uncp.ac.id` |
-| 🎓 Mahasiswa | Google OAuth (opsional) | 1 NIM ↔ 1 Gmail; lengkapi profil di `/lengkapi-profil` bila perlu |
-| 🧑‍💼 Kaprodi / Admin | Email + kata sandi di `/portal-staf` | Portal terpisah (`noindex`) |
+| Peran                  | Cara masuk                            | Catatan                                                             |
+| ---------------------- | ------------------------------------- | ------------------------------------------------------------------- |
+| 🎓 Mahasiswa           | NIM + kata sandi di`/login`         | Email sintetis`{nim}@student.uncp.ac.id`                          |
+| 🎓 Mahasiswa           | Google OAuth (opsional)               | 1 NIM ↔ 1 Gmail; lengkapi profil di`/lengkapi-profil` bila perlu |
+| 🧑‍💼 Kaprodi / Admin | Email + kata sandi di`/portal-staf` | Portal terpisah (`noindex`)                                       |
 
 Setelah login, `/beranda` mengarahkan ke dashboard sesuai role.
 
@@ -349,38 +328,38 @@ Setelah login, `/beranda` mengarahkan ke dashboard sesuai role.
 
 ## 🧭 Rute Utama
 
-| Path | Peran | Fungsi |
-|------|-------|--------|
-| `/login` | Publik | Login mahasiswa |
-| `/portal-staf` | Publik | Login Kaprodi / Admin |
-| `/register` | Publik | Pendaftaran mahasiswa |
-| `/mahasiswa` | 🎓 | Beranda & status kelayakan |
-| `/mahasiswa/pengajuan` | 🎓 | Daftar pengajuan |
-| `/mahasiswa/proposal/:clientId` | 🎓 | Formulir pengajuan (mode fokus) |
-| `/kaprodi` | 🧑‍💼 | Antrian review |
-| `/admin` | ⚙️ | Panel pengaturan (`?tab=` — `payments` Pembayaran, `guides` Panduan, `rules` Kriteria, `form` Formulir, `notifications` Notifikasi) |
-| `/notifikasi` | Semua (auth) | Pusat notifikasi |
-| `/profil` | Semua (auth) | Profil & pengaturan akun |
-| `/lampiran-1/:id` | Auth | Cetak Lampiran 1 (setelah diajukan) |
-| `/lampiran/:id` | Auth | Cetak Lampiran 2 — Form Judul (setelah disetujui) |
+| Path                              | Peran        | Fungsi                                                                                                                                           |
+| --------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/login`                        | Publik       | Login mahasiswa                                                                                                                                  |
+| `/portal-staf`                  | Publik       | Login Kaprodi / Admin                                                                                                                            |
+| `/register`                     | Publik       | Pendaftaran mahasiswa                                                                                                                            |
+| `/mahasiswa`                    | 🎓           | Beranda & status kelayakan                                                                                                                       |
+| `/mahasiswa/pengajuan`          | 🎓           | Daftar pengajuan                                                                                                                                 |
+| `/mahasiswa/proposal/:clientId` | 🎓           | Formulir pengajuan (mode fokus)                                                                                                                  |
+| `/kaprodi`                      | 🧑‍💼       | Antrian review                                                                                                                                   |
+| `/admin`                        | ⚙️         | Panel pengaturan (`?tab=` — `payments` Pembayaran, `guides` Panduan, `rules` Kriteria, `form` Formulir, `notifications` Notifikasi) |
+| `/notifikasi`                   | Semua (auth) | Pusat notifikasi                                                                                                                                 |
+| `/profil`                       | Semua (auth) | Profil & pengaturan akun                                                                                                                         |
+| `/lampiran-1/:id`               | Auth         | Cetak Lampiran 1 (setelah diajukan)                                                                                                              |
+| `/lampiran/:id`                 | Auth         | Cetak Lampiran 2 — Form Judul (setelah disetujui)                                                                                               |
 
 ---
 
 ## ⚙️ Perintah
 
-| Perintah | Fungsi |
-|----------|--------|
-| `bun run dev` | Dev server Vite |
-| `bun run build` | Typecheck + build produksi |
-| `bun run preview` | Preview build (uji PWA install) |
-| `bun run test` | Unit test Vitest |
-| `bun run lint` | ESLint |
-| `bun run typecheck` | `vue-tsc --noEmit` |
-| `bun run test:smoke` | Smoke test API dasar |
-| `bun run test:db` | Uji koneksi database |
+| Perintah               | Fungsi                                     |
+| ---------------------- | ------------------------------------------ |
+| `bun run dev`        | Dev server Vite                            |
+| `bun run build`      | Typecheck + build produksi                 |
+| `bun run preview`    | Preview build (uji PWA install)            |
+| `bun run test`       | Unit test Vitest                           |
+| `bun run lint`       | ESLint                                     |
+| `bun run typecheck`  | `vue-tsc --noEmit`                       |
+| `bun run test:smoke` | Smoke test API dasar                       |
+| `bun run test:db`    | Uji koneksi database                       |
 | `bun run setup:push` | Generate VAPID keys + cetak langkah deploy |
-| `bun run db:clean` | Pembersihan database interaktif |
-| `bun run superadmin` | Superadmin CLI Control Center |
+| `bun run db:clean`   | Pembersihan database interaktif            |
+| `bun run superadmin` | Superadmin CLI Control Center              |
 
 ---
 
@@ -431,15 +410,15 @@ scripts/                # smoke test, e2e, provisioning agent
 
 Popup **Pasang Aplikasi** dikelola `PwaPrompt.vue` + `usePwaInstallPrompt`:
 
-| Kondisi | Perilaku |
-|---------|----------|
-| Sudah terpasang (standalone) | Tidak tampil |
-| Halaman login / auth | Ditunda sampai masuk dashboard |
-| Buka app (non-login) | Muncul ~4 detik setelah splash |
-| Setelah login berhasil | Muncul ~2 detik |
-| Tombol **Nanti** / **✕** | Snooze 3 / 7 hari |
-| **Android / Chrome** | Native install prompt |
-| **iOS Safari** | Panduan Share → Tambahkan ke Layar Utama |
+| Kondisi                              | Perilaku                                  |
+| ------------------------------------ | ----------------------------------------- |
+| Sudah terpasang (standalone)         | Tidak tampil                              |
+| Halaman login / auth                 | Ditunda sampai masuk dashboard            |
+| Buka app (non-login)                 | Muncul ~4 detik setelah splash            |
+| Setelah login berhasil               | Muncul ~2 detik                           |
+| Tombol**Nanti** / **✕** | Snooze 3 / 7 hari                         |
+| **Android / Chrome**           | Native install prompt                     |
+| **iOS Safari**                 | Panduan Share → Tambahkan ke Layar Utama |
 
 > **Catatan dev:** Service Worker mati di `bun run dev` (`devOptions.enabled: false`). Uji install penuh: `bun run build && bun run preview`.
 
@@ -472,14 +451,6 @@ bun run scripts/e2e-nim-verification-flow.ts
 
 <div align="center">
 
-| | |
-|---|---|
-| **URL produksi** | [pengajuskripsiuncp.vercel.app](https://pengajuskripsiuncp.vercel.app) |
-| **Project name** | `pengajuskripsiuncp` |
-| **Panduan lengkap** | [`docs/DEPLOY.md`](docs/DEPLOY.md) |
-
-</div>
-
 Ringkas: **langkah 10** di atas — import repo, set env `VITE_*`, update Supabase Auth URL, push ke `main`. Build & SPA rewrite di [`vercel.json`](vercel.json).
 
 ---
@@ -488,14 +459,14 @@ Ringkas: **langkah 10** di atas — import repo, set env `VITE_*`, update Supaba
 
 Semua dokumentasi markdown ada di folder [`docs/`](docs/) — hanya `README.md` & `AGENTS.md` yang menetap di root:
 
-| Dokumen | Isi |
-|---------|-----|
-| 📐 [`docs/PLANNING.md`](docs/PLANNING.md) | Blueprint teknis tunggal — arsitektur, data model, migrasi `0001–0026`, alur fungsional, keamanan, glosarium, ADR |
-| 🎨 [`docs/DESIGN.md`](docs/DESIGN.md) | Sistem desain UI (token warna, komponen, layout) |
-| 📦 [`docs/DEPLOY.md`](docs/DEPLOY.md) | Runbook deploy & operasional Vercel/Supabase |
-| 🔍 [`docs/REVIEW.md`](docs/REVIEW.md) | Log audit & remediasi |
-| 🗺️ [`docs/diagrams/`](docs/diagrams/) | Diagram PlantUML/Mermaid (use case, aktivitas, sequence, class) |
-| 🤖 [`AGENTS.md`](AGENTS.md) | Aturan operasional untuk AI agent |
+| Dokumen                                   | Isi                                                                                                                  |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 📐[`docs/PLANNING.md`](docs/PLANNING.md) | Blueprint teknis tunggal — arsitektur, data model, migrasi`0001–0026`, alur fungsional, keamanan, glosarium, ADR |
+| 🎨[`docs/DESIGN.md`](docs/DESIGN.md)     | Sistem desain UI (token warna, komponen, layout)                                                                     |
+| 📦[`docs/DEPLOY.md`](docs/DEPLOY.md)     | Runbook deploy & operasional Vercel/Supabase                                                                         |
+| 🔍[`docs/REVIEW.md`](docs/REVIEW.md)     | Log audit & remediasi                                                                                                |
+| 🗺️[`docs/diagrams/`](docs/diagrams/)   | Diagram PlantUML/Mermaid (use case, aktivitas, sequence, class)                                                      |
+| 🤖[`AGENTS.md`](AGENTS.md)               | Aturan operasional untuk AI agent                                                                                    |
 
 ---
 

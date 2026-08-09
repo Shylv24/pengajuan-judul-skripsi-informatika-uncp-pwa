@@ -26,7 +26,14 @@ const notFound = ref(false)
 const accessDenied = ref(false)
 
 const today = computed(() => formatDate(new Date().toISOString()))
-const concentrationKeys = Object.keys(CONCENTRATION_LABELS) as Concentration[]
+
+const shortCodes = [
+  { key: 'rpl', label: 'RPL' },
+  { key: 'jaringan', label: 'JAR' },
+  { key: 'desain_web', label: 'WEB' },
+  { key: 'sig', label: 'SIG' },
+  { key: 'multimedia', label: 'MUL' },
+] as const
 
 async function load() {
   loading.value = true
@@ -141,144 +148,112 @@ onMounted(load)
           :stroke-width="1.75"
         />
         <p class="text-body-md text-on-surface">
-          Lampiran 2 tersedia setelah pengajuan disetujui.
+          Lampiran 2 tersedia setelah dosen pembimbing ditentukan.
         </p>
         <p class="max-w-sm text-body-sm text-on-surface-variant">
-          Form Judul dapat dicetak begitu Kaprodi menyetujui judul dan menetapkan pembimbing.
+          Form Judul dapat dicetak begitu Kaprodi menyetujui judul dan Admin menetapkan dosen pembimbing.
         </p>
       </div>
 
       <article
         v-else-if="data"
         class="lampiran-sheet rounded-2xl border border-outline-variant bg-white p-6 text-on-surface sm:p-10"
+        style="font-family: 'Times New Roman', Times, serif; color: black;"
       >
-        <header class="mb-6 border-b border-primary pb-3 text-center text-sm leading-snug">
-          <p class="font-semibold tracking-wide">
-            FORM JUDUL
-          </p>
-          <p class="mt-1 font-semibold">
-            PROGRAM STUDI INFORMATIKA
-          </p>
-          <p class="font-semibold">
-            FAKULTAS TEKNIK KOMPUTER
-          </p>
-          <p class="font-semibold">
-            UNIVERSITAS COKROAMINOTO PALOPO
-          </p>
-        </header>
-
-        <p class="mb-1 text-sm">
-          Kepada Yth,
-        </p>
-        <p class="mb-4 text-sm font-semibold">
-          Ketua Program Studi Informatika
-        </p>
-
-        <p class="mb-2 text-sm font-medium">
-          Konsentrasi: RPL/JAR/WEB/SIG/MUL
-        </p>
-        <p class="mb-1 text-xs text-on-surface-variant">
-          Centang salah satu konsentrasi!
-        </p>
-        <div class="mb-5 grid gap-1 text-sm sm:grid-cols-2">
-          <div
-            v-for="(key, i) in concentrationKeys"
-            :key="key"
-          >
-            {{ mark(data.concentrationKey === key) }}
-            {{ i + 1 }}. {{ CONCENTRATION_LABELS[key] }}
-          </div>
+        <div class="mb-2 text-[14px] italic">
+          Lampiran 2:
         </div>
 
-        <p class="mb-3 text-sm">
-          Yang bertanda tangan di bawah ini:
+        <header class="mb-4 grid grid-cols-[6rem_1fr_6rem] items-center gap-4">
+          <img src="/Uncplogo.png" alt="Logo UNCP" class="h-24 w-24 object-contain" />
+          <div class="text-center leading-none tracking-wide">
+            <p class="text-[16px] font-bold">FORM JUDUL</p>
+            <p class="text-[16px] font-bold">PROGRAM STUDI INFORMATIKA</p>
+            <p class="text-[16px] font-bold">FAKULTAS TEKNIK KOMPUTER</p>
+            <p class="text-[16px] font-bold">UNIVERSITAS COKROAMINOTO PALOPO</p>
+          </div>
+          <div></div> <!-- Spacer for perfect centering -->
+        </header>
+        <hr class="mb-[2px] border-black border-t-[3px]" />
+        <hr class="mb-6 border-black border-t-[1px]" />
+
+        <p class="mb-1 text-[15px]">Kepada Yth,</p>
+        <p class="mb-4 text-[15px]">Ketua Program Studi Informatika</p>
+
+        <p class="mb-1 text-[15px] font-bold">
+          Konsentrasi:
+          <template v-for="(code, index) in shortCodes" :key="code.key">
+            <span :class="{ 'underline decoration-2': data.concentrationKey === code.key }">{{ code.label }}</span>
+            <span v-if="index < shortCodes.length - 1">/</span>
+          </template>
         </p>
-        <table class="mb-6 w-full text-sm">
+        <p class="mb-6 text-[13px] italic text-black/70">
+          Lingkari salah satu konsentrasi!
+        </p>
+
+        <p class="mb-4 text-[15px]">Yang bertanda tangan di bawah ini:</p>
+
+        <table class="mb-10 w-full text-[15px] leading-relaxed">
           <tbody>
             <tr class="align-top">
-              <td class="w-40 py-1.5">
-                Nama
-              </td>
-              <td class="py-1.5">
-                : {{ data.studentName }}
-              </td>
+              <td class="w-[160px] py-1">Nama</td>
+              <td class="w-4 py-1">:</td>
+              <td class="py-1">{{ data.studentName }}</td>
             </tr>
             <tr class="align-top">
-              <td class="py-1.5">
-                NIM
-              </td>
-              <td class="py-1.5">
-                : {{ data.nim }}
-              </td>
+              <td class="py-1">NIM</td>
+              <td class="py-1">:</td>
+              <td class="py-1">{{ data.nim }}</td>
             </tr>
             <tr class="align-top">
-              <td class="py-1.5">
-                No. HP
-              </td>
-              <td class="py-1.5">
-                : {{ data.phone }}
-              </td>
+              <td class="py-1">No. HP</td>
+              <td class="py-1">:</td>
+              <td class="py-1">{{ data.phone }}</td>
             </tr>
             <tr class="align-top">
-              <td class="py-1.5">
-                Alamat E-mail
-              </td>
-              <td class="py-1.5">
-                : {{ data.email }}
-              </td>
+              <td class="py-1">Alamat E-mail</td>
+              <td class="py-1">:</td>
+              <td class="py-1">{{ data.email }}</td>
             </tr>
             <tr class="align-top">
-              <td class="py-1.5">
-                Tema
-              </td>
-              <td class="py-1.5">
-                : {{ data.theme }}
-              </td>
+              <td class="py-1">Tema</td>
+              <td class="py-1">:</td>
+              <td class="py-1">{{ data.theme }}</td>
             </tr>
             <tr class="align-top">
-              <td class="py-1.5">
-                Tempat Penelitian
-              </td>
-              <td class="py-1.5">
-                : {{ data.location }}
-              </td>
+              <td class="py-1">Tempat Penelitian</td>
+              <td class="py-1">:</td>
+              <td class="py-1">{{ data.location }}</td>
             </tr>
             <tr class="align-top">
-              <td class="py-1.5">
-                Judul Penelitian
-              </td>
-              <td class="py-1.5 font-semibold">
-                : {{ data.title }}
-              </td>
+              <td class="py-1">Judul Penelitian</td>
+              <td class="py-1">:</td>
+              <td class="py-1 text-justify">{{ data.title }}</td>
             </tr>
           </tbody>
         </table>
 
-        <div class="mt-10 grid grid-cols-1 gap-8 text-center text-sm sm:grid-cols-3">
-          <div>
-            <p class="mb-16">
-              Pembimbing I,
-            </p>
-            <p class="font-semibold underline">
-              {{ data.supervisor1 }}
-            </p>
-          </div>
-          <div>
+        <div class="mb-10 flex justify-end text-[15px]">
+          <div class="w-[280px]">
             <p>Palopo, {{ data.approvedAt ? formatDate(data.approvedAt) : today }}</p>
-            <p class="mb-16 mt-1">
-              Mahasiswa,
-            </p>
-            <p class="font-semibold underline">
-              {{ data.studentName }}
-            </p>
-            <p>NIM. {{ data.nim }}</p>
+            <p class="mb-20">Mahasiswa,</p>
+            <p class="font-bold underline underline-offset-4 decoration-1">{{ data.studentName }}</p>
           </div>
-          <div>
-            <p class="mb-16">
-              Pembimbing II,
+        </div>
+
+        <div class="flex justify-between text-[15px]">
+          <div class="w-[280px]">
+            <p class="mb-20">Pembimbing I,</p>
+            <p class="font-bold">
+              <span v-if="data.supervisor1" class="underline underline-offset-4 decoration-1">{{ data.supervisor1 }}</span>
+              <span v-else class="font-normal italic text-black/60">(Dosen pembimbing belum ditentukan)</span>
             </p>
-            <p class="font-semibold underline">
-              {{ data.supervisor2 }}
+          </div>
+          <div class="w-[280px]">
+            <p class="mb-20">Pembimbing II,</p>
+            <p class="font-bold">
+              <span v-if="data.supervisor2" class="underline underline-offset-4 decoration-1">{{ data.supervisor2 }}</span>
+              <span v-else class="font-normal italic text-black/60">(Dosen pembimbing belum ditentukan)</span>
             </p>
           </div>
         </div>

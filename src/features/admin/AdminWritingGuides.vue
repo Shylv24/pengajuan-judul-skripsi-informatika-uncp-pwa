@@ -46,6 +46,8 @@ const draft = ref({
 })
 const file = ref<File | null>(null)
 const fileLabel = ref('')
+const fileInputRef = ref<HTMLInputElement | null>(null)
+const isDragging = ref(false)
 
 const categoryOptions = computed(() =>
   (Object.entries(WRITING_GUIDE_CATEGORY_LABELS) as [WritingGuideCategory, string][]).map(
@@ -84,12 +86,37 @@ function openCreate() {
   showCreate.value = true
 }
 
-async function onFileSelected(event: Event) {
-  const input = event.target as HTMLInputElement
-  const f = input.files?.[0] ?? null
+function processFile(f: File) {
   file.value = f
-  fileLabel.value = f ? f.name : ''
+  fileLabel.value = f.name
+}
+
+function onFileSelected(event: Event) {
+  const input = event.target as HTMLInputElement
+  const f = input.files?.[0]
+  if (f) processFile(f)
   input.value = ''
+}
+
+function onDrop(event: DragEvent) {
+  isDragging.value = false
+  error.value = ''
+  message.value = ''
+  const f = event.dataTransfer?.files?.[0]
+  if (!f) return
+  if (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) {
+    error.value = 'File harus berekstensi .pdf'
+    return
+  }
+  if (f.size > 10 * 1024 * 1024) {
+    error.value = 'Ukuran maksimal PDF 10 MB'
+    return
+  }
+  processFile(f)
+}
+
+function triggerFileInput() {
+  fileInputRef.value?.click()
 }
 
 async function saveDraft() {
@@ -338,18 +365,19 @@ onMounted(load)
       class="rounded-2xl border border-dashed border-secondary/40 bg-surface/60 py-10 text-center text-body-sm text-on-surface-variant"
     >
       <BookOpen
-        class="mx-auto mb-2 h-10 w-10"
+        class="mx-auto mb-2 h-10 w-10 pointer-events-none"
         :stroke-width="1.75"
       />
       Belum ada panduan. Klik Tambah Panduan untuk mengunggah PDF.
     </div>
 
+    <!-- Form Tambah/Edit (di-mount saat diperlukan) -->
     <div
       v-if="showCreate"
-      class="rounded-2xl border border-secondary/30 bg-surface p-4 lg:p-5"
+      class="rounded-2xl border border-secondary/25 bg-surface p-4 lg:p-5"
     >
       <div class="mb-3 flex items-center justify-between">
-        <h3 class="text-body-md font-bold text-primary">
+        <h3 class="text-headline-md text-primary">
           {{ editingId ? 'Edit Panduan' : 'Tambah Panduan' }}
         </h3>
         <button
@@ -408,23 +436,32 @@ onMounted(load)
           <AppToggle v-model="draft.visibleAfterApproval" />
         </div>
 
-        <label
+        <div
           v-if="!editingId"
-          class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-secondary/40 bg-surface-container-low/30 px-4 py-6 text-center text-body-sm text-on-surface-variant transition-colors hover:border-secondary hover:bg-surface-container-low/60"
+          class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center text-body-sm transition-colors"
+          :class="isDragging ? 'border-primary bg-primary-container/20 text-primary' : 'border-secondary/40 bg-surface-container-low/30 text-on-surface-variant hover:border-secondary hover:bg-surface-container-low/60'"
+          role="button"
+          tabindex="0"
+          @click="triggerFileInput"
+          @keydown.enter.prevent="triggerFileInput"
+          @dragover.prevent="isDragging = true"
+          @dragenter.prevent="isDragging = true"
+          @dragleave.prevent="isDragging = false"
+          @drop.prevent="onDrop"
         >
           <Plus
-            class="h-5 w-5"
+            class="h-5 w-5 pointer-events-none"
             :stroke-width="2"
           />
-          <span v-if="!fileLabel">Pilih file PDF (maks 10 MB)…</span>
-          <span v-else>{{ fileLabel }}</span>
+          <span class="pointer-events-none">{{ fileLabel || 'Pilih atau seret file PDF (maks 10 MB)…' }}</span>
           <input
+            ref="fileInputRef"
             type="file"
             accept="application/pdf,.pdf"
             class="hidden"
             @change="onFileSelected"
           >
-        </label>
+        </div>
 
         <p
           v-if="editingId"

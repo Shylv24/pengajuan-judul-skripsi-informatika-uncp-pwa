@@ -175,8 +175,19 @@ onActivated(() => {
             :stroke-width="2"
           /> Cetak Lampiran 1
         </RouterLink>
+        <button
+          v-if="p.status === 'approved'"
+          disabled
+          class="flex w-full items-center justify-center gap-1.5 border-t border-secondary/20 bg-surface-variant/30 py-2.5 text-label-sm font-medium text-on-surface-variant/60 cursor-not-allowed"
+          title="Dosen pembimbing belum ditentukan"
+        >
+          <FileDown
+            class="h-4 w-4 opacity-60"
+            :stroke-width="2"
+          /> Cetak Form Judul (Menunggu Pembimbing)
+        </button>
         <RouterLink
-          v-if="p.status === 'approved' || p.status === 'completed'"
+          v-else-if="p.status === 'completed'"
           :to="{ name: 'lampiran-form', params: { id: p.id } }"
           class="flex items-center justify-center gap-1.5 border-t border-secondary/20 bg-secondary-container/40 py-2.5 text-label-sm font-medium text-on-secondary-container transition-colors hover:bg-secondary-container/70"
         >

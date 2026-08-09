@@ -10,12 +10,12 @@ withDefaults(defineProps<{ items: EligibilityCheckItem[]; variant?: 'grid' | 'li
 <template>
   <div
     v-if="variant === 'grid'"
-    class="grid grid-cols-2 gap-2 sm:grid-cols-4"
+    class="flex flex-wrap gap-2 sm:gap-3"
   >
     <div
       v-for="item in items"
       :key="item.label"
-      class="flex flex-col items-center justify-center gap-1 rounded-xl border p-3 text-center transition-colors"
+      class="flex flex-1 basis-[120px] sm:basis-[140px] flex-col items-center justify-center gap-1 rounded-xl border p-3 text-center transition-colors"
       :class="
         item.ok
           ? 'border-secondary-container bg-secondary-container/40'
