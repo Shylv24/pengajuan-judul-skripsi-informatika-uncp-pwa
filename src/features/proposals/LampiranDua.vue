@@ -7,7 +7,6 @@ import { getAcademicYearLabel, getProposal } from '@/lib/supabase/proposals'
 import { getProfile } from '@/lib/supabase/profiles'
 import { listSupervisors } from '@/lib/supabase/supervisors'
 import { formatDate } from '@/lib/format'
-import { CONCENTRATION_LABELS, type Concentration } from '@/lib/supabase/types'
 import { buildLampiranData, isLampiranAvailable, type LampiranData } from './lampiran'
 import { useAuthStore } from '@/stores/auth'
 import { canViewProposal } from '@/lib/proposalAccess'
@@ -68,10 +67,6 @@ function print() {
 function goBack() {
   if (window.history.length > 1) router.back()
   else router.push({ name: 'home-redirect' })
-}
-
-function mark(active: boolean): string {
-  return active ? '☑' : '☐'
 }
 
 onMounted(load)
