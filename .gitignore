@@ -26,3 +26,5 @@ supabase/.branches
 # Stitch (local secrets — never commit API key)
 .stitch/local.env
 .cursor/mcp.json
+
+graphify-out/.graphify_python

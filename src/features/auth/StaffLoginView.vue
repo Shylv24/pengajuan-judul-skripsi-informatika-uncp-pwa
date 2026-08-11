@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Lock, Mail, Shield, Eye, EyeOff } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
 import { supabase } from '@/lib/supabase/client'
+import { formatSupabaseError } from '@/lib/supabase/errors'
 import AppButton from '@/components/AppButton.vue'
 import ForgotPasswordModal from '@/features/auth/ForgotPasswordModal.vue'
 
@@ -65,11 +66,11 @@ async function onSubmit() {
     const redirect = (route.query.redirect as string) || '/beranda'
     await router.push(redirect)
   } catch (e) {
-    const msg = e instanceof Error ? e.message : 'Gagal masuk. Periksa email dan kata sandi.'
-    if (msg.includes('Invalid login credentials')) {
+    const raw = e instanceof Error ? e.message : ''
+    if (raw.includes('Invalid login credentials')) {
       error.value = 'Email atau kata sandi salah. Pastikan akun staf Anda telah didaftarkan oleh Superadmin.'
     } else {
-      error.value = msg
+      error.value = formatSupabaseError(e)
     }
   } finally {
     loading.value = false

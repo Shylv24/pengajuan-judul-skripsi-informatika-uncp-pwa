@@ -3,6 +3,7 @@ import { ref, watch, nextTick, onUnmounted } from 'vue'
 import { KeyRound, Mail, Lock, Eye, EyeOff, X, ArrowLeft, CheckCircle2 } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
 import { useAuthStore } from '@/stores/auth'
+import { formatSupabaseError } from '@/lib/supabase/errors'
 
 const props = defineProps<{
   modelValue: boolean
@@ -90,7 +91,7 @@ async function handleSendOtp() {
     await nextTick()
     digitInputRefs.value[0]?.focus()
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Gagal mengirimkan kode OTP. Periksa Email Anda.'
+    error.value = formatSupabaseError(e)
   } finally {
     loading.value = false
   }
@@ -137,7 +138,7 @@ async function handleVerifyOtp() {
     await auth.verifyPasswordResetOtp(resolvedEmail.value, token)
     step.value = 3
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Kode OTP tidak valid atau telah kadaluarsa.'
+    error.value = formatSupabaseError(e)
   } finally {
     loading.value = false
   }
@@ -161,7 +162,7 @@ async function handleSetNewPassword() {
       closeModal()
     }, 2000)
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Gagal memperbarui kata sandi. Coba lagi.'
+    error.value = formatSupabaseError(e)
   } finally {
     loading.value = false
   }

@@ -11,7 +11,7 @@ const style = computed<Record<ProposalStatus, string>>(() => ({
   submitted: 'bg-secondary-container text-on-secondary-container',
   under_review: 'bg-tertiary-fixed text-on-tertiary-fixed-variant',
   revision_required: 'bg-tertiary-fixed-dim text-on-tertiary-fixed',
-  approved: 'bg-success text-white',
+  approved: 'bg-success text-on-success',
   rejected: 'bg-error text-on-error',
   completed: 'bg-primary text-on-primary',
 }))

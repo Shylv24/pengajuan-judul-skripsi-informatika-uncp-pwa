@@ -5,6 +5,7 @@ import AppButton from '@/components/AppButton.vue'
 import AppToggle from '@/components/AppToggle.vue'
 import AppSelect from '@/components/AppSelect.vue'
 import { updateProfile } from '@/lib/supabase/profiles'
+import { formatSupabaseError } from '@/lib/supabase/errors'
 import { CONCENTRATION_LABELS, type Concentration, type Profile } from '@/lib/supabase/types'
 
 const props = defineProps<{
@@ -72,7 +73,7 @@ async function save() {
     emit('saved', { ...s })
     emit('close')
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Gagal menyimpan.'
+    error.value = formatSupabaseError(e)
   } finally {
     saving.value = false
   }
@@ -83,7 +84,7 @@ async function save() {
   <Teleport to="body">
     <div
       v-if="open && draft"
-      class="fixed inset-0 z-50 flex items-end justify-center bg-primary/40 p-0 sm:items-center sm:p-4"
+      class="fixed inset-0 z-50 flex items-end justify-center bg-primary/40 p-0 sm:items-center sm:p-4 dark:bg-black/60"
       role="dialog"
       aria-modal="true"
       :aria-label="`Edit ${draft.full_name}`"

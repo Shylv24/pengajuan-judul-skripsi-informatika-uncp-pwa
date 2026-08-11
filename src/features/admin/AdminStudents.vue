@@ -12,6 +12,7 @@ import { buildChecklist } from '@/composables/useEligibility'
 import { getCurrentAcademicPeriodId, listAcademicPeriods, TERM_LABELS } from '@/lib/supabase/academicPeriods'
 import { searchStudents, getStudentPeriodLabels } from '@/lib/supabase/profiles'
 import { listApprovedForAssignment } from '@/lib/supabase/proposals'
+import { formatSupabaseError } from '@/lib/supabase/errors'
 import { listSupervisors } from '@/lib/supabase/supervisors'
 import { CONCENTRATION_LABELS, type AcademicPeriod, type Profile } from '@/lib/supabase/types'
 import StudentEditModal from './StudentEditModal.vue'
@@ -261,7 +262,7 @@ async function load(q = '') {
       periodLabels.value = new Map()
     }
   } catch (e) {
-    loadError.value = e instanceof Error ? e.message : 'Gagal memuat data mahasiswa.'
+    loadError.value = formatSupabaseError(e)
     students.value = []
   } finally {
     loading.value = false

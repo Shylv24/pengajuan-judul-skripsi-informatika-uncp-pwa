@@ -236,7 +236,7 @@ function reload() {
         class="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl border border-secondary/40 bg-surface p-3 shadow-2xl"
         role="status"
       >
-        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-success text-white">
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-success text-on-success">
           <CheckCircle2
             class="h-5 w-5"
             :stroke-width="2"

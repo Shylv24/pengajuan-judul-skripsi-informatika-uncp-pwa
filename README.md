@@ -45,7 +45,7 @@
 | 🎓   | **Mahasiswa** | Dashboard kelayakan responsif, formulir pengajuan, daftar & pelacakan status, **draft offline**, cetak **Lampiran cetak berstandar resmi (Times New Roman & Kop 3-kolom)**, lihat panduan penulisan |
 | 📋   | **Kaprodi**   | Antrian review, **approve / revisi / tolak** judul — satu klik + tercatat di log audit, cetak form |
 | ⚙️ | **Admin**     | Jadwal, kelayakan (Kriteria), verifikasi, mahasiswa, dosen, statistik, form fields, notifikasi, **import pembayaran CSV (Drag & Drop)**, **unggah panduan PDF (Drag & Drop)** |
-| 🔔   | **Semua**     | Notifikasi in-app + Web Push, profil & ganti kata sandi, PWA install prompt, sinkronisasi offline                                                                                                                                                         |
+| 🔔   | **Semua**     | Notifikasi in-app + Web Push, profil & ganti kata sandi (verifikasi OTP email), PWA install prompt, sinkronisasi offline, **mode tampilan Terang / Gelap / Sistem** (di Profil) |
 
 ---
 

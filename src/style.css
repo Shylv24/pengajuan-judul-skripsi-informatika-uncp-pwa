@@ -2,6 +2,9 @@
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
 
+/* Enable `dark:` utilities keyed off `.dark` on <html> (theme store manages it). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
  * Design tokens — Material Design 3 palette derived from the Stitch redesign.
  * Brand palette source: https://colorhunt.co/palette/ffbf00fff78d467235283f24
@@ -38,6 +41,7 @@
 
   /* Semantic */
   --color-success: #467235;
+  --color-on-success: #ffffff;
   --color-error: #b91c1c;
   --color-on-error: #ffffff;
   --color-error-container: #ffdad6;
@@ -188,6 +192,92 @@
   }
 }
 
+/* --- Dark mode (Material dark palette, warm-olive to keep the brand feel) ----
+ * Tailwind v4 utilities reference these variables, so overriding them under
+ * `.dark` re-themes the whole app without touching component classes.
+ * `html.dark` is managed by stores/theme.ts + the anti-FOUC script in index.html.
+ */
+:root {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark {
+  --color-primary: #a7c79b;
+  --color-on-primary: #12260d;
+  --color-primary-container: #29461f;
+  --color-on-primary-container: #c3e4b5;
+  --color-primary-fixed: #ceebc4;
+  --color-primary-fixed-dim: #a9ce9c;
+
+  --color-secondary: #9dcf8c;
+  --color-on-secondary: #14300c;
+  --color-secondary-container: #2c4a21;
+  --color-on-secondary-container: #c5e8b2;
+  --color-secondary-fixed: #bef1a5;
+  --color-secondary-fixed-dim: #9ed68a;
+
+  --color-tertiary: #ffd984;
+  --color-on-tertiary: #3a2b00;
+  --color-tertiary-container: #4b3a00;
+  --color-on-tertiary-container: #ffdd8a;
+  --color-tertiary-fixed: #ffdfa0;
+  --color-tertiary-fixed-dim: #fbbc00;
+  --color-on-tertiary-fixed: #261a00;
+  --color-on-tertiary-fixed-variant: #6b4e00;
+
+  --color-success: #5f944f;
+  --color-on-success: #0c1e08;
+  --color-error: #ffb4ab;
+  --color-on-error: #690005;
+  --color-error-container: #93000a;
+  --color-on-error-container: #ffdad6;
+
+  --color-background: #151410;
+  --color-on-background: #eae6d6;
+  --color-surface: #1d1c17;
+  --color-on-surface: #e8e4d5;
+  --color-on-surface-variant: #c6c1b2;
+  --color-surface-dim: #1a1914;
+  --color-surface-bright: #3a3830;
+  --color-surface-container-lowest: #12110d;
+  --color-surface-container-low: #25231d;
+  --color-surface-container: #2a2821;
+  --color-surface-container-high: #35332b;
+  --color-surface-container-highest: #403e35;
+  --color-surface-variant: #45433a;
+  --color-outline: #948f82;
+  --color-outline-variant: #4a473e;
+  --color-inverse-surface: #e8e4d5;
+  --color-inverse-on-surface: #322f28;
+  --color-inverse-primary: #17300f;
+
+  --color-accent: #fbbc00;
+  --color-neutral: #d9d16a;
+  --color-line: #9dcf8c;
+  --color-danger: #ffb4ab;
+}
+
+/* Seamless theme switch — applied only while swapping (JS adds/removes the
+ * class within ~350ms). Color-only so nav/route transforms are untouched. */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-transition,
+  html.theme-transition *,
+  html.theme-transition *::before,
+  html.theme-transition *::after {
+    transition:
+      background-color 260ms ease,
+      border-color 260ms ease,
+      color 260ms ease,
+      fill 260ms ease,
+      stroke 260ms ease,
+      box-shadow 260ms ease !important;
+  }
+}
+
 html {
   font-family: var(--font-sans);
   -webkit-text-size-adjust: 100%;
@@ -195,7 +285,6 @@ html {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
-
 html::-webkit-scrollbar {
   display: none;
 }
@@ -559,6 +648,13 @@ body::-webkit-scrollbar {
 }
 
 /* --- Print: isolate Lampiran sheets ------------------------------------ */
+/* Screen preview must look like paper even in dark mode (matches @media print). */
+html.dark .lampiran-sheet {
+  background: #fff !important;
+  color: #000 !important;
+  border-color: #c3c8be !important;
+}
+
 @media print {
   body * {
     visibility: hidden;

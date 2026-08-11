@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { Trash2, Paperclip, Plus, BookOpen } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
+import { formatSupabaseError } from '@/lib/supabase/errors'
 import {
   addReference,
   deleteReference,
@@ -49,7 +50,7 @@ async function add() {
     file.value = null
     await load()
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Gagal menambah referensi.'
+    error.value = formatSupabaseError(e)
   } finally {
     busy.value = false
   }

@@ -21,6 +21,7 @@ import ConfirmModal from '@/components/ConfirmModal.vue'
 import { useAuthStore } from '@/stores/auth'
 import { sendPushNotification } from '@/lib/supabase/notify'
 import { decideProposal, getProposal } from '@/lib/supabase/proposals'
+import { formatSupabaseError } from '@/lib/supabase/errors'
 import { getProfile } from '@/lib/supabase/profiles'
 import { listReferences, referenceFileUrl } from '@/lib/supabase/references'
 import {
@@ -103,7 +104,7 @@ async function approve() {
     )
     router.push({ name: homeRoute.value })
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Gagal menyetujui.'
+    error.value = formatSupabaseError(e)
   } finally {
     busy.value = false
     showApprove.value = false
@@ -122,7 +123,7 @@ async function decide(status: 'revision_required' | 'rejected') {
     )
     router.push({ name: homeRoute.value })
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Gagal memproses keputusan.'
+    error.value = formatSupabaseError(e)
   } finally {
     busy.value = false
     showRevise.value = false

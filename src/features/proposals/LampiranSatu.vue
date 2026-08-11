@@ -140,7 +140,7 @@ onMounted(load)
       <template v-else-if="data">
         <!-- Cover sheet -->
         <article
-          class="lampiran-sheet mb-8 rounded-2xl border border-outline-variant bg-white p-6 text-on-surface sm:p-10"
+          class="lampiran-sheet mb-8 rounded-2xl border border-outline-variant bg-white p-6 text-black sm:p-10"
           style="font-family: 'Times New Roman', Times, serif; color: black;"
         >
           <header class="mb-4 grid grid-cols-[6rem_1fr_6rem] items-center gap-4">
@@ -264,7 +264,7 @@ onMounted(load)
 
         <!-- Attachment content -->
         <article
-          class="lampiran-sheet lampiran-page-break rounded-2xl border border-outline-variant bg-white p-6 text-on-surface sm:p-10"
+          class="lampiran-sheet lampiran-page-break rounded-2xl border border-outline-variant bg-white p-6 text-black sm:p-10"
           style="font-family: 'Times New Roman', Times, serif; color: black;"
         >
           <h2 class="mb-6 text-center text-[16px] font-bold uppercase tracking-wide">

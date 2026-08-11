@@ -152,7 +152,7 @@ onMounted(load)
 
       <article
         v-else-if="data"
-        class="lampiran-sheet rounded-2xl border border-outline-variant bg-white p-6 text-on-surface sm:p-10"
+        class="lampiran-sheet rounded-2xl border border-outline-variant bg-white p-6 text-black sm:p-10"
         style="font-family: 'Times New Roman', Times, serif; color: black;"
       >
         <div class="mb-2 text-[14px] italic">

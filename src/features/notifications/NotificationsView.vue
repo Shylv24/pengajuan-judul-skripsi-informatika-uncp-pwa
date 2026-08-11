@@ -15,14 +15,14 @@ const notifications = useNotificationStore()
 const { items, loading, unreadCount } = storeToRefs(notifications)
 
 const kindStyle: Record<NotificationKind, { icon: typeof Info; iconClass: string; bar: string }> = {
-  success: { icon: CheckCircle2, iconClass: 'bg-secondary-container text-success', bar: 'bg-success' },
+  success: { icon: CheckCircle2, iconClass: 'bg-secondary-container text-on-secondary-container', bar: 'bg-success' },
   revision: {
     icon: FilePen,
-    iconClass: 'bg-tertiary-fixed text-on-tertiary-container',
+    iconClass: 'bg-tertiary-fixed text-on-tertiary-fixed-variant',
     bar: 'bg-tertiary-fixed-dim',
   },
   error: { icon: XCircle, iconClass: 'bg-error-container text-error', bar: 'bg-error' },
-  info: { icon: Info, iconClass: 'bg-primary-fixed text-primary', bar: 'bg-primary' },
+  info: { icon: Info, iconClass: 'bg-primary-fixed text-primary-container', bar: 'bg-primary' },
 }
 
 function openNotification(n: NotificationItem) {

@@ -90,7 +90,7 @@ src/
 ├── composables/       # useEligibility, useOfflineSync, usePwaInstallPrompt,
 │                      # useSlidingHighlight, useShellChrome, useStudentProposalFab,
 │                      # useMobileKeyboard
-├── stores/            # auth, pwa, sync, notifications, studentNav, studentProposals, adminNav
+├── stores/            # auth, pwa, theme, sync, notifications, studentNav, studentProposals, adminNav
 ├── lib/
 │   ├── supabase/      # typed client + query helpers (only entry to Supabase)
 │   ├── db.ts          # Dexie offline drafts
@@ -106,13 +106,15 @@ supabase/
 **Module map:**
 
 - **`src/lib/supabase/`** (satu-satunya pintu ke Supabase dari UI): `client.ts` (klien + `isSupabaseConfigured`), `types.ts` (tipe & label domain), `proposals.ts` (+ `assignProposalSupervisors`, `listApprovedForAssignment`), `profiles.ts` (+ `checkEligibility`, `isSubmissionDayOpen`, `searchStudents`, `listStudentDirectory`), `references.ts`, `supervisors.ts` (+ `listSupervisorsWithLoad`), `schedules.ts`, `verification.ts`, `formFields.ts`, `researchThemes.ts`, `announcements.ts`, `notificationRules.ts`, `paymentImports.ts` (+ `parsePaymentCsv`), `writingGuides.ts`, `adminStats.ts`, `pushSubscriptions.ts`, `notify.ts`, `pushDiag.ts`, `googleAuth.ts`, `errors.ts`, `index.ts`.
-- **`src/stores/`** (Pinia): `auth.ts`, `pwa.ts`, `sync.ts`, `notifications.ts`, `studentNav.ts`, `studentProposals.ts` (cache + inflight dedupe), `adminNav.ts`.
+- **`src/stores/`** (Pinia): `auth.ts`, `pwa.ts`, `theme.ts` (mode tampilan `system`/`light`/`dark` + persist + meta theme-color), `sync.ts`, `notifications.ts`, `studentNav.ts`, `studentProposals.ts` (cache + inflight dedupe), `adminNav.ts`.
 - **`src/composables/`**: `useEligibility.ts`, `useOfflineSync.ts`, `usePwaInstallPrompt.ts`, `useSlidingHighlight.ts`, `useShellChrome.ts`, `useStudentProposalFab.ts`, `useIsDesktop.ts`, `studentFabContext.ts`, `useMobileKeyboard.ts`.
 - **`supabase/functions/`** (Deno Edge): `push-notify/` (dispatch per user/role), `notification-dispatch/` (pengumuman + aturan otomatis + cron), `push-diag/` (diagnostik).
 
 **Data flow:** View → Pinia/composable → `lib/supabase` service → Supabase (RLS enforced). Offline drafts → Dexie → sync queue → replay on `online` / `visibilitychange` only (no Background Sync registration — SW has no `sync` handler).
 
 **PWA flow:** `vite-plugin-pwa` registers SW → `PwaPrompt.vue` handles update/offline/install UI → `usePwaInstallPrompt` schedules install banner → `stores/pwa.ts` holds `beforeinstallprompt` deferred event.
+
+**Theme (dark mode):** all colors flow through `@theme` CSS variables in `src/style.css`; `html.dark { --color-*: … }` overrides them so Tailwind utilities re-theme automatically. `stores/theme.ts` holds `system|light|dark` (persist `localStorage['uncp-theme']`), applies `.dark` + `color-scheme` + meta `theme-color`, and follows OS changes live in system mode. Anti-FOUC inline script in `index.html` pre-applies before first paint. Toggle UI: `ThemeModeSelect.vue` (segmented Terang/Gelap/Sistem) in Profil — all roles. Keep Lampiran sheets white (paper preview = print); never pair fixed-light fills (`bg-primary-fixed`, `bg-success`) with light-on tokens in dark. See docs/DESIGN.md §Dark mode.
 
 **Roles (do not mix workflows):**
 - **Student** — draft/submit proposals, track status, print Lampiran when eligible.

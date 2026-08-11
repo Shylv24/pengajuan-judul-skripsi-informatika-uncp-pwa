@@ -125,7 +125,7 @@ async function runNow(force = true) {
   try {
     const result = await runNotificationDispatch({ mode: 'force_rules', force })
     if (result.error) {
-      error.value = result.error
+      error.value = formatSupabaseError(new Error(result.error))
     } else {
       message.value = force
         ? 'Aturan dijalankan sekarang (mode uji / paksa).'

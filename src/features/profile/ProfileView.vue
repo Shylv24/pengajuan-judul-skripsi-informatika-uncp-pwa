@@ -10,13 +10,14 @@ import {
   ShieldCheck,
   Smartphone,
   Bell,
-  Eye,
-  EyeOff,
+  Palette,
 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import ConfirmModal from '@/components/ConfirmModal.vue'
 import GoogleAuthButton from '@/components/GoogleAuthButton.vue'
 import AppToggle from '@/components/AppToggle.vue'
+import ThemeModeSelect from '@/components/ThemeModeSelect.vue'
+import ProfileChangePasswordModal from '@/features/profile/ProfileChangePasswordModal.vue'
 import { useAuthStore } from '@/stores/auth'
 import { usePwaStore } from '@/stores/pwa'
 import { formatSupabaseError } from '@/lib/supabase/errors'
@@ -83,7 +84,7 @@ async function togglePush(next: boolean) {
     else await disablePush()
     pushOn.value = next
   } catch (e) {
-    pushError.value = e instanceof Error ? e.message : 'Gagal memperbarui notifikasi.'
+    pushError.value = formatSupabaseError(e)
     pushOn.value = await isPushEnabled().catch(() => false)
   } finally {
     pushBusy.value = false
@@ -102,7 +103,7 @@ onActivated(() => {
 })
 
 onDeactivated(() => {
-  showPwd.value = false
+  showChangePwd.value = false
   showLogout.value = false
   showHelp.value = false
 })
@@ -119,42 +120,11 @@ async function linkGoogle() {
   }
 }
 
-// Change password
-const showPwd = ref(false)
-const newPwd = ref('')
-const confirmPwd = ref('')
-const showNewPwd = ref(false)
-const showConfirmPwd = ref(false)
-const pwdBusy = ref(false)
-const pwdError = ref('')
-const pwdDone = ref(false)
-
-async function changePassword() {
-  pwdError.value = ''
-  if (newPwd.value.length < 8) {
-    pwdError.value = 'Kata sandi minimal 8 karakter.'
-    return
-  }
-  if (newPwd.value !== confirmPwd.value) {
-    pwdError.value = 'Konfirmasi kata sandi tidak cocok.'
-    return
-  }
-  pwdBusy.value = true
-  try {
-    await auth.changePassword(newPwd.value)
-    pwdDone.value = true
-    newPwd.value = ''
-    confirmPwd.value = ''
-    window.setTimeout(() => {
-      showPwd.value = false
-      pwdDone.value = false
-    }, 1200)
-  } catch (e) {
-    pwdError.value = e instanceof Error ? e.message : 'Gagal mengganti kata sandi.'
-  } finally {
-    pwdBusy.value = false
-  }
-}
+// Change password — OTP-gated (ProfileChangePasswordModal)
+const showChangePwd = ref(false)
+const userEmail = computed(
+  () => auth.session?.user.email ?? auth.profile?.email ?? '',
+)
 
 // Logout
 const showLogout = ref(false)
@@ -274,6 +244,29 @@ async function install() {
         </p>
       </section>
 
+      <!-- Appearance theme -->
+      <section class="rounded-2xl border border-secondary/30 bg-surface p-4">
+        <div class="mb-3 flex items-center gap-3">
+          <span
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container"
+          >
+            <Palette
+              class="h-5 w-5"
+              :stroke-width="2"
+            />
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="text-body-md text-on-surface">
+              Mode Tampilan
+            </p>
+            <p class="text-caption text-on-surface-variant">
+              Default mengikuti tema perangkat Anda.
+            </p>
+          </div>
+        </div>
+        <ThemeModeSelect />
+      </section>
+
       <!-- Notifications -->
       <section
         v-if="pushSupported"
@@ -317,7 +310,7 @@ async function install() {
       <section class="overflow-hidden rounded-2xl border border-secondary/30 bg-surface">
         <button
           class="group flex w-full items-center justify-between px-4 py-4 transition-colors hover:bg-surface-variant/40"
-          @click="showPwd = true"
+          @click="showChangePwd = true"
         >
           <span class="flex items-center gap-3">
             <Lock
@@ -405,86 +398,11 @@ async function install() {
     </div>
 
     <Teleport to="body">
-      <!-- Change password modal -->
-      <ConfirmModal
-        :open="showPwd"
-        title="Ganti Kata Sandi"
-        :confirm-label="pwdDone ? 'Berhasil' : 'Simpan'"
-        :loading="pwdBusy"
-        @confirm="changePassword"
-        @cancel="showPwd = false"
-      >
-        <div class="space-y-3 text-left">
-          <div class="space-y-1">
-            <label class="text-label-sm text-primary">Kata Sandi Baru</label>
-            <div class="relative">
-              <input
-                v-model="newPwd"
-                :type="showNewPwd ? 'text' : 'password'"
-                placeholder="Min. 8 karakter"
-                class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 pr-11 text-body-sm focus:border-secondary focus:ring-2 focus:ring-secondary"
-              >
-              <button
-                type="button"
-                class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-outline hover:text-primary"
-                :aria-label="showNewPwd ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
-                @click="showNewPwd = !showNewPwd"
-              >
-                <EyeOff
-                  v-if="showNewPwd"
-                  class="h-5 w-5"
-                  :stroke-width="1.75"
-                />
-                <Eye
-                  v-else
-                  class="h-5 w-5"
-                  :stroke-width="1.75"
-                />
-              </button>
-            </div>
-          </div>
-          <div class="space-y-1">
-            <label class="text-label-sm text-primary">Konfirmasi Kata Sandi</label>
-            <div class="relative">
-              <input
-                v-model="confirmPwd"
-                :type="showConfirmPwd ? 'text' : 'password'"
-                placeholder="Ulangi kata sandi"
-                class="h-11 w-full rounded-xl border border-secondary bg-surface px-3 pr-11 text-body-sm focus:border-secondary focus:ring-2 focus:ring-secondary"
-              >
-              <button
-                type="button"
-                class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-outline hover:text-primary"
-                :aria-label="showConfirmPwd ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
-                @click="showConfirmPwd = !showConfirmPwd"
-              >
-                <EyeOff
-                  v-if="showConfirmPwd"
-                  class="h-5 w-5"
-                  :stroke-width="1.75"
-                />
-                <Eye
-                  v-else
-                  class="h-5 w-5"
-                  :stroke-width="1.75"
-                />
-              </button>
-            </div>
-          </div>
-          <p
-            v-if="pwdError"
-            class="text-caption text-error"
-          >
-            {{ pwdError }}
-          </p>
-          <p
-            v-if="pwdDone"
-            class="text-caption font-medium text-success"
-          >
-            Kata sandi diperbarui.
-          </p>
-        </div>
-      </ConfirmModal>
+      <!-- Change password modal — OTP verification before reset -->
+      <ProfileChangePasswordModal
+        v-model="showChangePwd"
+        :email="userEmail"
+      />
 
       <!-- Logout confirm -->
       <ConfirmModal

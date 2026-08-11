@@ -50,7 +50,7 @@ withDefaults(defineProps<{ items: EligibilityCheckItem[]; variant?: 'grid' | 'li
       <span class="flex items-center gap-2.5">
         <span
           class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
-          :class="item.ok ? 'bg-success text-white' : 'bg-error text-on-error'"
+          :class="item.ok ? 'bg-success text-on-success' : 'bg-error text-on-error'"
         >
           <CheckCircle2
             v-if="item.ok"

@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { GraduationCap, Hash, Lock, Eye, EyeOff } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
+import { formatSupabaseError } from '@/lib/supabase/errors'
 import AppButton from '@/components/AppButton.vue'
 import GoogleAuthButton from '@/components/GoogleAuthButton.vue'
 import ForgotPasswordModal from '@/features/auth/ForgotPasswordModal.vue'
@@ -35,11 +36,11 @@ async function onSubmitStudent() {
     await auth.signInStudent(nim.value.trim(), password.value)
     await afterAuthRedirect()
   } catch (e) {
-    const msg = e instanceof Error ? e.message : 'Gagal masuk. Periksa NIM dan kata sandi.'
-    if (msg.includes('Invalid login credentials')) {
+    const raw = e instanceof Error ? e.message : ''
+    if (raw.includes('Invalid login credentials')) {
       error.value = 'Akun tidak ditemukan atau sandi salah. Jika belum punya akun, silakan Daftar (Sign Up).'
     } else {
-      error.value = msg
+      error.value = formatSupabaseError(e)
     }
   } finally {
     loading.value = false
@@ -52,7 +53,7 @@ async function onGoogle() {
   try {
     await auth.startGoogleSignIn()
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Gagal membuka login Google.'
+    error.value = formatSupabaseError(e)
     googleLoading.value = false
   }
 }
@@ -129,6 +130,7 @@ async function onGoogle() {
             <input
               id="nim"
               v-model="nim"
+              name="nim"
               type="text"
               inputmode="numeric"
               required
@@ -152,6 +154,7 @@ async function onGoogle() {
             <input
               id="password"
               v-model="password"
+              name="password"
               :type="showPassword ? 'text' : 'password'"
               required
               autocomplete="current-password"

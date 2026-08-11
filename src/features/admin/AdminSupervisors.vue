@@ -32,6 +32,7 @@ import {
 import { getCurrentAcademicPeriodId, listAcademicPeriods } from '@/lib/supabase/academicPeriods'
 import type { AcademicPeriod } from '@/lib/supabase/types'
 import { sendPushNotification } from '@/lib/supabase/notify'
+import { formatSupabaseError } from '@/lib/supabase/errors'
 import { useAuthStore } from '@/stores/auth'
 
 type Panel = 'kelola' | 'penugasan'
@@ -300,7 +301,7 @@ async function load() {
     items.value = supervisors
     await loadAssignments()
   } catch (e) {
-    assignError.value = e instanceof Error ? e.message : 'Gagal memuat data penugasan.'
+    assignError.value = formatSupabaseError(e)
   } finally {
     loading.value = false
   }
@@ -334,7 +335,7 @@ async function add() {
     resetAddForm()
     await load()
   } catch (e) {
-    formError.value = e instanceof Error ? e.message : 'Gagal menambah dosen.'
+    formError.value = formatSupabaseError(e)
   } finally {
     busy.value = false
   }
@@ -375,7 +376,7 @@ async function saveEdit() {
     editingId.value = null
     await load()
   } catch (e) {
-    editError.value = e instanceof Error ? e.message : 'Gagal menyimpan perubahan.'
+    editError.value = formatSupabaseError(e)
   } finally {
     editBusy.value = false
   }
@@ -398,7 +399,7 @@ async function removeDosen(s: SupervisorWithLoad) {
     await deleteSupervisor(s.id)
     await load()
   } catch (e) {
-    editError.value = e instanceof Error ? e.message : 'Gagal menghapus dosen.'
+    editError.value = formatSupabaseError(e)
   }
 }
 
@@ -442,7 +443,7 @@ async function saveAssignment(p: ProposalWithStudent) {
     assignOk.value = `Penugasan untuk ${p.student?.full_name || 'mahasiswa'} disimpan.`
     await load()
   } catch (e) {
-    assignError.value = e instanceof Error ? e.message : 'Gagal menyimpan penugasan.'
+    assignError.value = formatSupabaseError(e)
   } finally {
     assignBusy.value[p.id] = false
   }
@@ -459,7 +460,7 @@ onMounted(() => {
 
 watch(assignPeriodFilter, () => {
   void loadAssignments().catch((e) => {
-    assignError.value = e instanceof Error ? e.message : 'Gagal memuat penugasan.'
+    assignError.value = formatSupabaseError(e)
   })
 })
 </script>

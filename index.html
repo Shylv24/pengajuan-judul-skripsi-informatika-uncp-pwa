@@ -9,6 +9,22 @@
   <meta name="theme-color" content="#283F24" />
   <meta name="description"
     content="Sistem Pengajuan Judul Skripsi Program Studi Informatika Universitas Cokroaminoto Palopo (UNCP)" />
+  <script>
+    // Anti-FOUC: apply the persisted appearance before first paint.
+    // Key must match THEME_STORAGE_KEY in src/stores/theme.ts.
+    (function () {
+      try {
+        var pref = localStorage.getItem('uncp-theme');
+        var dark = pref === 'dark' || (pref !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) {
+          document.documentElement.classList.add('dark');
+          document.documentElement.style.colorScheme = 'dark';
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.content = '#1d1c17';
+        }
+      } catch (e) { /* localStorage unavailable — stay with system default */ }
+    })();
+  </script>
   <link rel="apple-touch-icon" href="/pwa-icon.svg" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />

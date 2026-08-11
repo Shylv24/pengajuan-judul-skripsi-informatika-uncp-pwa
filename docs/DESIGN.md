@@ -3,7 +3,7 @@ version: beta
 name: UNCP Skripsi Proposal
 description: Mobile-first academic PWA for thesis title submission — Program Studi Informatika, Universitas Cokroaminoto Palopo.
 source_palette: "https://colorhunt.co/palette/ffbf00fff78d467235283f24"
-last_updated: 2026-08-07
+last_updated: 2026-08-11
 colors:
   primary: "#132910"
   primary_container: "#283F24"
@@ -71,6 +71,34 @@ Palette: [Color Hunt #FFBF00 #FFF78D #467235 #283F24](https://colorhunt.co/palet
 - Teks body di `background` atau `surface`: `--color-on-surface` (`#1E1C00`) — WCAG AA.
 - Tombol/chip amber: selalu `text-on-tertiary-fixed` di atas `bg-tertiary-fixed-dim` (kontras gelap di kuning).
 - Jangan pakai indigo/violet default AI; jangan full-page emas.
+
+## Dark mode (mode gelap)
+
+Tema dikendalikan **seluruhnya lewat token**: blok `html.dark { --color-*: … }` di `src/style.css` menimpa variabel `@theme`, sehingga utility Tailwind (yang merujuk `var(--color-*)`) ikut berganti tanpa mengubah komponen. Kelas `dark` dikelola `src/stores/theme.ts` + skrip anti-FOUC di `index.html`.
+
+| Token (kunci) | Light | Dark |
+|---|---|---|
+| `background` / `on-background` | `#FFFADE` / `#1E1C00` | `#151410` / `#EAE6D6` |
+| `surface` / `on-surface` | `#FFFFFF` / `#1E1C00` | `#1D1C17` / `#E8E4D5` |
+| `surface-container-lowest` → `highest` | putih → `#EEE67E` | `#12110D` → `#403E35` |
+| `primary` / `on-primary` | `#132910` / `#fff` | `#A7C79B` / `#12260D` |
+| `secondary` / `on-secondary` | `#3D692D` / `#fff` | `#9DCF8C` / `#14300C` |
+| `secondary-container` / on | `#BEF1A5` / `#436F32` | `#2C4A21` / `#C5E8B2` |
+| `tertiary-fixed-dim` / `on-tertiary-fixed` | `#FBBC00` / `#261A00` | **tetap** (amber cocok di gelap) |
+| `error` / `on-error` | `#B91C1C` / `#fff` | `#FFB4AB` / `#690005` |
+| `error-container` / on | `#FFDAD6` / `#93000A` | `#93000A` / `#FFDAD6` |
+| `success` / `on-success` | `#467235` / `#FFFFFF` | `#5F944F` / `#0C1E08` |
+
+Aturan dark mode:
+
+- **Mode default = Sistem** (`system`); pengguna bisa pilih **Terang** / **Gelap** / **Sistem** via segmented control **Mode Tampilan** di halaman Profil (semua role). Pilihan tersimpan di `localStorage['uncp-theme']`; saat `system`, perubahan tema OS langsung diterapkan live (listener `prefers-color-scheme`).
+- **Anti-FOUC:** skrip inline di `index.html` menerapkan kelas `dark` + `color-scheme` sebelum paint pertama; `theme.init()` menyinkronkan state setelah mount.
+- **`color-scheme`:** `:root { color-scheme: light }` / `html.dark { color-scheme: dark }` — scrollbar, checkbox, dan kontrol native ikut gelap.
+- **Browser chrome:** `<meta name="theme-color">` diperbarui saat ganti tema (light `#283F24`, dark `#1D1C17`).
+- **Transisi seamless:** JS menambah kelas `html.theme-transition` selama ±350ms saat ganti tema (transisi warna 260ms, di dalam `prefers-reduced-motion: no-preference`); tidak mengganggu transisi nav/route yang sudah ada.
+- **Tetap terang:** lembar Lampiran (`lampiran-sheet`, preview layar = hasil cetak) — `html.dark .lampiran-sheet` memaksa putih + teks hitam; logo Google; splash screen brand.
+- **Kontras wajib:** jangan pakai `text-white` di atas `bg-success` (dark: hijau terang) — pakai `text-on-success`; jangan `text-primary` di atas `bg-primary-fixed` (pakai `text-primary-container`); jangan `text-on-tertiary-container` di atas `bg-tertiary-fixed`. Overlay modal memakai `dark:bg-black/60`.
+- Utility `dark:` tersedia via `@custom-variant dark` untuk pengecualian.
 
 ## Typography
 
@@ -364,6 +392,8 @@ Banner fixed di bawah layar, di atas bottom nav pada mobile (`max-lg:bottom-[5.7
 | `src/features/proposals/studentNav.ts` | Konfigurasi nav mahasiswa |
 | `src/components/NavSubmitFab.vue` | FAB lingkaran tengah |
 | `src/components/PwaPrompt.vue` | Banner install / update / offline-ready |
+| `src/components/ThemeModeSelect.vue` | Segmented control Terang / Gelap / Sistem (Profil) |
+| `src/stores/theme.ts` | State tema (`system`/`light`/`dark`), persist, meta theme-color |
 | `src/composables/usePwaInstallPrompt.ts` | Penjadwalan popup install |
 | `src/lib/pwaInstall.ts` | Snooze, deteksi iOS/standalone |
 | `src/layouts/TabShellLayout.vue` | Shell persisten + keep-alive tab |

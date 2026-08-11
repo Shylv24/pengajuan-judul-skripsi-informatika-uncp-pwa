@@ -14,6 +14,7 @@ import {
 } from 'lucide-vue-next'
 import { isValidNim, isValidPhone } from '@/lib/nimAuth'
 import { useAuthStore } from '@/stores/auth'
+import { formatSupabaseError } from '@/lib/supabase/errors'
 import AppButton from '@/components/AppButton.vue'
 import GoogleAuthButton from '@/components/GoogleAuthButton.vue'
 
@@ -69,11 +70,11 @@ async function onSubmit() {
     })
     done.value = true
   } catch (e) {
-    const msg = e instanceof Error ? e.message : 'Gagal mendaftar.'
-    if (msg.includes('User already registered') || msg.toLowerCase().includes('already exists')) {
+    const raw = e instanceof Error ? e.message : ''
+    if (raw.includes('User already registered') || raw.toLowerCase().includes('already exists')) {
       error.value = 'NIM atau Email sudah terdaftar. Silakan Masuk (Login) ke akun Anda.'
     } else {
-      error.value = msg
+      error.value = formatSupabaseError(e)
     }
   } finally {
     loading.value = false
@@ -86,7 +87,7 @@ async function onGoogleRegister() {
   try {
     await auth.startGoogleSignIn()
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Gagal membuka Google.'
+    error.value = formatSupabaseError(e)
     googleLoading.value = false
   }
 }
@@ -140,7 +141,7 @@ async function onGoogleRegister() {
         class="rounded-3xl border border-secondary/30 bg-surface/90 backdrop-blur-md p-6 sm:p-8 text-center shadow-2xl shadow-primary/5"
       >
         <div
-          class="mx-auto mb-3 flex h-14 w-14 animate-pop items-center justify-center rounded-full bg-success text-white shadow-md shadow-success/20"
+          class="mx-auto mb-3 flex h-14 w-14 animate-pop items-center justify-center rounded-full bg-success text-on-success shadow-md shadow-success/20"
         >
           <CheckCircle2
             class="h-8 w-8"
@@ -194,6 +195,7 @@ async function onGoogleRegister() {
             <input
               id="name"
               v-model="fullName"
+              name="full_name"
               type="text"
               required
               class="block h-12 w-full rounded-xl border border-secondary/35 bg-surface-container-lowest/60 pl-11 pr-3 text-body-sm text-on-surface placeholder:text-outline/60 transition-all duration-200 focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20"
@@ -215,9 +217,11 @@ async function onGoogleRegister() {
             <input
               id="nim"
               v-model="nim"
+              name="nim"
               type="text"
               inputmode="numeric"
               required
+              autocomplete="username"
               class="block h-12 w-full rounded-xl border border-secondary/35 bg-surface-container-lowest/60 pl-11 pr-3 text-body-sm text-on-surface placeholder:text-outline/60 transition-all duration-200 focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20"
               placeholder="Contoh: 2204411184"
             >
@@ -237,6 +241,7 @@ async function onGoogleRegister() {
             <input
               id="phone"
               v-model="phone"
+              name="phone"
               type="tel"
               required
               autocomplete="tel"
@@ -259,9 +264,11 @@ async function onGoogleRegister() {
             <input
               id="password"
               v-model="password"
+              name="password"
               :type="showPassword ? 'text' : 'password'"
               required
               minlength="8"
+              autocomplete="new-password"
               class="block h-12 w-full rounded-xl border border-secondary/35 bg-surface-container-lowest/60 pl-11 pr-11 text-body-sm text-on-surface placeholder:text-outline/60 transition-all duration-200 focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20"
               placeholder="Min. 8 karakter"
             >
@@ -298,8 +305,10 @@ async function onGoogleRegister() {
             <input
               id="confirm"
               v-model="confirm"
+              name="confirm_password"
               :type="showPassword ? 'text' : 'password'"
               required
+              autocomplete="new-password"
               class="block h-12 w-full rounded-xl border bg-surface-container-lowest/60 pl-11 pr-3 text-body-sm text-on-surface transition-all duration-200 placeholder:text-outline/60 focus:bg-surface focus:ring-2"
               :class="
                 passwordMismatch

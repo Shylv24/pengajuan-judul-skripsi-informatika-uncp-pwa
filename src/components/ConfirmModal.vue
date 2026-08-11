@@ -42,7 +42,7 @@ const emit = defineEmits<{ confirm: []; cancel: [] }>()
         leave-to="opacity-0"
       >
         <div
-          class="fixed inset-0 bg-primary/50 backdrop-blur-sm"
+          class="fixed inset-0 bg-primary/50 backdrop-blur-sm dark:bg-black/60"
           aria-hidden="true"
         />
       </TransitionChild>

@@ -5,6 +5,7 @@ import { usePwaInstallPrompt } from '@/composables/usePwaInstallPrompt'
 import { initMobileKeyboard, useKeyboardRootClass } from '@/composables/useMobileKeyboard'
 import { useAuthStore } from '@/stores/auth'
 import { usePwaStore } from '@/stores/pwa'
+import { useThemeStore } from '@/stores/theme'
 import { useNotificationStore } from '@/stores/notifications'
 import { isSupabaseConfigured } from '@/lib/supabase/client'
 import { ensurePushAfterLogin } from '@/lib/push'
@@ -17,11 +18,13 @@ useKeyboardRootClass()
 
 const auth = useAuthStore()
 const pwa = usePwaStore()
+const theme = useThemeStore()
 const notifications = useNotificationStore()
 
 onMounted(() => {
   initMobileKeyboard()
   pwa.setup()
+  theme.init()
 })
 
 // Keep the in-app notification center (and bottom-nav badge) in sync with the
