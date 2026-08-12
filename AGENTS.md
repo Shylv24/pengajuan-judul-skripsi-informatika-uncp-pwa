@@ -67,7 +67,7 @@ Supabase local (when initialized):
 
 ```bash
 supabase start               # local Supabase stack
-supabase db push             # apply pending migrations (0010–0026; see migrations/)
+supabase db push             # apply pending migrations (0010–0035; see migrations/)
 supabase functions serve     # local Edge Functions
 ```
 
@@ -100,7 +100,7 @@ src/
 └── router/            # Vue Router + role meta guards
 
 supabase/
-├── migrations/        # SQL schema + RLS + perf (0010–0033; academic_periods, supervisor NUPTK, stats RPC, role guard, portal settings, payment import, writing guides, boolean rules, identity integrity)
+├── migrations/        # SQL schema + RLS + perf (0010–0035; academic_periods, supervisor NUPTK, stats RPC, role guard, portal settings, payment import, writing guides, boolean rules, identity integrity, NFR hardening/RLS merges)
 └── functions/         # Edge Functions (push-notify, notification-dispatch, push-diag, delete-ghost-user)
 ```
 
@@ -169,7 +169,8 @@ supabase/
 - Supervisor load: `supervisor_load_stats()` RPC first (`supervisors.ts`); client aggregation is fallback.
 - Student proposal list: shared `stores/studentProposals.ts` with inflight dedupe (AppShell FAB + views).
 - Kaprodi dashboard: single lean fetch + count helpers — avoid triple full-table downloads.
-- Push fan-out: Edge Functions chunk recipients (~40). Migrations `0010`–`0033` must be applied on remote for RPCs, indexes, role guard bypass, portal settings, payment import pipeline, writing guides storage bucket, boolean-rule simplification, and identity integrity.
+- Push fan-out: Edge Functions chunk recipients (~40). Migrations `0010`–`0035` must be applied on remote for RPCs, indexes, role guard bypass, portal settings, payment import pipeline, writing guides storage bucket, boolean-rule simplification, identity integrity, and NFR hardening (function EXECUTE revokes + merged RLS policies, `0034`–`0035`).
+- **RLS convention (audit 0034–0035):** satu policy permissive **per aksi** per role-group dengan kondisi OR (jangan buat banyak policy tumpang tindih — tiap policy dievaluasi per baris); policy `for all` admin dipecah per-aksi; fungsi internal **SECURITY DEFINER hanya `grant execute to authenticated`** (revoke dari anon/PUBLIC — hanya `check_nim_available` + `get_nim_registration_info` yang anon); helper RLS (`is_staff`/`is_admin`/`is_kaprodi`/`my_role`) tetap dieksekusi authenticated karena dipanggil dari ekspresi policy. Verifikasi berkala: `supabase db advisors --linked` (baseline 2026-08-12: 58 WARN — lihat docs/REVIEW.md §11).
 - **Academic periods:** `academic_periods` (ganjil/genap + `is_current`) scopes submission schedules, proposal pipeline (one active per period), staff filters, and `is_submission_day_open()`. Admin sets semester berjalan in tab Jadwal.
 - **Notification read IDs:** `stores/notifications.ts` caps `localStorage` read IDs at 500 entries (prune oldest) to prevent unbounded growth over semesters.
 - **Auth listener:** `stores/auth.ts` stores `onAuthStateChange` subscription and exposes `dispose()` for cleanup; skips `loadProfile()` on `TOKEN_REFRESHED` when profile is already loaded (saves ~1 request/hour per open tab).

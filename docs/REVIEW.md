@@ -335,6 +335,44 @@ Tidak ada temuan kritis baru; seluruh jalur 0024–0026 mengikuti pola yang suda
 | Data lama `rule_value` boolean | Dinormalisasi otomatis oleh migrasi `0026`; cek via tab Kriteria |
 | UAT on-device belum selesai | Tetap item sisa: login NIM, review Kaprodi, assign pembimbing, import CSV, unduh panduan, push notification. **Set semester berjalan sudah diverifikasi aktif 2026-08-12** (2025/2026 ganjil, `is_submission_day_open()=true`) — bukan lagi blocker. |
 
+---
+
+## 11. Audit NFR menyeluruh — Supabase advisors + arsitektur (2026-08-12)
+
+**Metode:** `supabase db advisors --linked` (advisor resmi Supabase), inventaris fungsi/policy via `db query`, EXPLAIN-lite & timing baseline sesi nyata, smoke/e2e live, scan arsitektur (git hot-spots). Skill: `supabase`, `supabase-postgres-best-practices`, `improve-codebase-architecture`.
+
+### Hasil advisor: 178 WARN → 58 WARN (-67%)
+
+| Temuan | Sebelum | Sesudah | Aksi |
+|---|---|---|---|
+| `multiple_permissive_policies` (perf RLS) | 95 | **0** | Migrasi `0034`+`0035`: gabung policy SELECT/UPDATE jadi satu policy OR per aksi; pecah `for all` admin → per-aksi (INSERT/UPDATE/DELETE) + policy read eksplisit |
+| `anon_security_definer_function_executable` (security) | 27 | **2** | Revoke EXECUTE anon/PUBLIC dari semua fungsi internal (RPC, helper RLS, trigger); hanya `check_nim_available` + `get_nim_registration_info` tetap anon; `grant to authenticated` dipertahankan |
+| `function_search_path_mutable` | 1 | **0** | `mask_email_address` diberi `set search_path = public` |
+| `authenticated_security_definer_function_executable` | 32 | 25 | **Diterima** — helper RLS (`is_staff`/`is_admin`/`my_role`/`is_kaprodi`) memang harus dieksekusi `authenticated` (dipanggil dari ekspresi policy); body sudah ber-guard `auth.uid()`/role |
+| `auth_rls_initplan` | 21 | 29 | **Diterima** — pola `auth.uid()` dalam policy (standar Supabase); WARN informatif |
+| `extension_in_public` (pg_trgm) | 1 | 1 | **Diterima** — pindah schema butuh rebuild index; dicatat |
+| `auth_leaked_password_protection` | 1 | 1 | **Operasional** — aktifkan di Dashboard Auth (HaveIBeenPwned) |
+
+### Verifikasi fungsional (tidak ada regresi)
+
+- Smoke live (akun NIM sintetis): **19/19 PASS** — signIn, profile (policy gabungan `profiles: read own or staff`), eligibility, submission day, **proposal draft insert + cleanup** (policy gabungan `proposals: read/update staff or own`)
+- `e2e-google-integrity`: **3/3** — RPC anon yang disengaja tetap jalan setelah revoke; RPC admin ditolak student
+- `e2e-post-migration`: **3/5** (2 gagal = akun `agent.*` lama sudah dihapus, bukan regresi) — signup sintetis OK, `check_nim_available` anon OK
+- **RLS coverage:** 0 tabel tanpa RLS; 0 view di `public` (tanpa risiko bypass RLS)
+- Timing baseline (20 iterasi, sesi nyata, region Singapore): profil 67ms · proposal 64ms · references 69ms · rules 67ms · RPC eligibility 70ms — sehat untuk data kecil
+
+### Arsitektur (improve-codebase-architecture)
+
+Laporan HTML: `%TEMP%\opencode\architecture-review-20260812.html` (4 kandidat deepening; top: **auth screens — duplikasi shell/popup ghost di 4 view**, lalu `lib/supabase/proposals.ts` façade dangkal). Belum dieksekusi — menunggu keputusan.
+
+### Risiko residual baru
+
+| Risiko | Catatan |
+|---|---|
+| Akun tes `8840947791@student.uncp.ac.id` | Dibuat untuk smoke/e2e — hapus via Dashboard bila tak dipakai |
+| Audit jalur staf (Kaprodi/Admin RLS) | Perlu sesi staf nyata (kredensial admin) — smoke hanya menutup jalur mahasiswa |
+| `pg_trgm` di schema public | Diterima; pindah ke schema lain = rebuild index (defer) |
+
 | 2026-08-12 | **Audit mendalam codebase frontend/backend:** semester berjalan sudah aktif di produksi (2025/2026 ganjil, `is_submission_day_open()=true`). `scripts/smoke-test.ts` dimigrasi ke skema `academic_periods`. Sisa: UAT on-device |
 
 ---
