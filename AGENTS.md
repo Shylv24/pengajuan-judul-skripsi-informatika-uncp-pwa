@@ -51,6 +51,7 @@ VITE_VAPID_PUBLIC_KEY=
 - **Control Center:** Runs via `scripts/db-clean.ts` providing an interactive loop for managing admins, kaprodi, and database resets. No need to constantly re-enter `SERVICE_ROLE_KEY`.
 - **Staff Portal & Maintenance:** Can toggle maintenance mode (lock/unlock staff login) and configure the custom staff login path dynamically (saves to `eligibility_rules`).
 - **Self-Healing:** Automatically synchronizes `auth.users` and `public.profiles`. Deleting a user safely removes them from both, and the CLI checks for desyncs.
+- **Integritas Akun (`[8]`):** diagnosa 1 NIM ↔ 1 Gmail (ghost/mismatch/unsync via `list_google_identity_issues`), hapus akun ghost Google, perbaiki mismatch (`resolve_google_identity`). Butuh migrasi `0027` ter-push; ada fallback diagnosa client-side bila RPC gagal.
 - **Safeguards:** Deletion actions require explicit confirmation phrases (e.g., "HAPUS PROPOSAL") and display impact previews to minimize human error.
 
 **Web Push (Phase 5):** client subscribes via `src/lib/push.ts` → row in `push_subscriptions`; `push-notify` Edge Function dispatches by `user_id` or `role` (role=`student`/`admin` = admin JWT only). `notification-dispatch` handles admin announcements + scheduled automation rules (`announcements`, `notification_rules`). SW display/click handlers live in `public/push-sw.js` (imported into the generated SW via `workbox.importScripts`). Edge Function secrets:
@@ -99,25 +100,25 @@ src/
 └── router/            # Vue Router + role meta guards
 
 supabase/
-├── migrations/        # SQL schema + RLS + perf (0010–0026; academic_periods, supervisor NUPTK, stats RPC, role guard, portal settings, payment import, writing guides, boolean rules)
-└── functions/         # Edge Functions (push-notify, notification-dispatch)
+├── migrations/        # SQL schema + RLS + perf (0010–0033; academic_periods, supervisor NUPTK, stats RPC, role guard, portal settings, payment import, writing guides, boolean rules, identity integrity)
+└── functions/         # Edge Functions (push-notify, notification-dispatch, push-diag, delete-ghost-user)
 ```
 
 **Module map:**
 
-- **`src/lib/supabase/`** (satu-satunya pintu ke Supabase dari UI): `client.ts` (klien + `isSupabaseConfigured`), `types.ts` (tipe & label domain), `proposals.ts` (+ `assignProposalSupervisors`, `listApprovedForAssignment`), `profiles.ts` (+ `checkEligibility`, `isSubmissionDayOpen`, `searchStudents`, `listStudentDirectory`), `references.ts`, `supervisors.ts` (+ `listSupervisorsWithLoad`), `schedules.ts`, `verification.ts`, `formFields.ts`, `researchThemes.ts`, `announcements.ts`, `notificationRules.ts`, `paymentImports.ts` (+ `parsePaymentCsv`), `writingGuides.ts`, `adminStats.ts`, `pushSubscriptions.ts`, `notify.ts`, `pushDiag.ts`, `googleAuth.ts`, `errors.ts`, `index.ts`.
-- **`src/stores/`** (Pinia): `auth.ts`, `pwa.ts`, `theme.ts` (mode tampilan `system`/`light`/`dark` + persist + meta theme-color), `sync.ts`, `notifications.ts`, `studentNav.ts`, `studentProposals.ts` (cache + inflight dedupe), `adminNav.ts`.
+- **`src/lib/supabase/`** (satu-satunya pintu ke Supabase dari UI): `client.ts` (klien + `isSupabaseConfigured`), `types.ts` (tipe & label domain), `proposals.ts` (+ `assignProposalSupervisors`, `listApprovedForAssignment`), `profiles.ts` (+ `checkEligibility`, `isSubmissionDayOpen`, `searchStudents`, `listStudentDirectory`), `references.ts`, `supervisors.ts` (+ `listSupervisorsWithLoad`), `schedules.ts`, `verification.ts`, `formFields.ts`, `researchThemes.ts`, `announcements.ts`, `notificationRules.ts`, `paymentImports.ts` (+ `parsePaymentCsv`), `writingGuides.ts`, `adminStats.ts`, `pushSubscriptions.ts`, `notify.ts`, `pushDiag.ts`, `googleAuth.ts`, `identityIntegrity.ts` (+ `getNimRegistrationInfo` gmail tersensor, `deleteGhostAccount`, `classifyGoogleAuthMode`), `errors.ts`, `index.ts`.
+- **`src/stores/`** (Pinia): `auth.ts` (+ `dispose()` untuk unsubscribe auth listener), `pwa.ts`, `theme.ts` (mode tampilan `system`/`light`/`dark` + persist + meta theme-color), `sync.ts`, `notifications.ts` (+ `MAX_READ_IDS` pruning localStorage), `studentNav.ts`, `studentProposals.ts` (cache + inflight dedupe), `adminNav.ts`.
 - **`src/composables/`**: `useEligibility.ts`, `useOfflineSync.ts`, `usePwaInstallPrompt.ts`, `useSlidingHighlight.ts`, `useShellChrome.ts`, `useStudentProposalFab.ts`, `useIsDesktop.ts`, `studentFabContext.ts`, `useMobileKeyboard.ts`.
-- **`supabase/functions/`** (Deno Edge): `push-notify/` (dispatch per user/role), `notification-dispatch/` (pengumuman + aturan otomatis + cron), `push-diag/` (diagnostik).
+- **`supabase/functions/`** (Deno Edge): `push-notify/` (dispatch per user/role), `notification-dispatch/` (pengumuman + aturan otomatis + cron), `push-diag/` (diagnostik), `delete-ghost-user/` (hapus akun Google tanpa NIM & tanpa proposal — dipanggil saat "Batal" di popup "Akun belum terdaftar").
 
 **Data flow:** View → Pinia/composable → `lib/supabase` service → Supabase (RLS enforced). Offline drafts → Dexie → sync queue → replay on `online` / `visibilitychange` only (no Background Sync registration — SW has no `sync` handler).
 
 **PWA flow:** `vite-plugin-pwa` registers SW → `PwaPrompt.vue` handles update/offline/install UI → `usePwaInstallPrompt` schedules install banner → `stores/pwa.ts` holds `beforeinstallprompt` deferred event.
 
-**Theme (dark mode):** all colors flow through `@theme` CSS variables in `src/style.css`; `html.dark { --color-*: … }` overrides them so Tailwind utilities re-theme automatically. `stores/theme.ts` holds `system|light|dark` (persist `localStorage['uncp-theme']`), applies `.dark` + `color-scheme` + meta `theme-color`, and follows OS changes live in system mode. Anti-FOUC inline script in `index.html` pre-applies before first paint. Toggle UI: `ThemeModeSelect.vue` (segmented Terang/Gelap/Sistem) in Profil — all roles. Keep Lampiran sheets white (paper preview = print); never pair fixed-light fills (`bg-primary-fixed`, `bg-success`) with light-on tokens in dark. See docs/DESIGN.md §Dark mode.
+**Theme (dark mode):** all colors flow through `@theme` CSS variables in `src/style.css`; `html.dark { --color-*: … }` overrides them so Tailwind utilities re-theme automatically. `stores/theme.ts` holds `light|dark|system` (default **light**, persist `localStorage['uncp-theme']`; `system` mengikuti OS live), applies `.dark` + `color-scheme` + meta `theme-color`, and follows OS changes live in system mode. Anti-FOUC inline script in `index.html` pre-applies before first paint (dark hanya bila pref = `dark` atau `system`+OS gelap). Toggle UI: `ThemeModeSelect.vue` (segmented Terang/Gelap/Sistem) in Profil — all roles. Keep Lampiran sheets white (paper preview = print); never pair fixed-light fills (`bg-primary-fixed`, `bg-success`) with light-on tokens in dark; **never use dark tokens (`text-on-primary`/`text-on-secondary`) on `bg-*-container` in dark** — the dark-olive text/icon melts into the container (~1.6–1.9:1). Logo/avatar/icon on containers use mode-aware `text-on-primary dark:text-on-primary-container`. See docs/DESIGN.md §Dark mode.
 
 **Roles (do not mix workflows):**
-- **Student** — draft/submit proposals, track status, print Lampiran when eligible.
+- **Student** — draft/submit proposals, track status, print Lampiran when eligible. Login/registrasi: **Google OAuth (utama)** + **NIM & password (opsi)** — kampus tanpa akun email, Gmail disarankan; email sintetis `{nim}@student.uncp.ac.id` tetap dipakai untuk opsi NIM.
 - **Kaprodi** — approve / revise / reject **titles only**. No `submission_stage` UI; no Pembimbing I/II selection. Home: `/kaprodi` only (`roles: ['kaprodi']`).
 - **Admin** — schedules, eligibility verification, students, **assign Pembimbing I & II** after `approved` (tab Dosen), load visibility per dosen, form fields, announcements, **import pembayaran keuangan via CSV** (tab Pembayaran → auto-sync `is_registered_current_semester` + auto-approve verifikasi tertunda bila kelayakan terpenuhi), **unggah panduan PDF** (tab Panduan → terlihat mahasiswa setelah `approved`/`completed`). Never land on Kaprodi routes (router redirects `kaprodi-dashboard` / `kaprodi-review` → `admin-dashboard`).
 
@@ -168,8 +169,13 @@ supabase/
 - Supervisor load: `supervisor_load_stats()` RPC first (`supervisors.ts`); client aggregation is fallback.
 - Student proposal list: shared `stores/studentProposals.ts` with inflight dedupe (AppShell FAB + views).
 - Kaprodi dashboard: single lean fetch + count helpers — avoid triple full-table downloads.
-- Push fan-out: Edge Functions chunk recipients (~40). Migrations `0010`–`0026` must be applied on remote for RPCs, indexes, role guard bypass, portal settings, payment import pipeline, writing guides storage bucket, and the boolean-rule simplification.
+- Push fan-out: Edge Functions chunk recipients (~40). Migrations `0010`–`0033` must be applied on remote for RPCs, indexes, role guard bypass, portal settings, payment import pipeline, writing guides storage bucket, boolean-rule simplification, and identity integrity.
 - **Academic periods:** `academic_periods` (ganjil/genap + `is_current`) scopes submission schedules, proposal pipeline (one active per period), staff filters, and `is_submission_day_open()`. Admin sets semester berjalan in tab Jadwal.
+- **Notification read IDs:** `stores/notifications.ts` caps `localStorage` read IDs at 500 entries (prune oldest) to prevent unbounded growth over semesters.
+- **Auth listener:** `stores/auth.ts` stores `onAuthStateChange` subscription and exposes `dispose()` for cleanup; skips `loadProfile()` on `TOKEN_REFRESHED` when profile is already loaded (saves ~1 request/hour per open tab).
+- **Lampiran availability:** `isLampiranAvailable(status)` accepts both `approved` and `completed` — aligned with UI in `ReviewDetail.vue`.
+- **Payment records:** `listMyPaymentRecords` uses `!inner` join to filter `is_current` server-side (not client-side).
+- **RPC return validation:** `decideProposal` and `assignProposalSupervisors` validate `data?.id` before `normalizeFullRow` — throw if RPC returns null.
 
 ## Code Style
 

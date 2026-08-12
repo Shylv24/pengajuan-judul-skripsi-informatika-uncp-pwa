@@ -3,7 +3,7 @@ version: beta
 name: UNCP Skripsi Proposal
 description: Mobile-first academic PWA for thesis title submission — Program Studi Informatika, Universitas Cokroaminoto Palopo.
 source_palette: "https://colorhunt.co/palette/ffbf00fff78d467235283f24"
-last_updated: 2026-08-11
+last_updated: 2026-08-12
 colors:
   primary: "#132910"
   primary_container: "#283F24"
@@ -78,26 +78,29 @@ Tema dikendalikan **seluruhnya lewat token**: blok `html.dark { --color-*: … }
 
 | Token (kunci) | Light | Dark |
 |---|---|---|
-| `background` / `on-background` | `#FFFADE` / `#1E1C00` | `#151410` / `#EAE6D6` |
-| `surface` / `on-surface` | `#FFFFFF` / `#1E1C00` | `#1D1C17` / `#E8E4D5` |
-| `surface-container-lowest` → `highest` | putih → `#EEE67E` | `#12110D` → `#403E35` |
-| `primary` / `on-primary` | `#132910` / `#fff` | `#A7C79B` / `#12260D` |
-| `secondary` / `on-secondary` | `#3D692D` / `#fff` | `#9DCF8C` / `#14300C` |
-| `secondary-container` / on | `#BEF1A5` / `#436F32` | `#2C4A21` / `#C5E8B2` |
+| `background` / `on-background` | `#FFFADE` / `#1E1C00` | `#161510` / `#EDE9DB` |
+| `surface` / `on-surface` | `#FFFFFF` / `#1E1C00` | `#201F19` / `#ECE8DA` |
+| `surface-container-lowest` → `highest` | putih → `#EEE67E` | `#13120D` → `#4B483E` |
+| `primary` / `on-primary` | `#132910` / `#fff` | `#AED0A1` / `#13270E` |
+| `secondary` / `on-secondary` | `#3D692D` / `#fff` | `#A5D693` / `#15300D` |
+| `secondary-container` / on | `#BEF1A5` / `#436F32` | `#3F6932` / `#CAECB7` |
 | `tertiary-fixed-dim` / `on-tertiary-fixed` | `#FBBC00` / `#261A00` | **tetap** (amber cocok di gelap) |
 | `error` / `on-error` | `#B91C1C` / `#fff` | `#FFB4AB` / `#690005` |
 | `error-container` / on | `#FFDAD6` / `#93000A` | `#93000A` / `#FFDAD6` |
-| `success` / `on-success` | `#467235` / `#FFFFFF` | `#5F944F` / `#0C1E08` |
+| `success` / `on-success` | `#467235` / `#FFFFFF` | `#67A155` / `#0E2109` |
+
+> **Prinsip palet dark (audit 2026-08-12):** netral hangat zaitun yang lebih terang & bersih (bukan hitam murni), tangga elevasi `container-lowest → container-highest` berjenjang jelas (L ±0,6% → 6,5%) agar kartu terlihat mengambang, teks krem `#ECE8DA` (bukan putih murni), aksen amber `#FBBC00` dipertahankan. **Container fill (panel aktif/nav/tonal button) sengaja diterangkan** (`primary-container #3A622D`, `secondary-container #3F6932`, `tertiary-container #6F5800`, `surface-variant #57534A` — L ±9-11%) agar tidak nyaru dengan `background`/`surface` (separasi ≥ 2:1) sambil menjaga teks di atasnya ≥ 4.5:1. Semua pasangan diverifikasi kalkulasi WCAG. Meta `theme-color` dark = `#201F19`.
 
 Aturan dark mode:
 
-- **Mode default = Sistem** (`system`); pengguna bisa pilih **Terang** / **Gelap** / **Sistem** via segmented control **Mode Tampilan** di halaman Profil (semua role). Pilihan tersimpan di `localStorage['uncp-theme']`; saat `system`, perubahan tema OS langsung diterapkan live (listener `prefers-color-scheme`).
+- **Mode default = Terang** (`light`); pengguna bisa pilih **Terang** / **Gelap** / **Sistem** via segmented control **Mode Tampilan** di halaman Profil (semua role). Pilihan tersimpan di `localStorage['uncp-theme']`; hanya saat memilih `system` perubahan tema OS diterapkan langsung live (listener `prefers-color-scheme`).
 - **Anti-FOUC:** skrip inline di `index.html` menerapkan kelas `dark` + `color-scheme` sebelum paint pertama; `theme.init()` menyinkronkan state setelah mount.
 - **`color-scheme`:** `:root { color-scheme: light }` / `html.dark { color-scheme: dark }` — scrollbar, checkbox, dan kontrol native ikut gelap.
-- **Browser chrome:** `<meta name="theme-color">` diperbarui saat ganti tema (light `#283F24`, dark `#1D1C17`).
+- **Browser chrome:** `<meta name="theme-color">` diperbarui saat ganti tema (light `#283F24`, dark `#201F19`).
 - **Transisi seamless:** JS menambah kelas `html.theme-transition` selama ±350ms saat ganti tema (transisi warna 260ms, di dalam `prefers-reduced-motion: no-preference`); tidak mengganggu transisi nav/route yang sudah ada.
 - **Tetap terang:** lembar Lampiran (`lampiran-sheet`, preview layar = hasil cetak) — `html.dark .lampiran-sheet` memaksa putih + teks hitam; logo Google; splash screen brand.
 - **Kontras wajib:** jangan pakai `text-white` di atas `bg-success` (dark: hijau terang) — pakai `text-on-success`; jangan `text-primary` di atas `bg-primary-fixed` (pakai `text-primary-container`); jangan `text-on-tertiary-container` di atas `bg-tertiary-fixed`. Overlay modal memakai `dark:bg-black/60`.
+- **JANGAN pakai token gelap di atas container di dark mode:** `text-on-primary` (`#13270E`) dan `text-on-secondary` (`#15300D`) hanya boleh di atas fill **terang** (`bg-primary` / `bg-secondary` / `bg-*-fixed`). Di atas `bg-*-container` pada dark mode, teks/ikon hijau gelap itu nyaru (≈1.6–1.9:1) — wajib pakai `text-on-*-container` (hijau terang). Untuk **logo / avatar / ikon** gunakan pola *mode-aware*: `bg-*-container text-on-primary dark:text-on-primary-container` (putih di mode terang, hijau terang di gelap). Pasangan container-on-container selalu ≥ 4.5:1 di kedua mode.
 - Utility `dark:` tersedia via `@custom-variant dark` untuk pengecualian.
 
 ## Typography

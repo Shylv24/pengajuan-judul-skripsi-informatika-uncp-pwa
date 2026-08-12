@@ -331,11 +331,15 @@ Skema & RLS di `supabase/migrations/0001–0026` — penerapan: **langkah 4** di
 
 | Peran                  | Cara masuk                            | Catatan                                                             |
 | ---------------------- | ------------------------------------- | ------------------------------------------------------------------- |
-| 🎓 Mahasiswa           | NIM + kata sandi di`/login`         | Email sintetis`{nim}@student.uncp.ac.id`                          |
-| 🎓 Mahasiswa           | Google OAuth (opsional)               | 1 NIM ↔ 1 Gmail; lengkapi profil di`/lengkapi-profil` bila perlu |
+| 🎓 Mahasiswa           | Google OAuth (utama)                  | Kampus tanpa akun email — Gmail disarankan sebagai cara masuk utama  |
+| 🎓 Mahasiswa           | NIM + kata sandi (opsi)               | Tetap tersedia untuk daftar & masuk via `/login` / `/register`       |
 | 🧑‍💼 Kaprodi / Admin | Email + kata sandi di`/portal-staf` | Portal terpisah (`noindex`)                                       |
 
 Setelah login, `/beranda` mengarahkan ke dashboard sesuai role.
+
+**Catatan alur Google (integritas 1 NIM ↔ 1 Gmail):**
+- Registrasi mahasiswa: **Google (utama)** atau **NIM + kata sandi (opsi)**. Login Google dengan gmail yang belum terdaftar → popup **"Akun belum terdaftar"**: pilih *Daftar dengan NIM* (lanjut mengisi NIM) atau *Batal* (akun sementara dihapus otomatis).
+- Saat mendaftar, jika NIM sudah terdaftar → muncul keterangan Gmail tersensor (mis. `jo***oe@gmail.com`) agar pemiliknya bisa mengenali, tanpa membocorkan alamat lengkap ke orang lain.
 
 ---
 

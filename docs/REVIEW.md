@@ -1,9 +1,9 @@
 ---
-review_date: 2026-08-07
-scope: Audit & Remediasi Menyeluruh (frontend, Supabase, Edge Functions, docs, tests) + Audit Mendalam Perf/Skalabilitas (REVIEW §9) + Lanjutan Fitur Keuangan/Panduan/Kriteria (REVIEW §10)
-baseline: lint 0 errors · typecheck pass · test pass · build pass
-migrations_remote: 0001–0026 applied · Edge Functions deployed (push-notify, notification-dispatch)
-verdict: remediated & validated — Lighthouse mobile 94/98/100/100, workflow runtime 11/11 PASS, fitur 0024–0026 (payment import, writing guides, boolean rules) implemented & documented. Sisa: UAT perangkat + set semester berjalan.
+review_date: 2026-08-12
+scope: Audit & Remediasi Menyeluruh (frontend, Supabase, Edge Functions, docs, tests) + Audit Mendalam Perf/Skalabilitas (REVIEW §9) + Lanjutan Fitur Keuangan/Panduan/Kriteria (REVIEW §10) + Audit Mendalam Codebase Frontend/Backend (REVIEW §11)
+baseline: lint 0 errors · typecheck pass · test 126/126 pass · build pass
+migrations_remote: 0001–0033 applied · Edge Functions deployed (push-notify, notification-dispatch, push-diag, delete-ghost-user)
+verdict: remediated & validated — Lighthouse mobile 94/98/100/100, workflow runtime 11/11 PASS, fitur 0024–0033 implemented & documented, audit codebase §11 9 temuan diperbaiki. Sisa: UAT perangkat.
 ---
 # REVIEW.md — Audit & Remediasi Menyeluruh
 
@@ -333,5 +333,76 @@ Tidak ada temuan kritis baru; seluruh jalur 0024–0026 mengikuti pola yang suda
 |---|---|
 | `import_payments` hanya match by NIM | Konsisten dengan sintetis email `{nim}@student.uncp.ac.id`; NIM tak terpadankan tetap di antrean manual |
 | Data lama `rule_value` boolean | Dinormalisasi otomatis oleh migrasi `0026`; cek via tab Kriteria |
-| UAT on-device belum selesai | Tetap item sisa: login NIM, review Kaprodi, assign pembimbing, import CSV, unduh panduan, push notification |
+| UAT on-device belum selesai | Tetap item sisa: login NIM, review Kaprodi, assign pembimbing, import CSV, unduh panduan, push notification. **Set semester berjalan sudah diverifikasi aktif 2026-08-12** (2025/2026 ganjil, `is_submission_day_open()=true`) — bukan lagi blocker. |
 
+| 2026-08-12 | **Audit mendalam codebase frontend/backend:** semester berjalan sudah aktif di produksi (2025/2026 ganjil, `is_submission_day_open()=true`). `scripts/smoke-test.ts` dimigrasi ke skema `academic_periods`. Sisa: UAT on-device |
+
+---
+
+## 11. Audit Mendalam Codebase Frontend/Backend (2026-08-12)
+
+**Baseline:** lint 0 errors · typecheck pass · test **126/126** pass · build pass · migrasi remote 0001–0033 ✓.
+
+**Metode:** audit statis menyeluruh terhadap seluruh modul frontend (Vue SFC, Pinia stores, composables, lib/supabase services, router guards) dan alur data backend (RPC, Edge Functions). Fokus: kebenaran logika, konsistensi data flow, race conditions, memory leaks, dan performa query.
+
+### 🔴 Critical
+
+| ID | Temuan | Dampak | Status |
+|---|---|---|---|
+| C-6 | `decideProposal` & `assignProposalSupervisors` RPC fallback memanggil `normalizeFullRow((data ?? {})` — jika `data` null, menghasilkan Proposal kosong yang dianggap sukses oleh caller | Kaprodi/Admin melihat keputusan “sukses” padahal data korup | **Fixed** — validasi `data?.id` sebelum `normalizeFullRow`; throw jika null |
+| C-7 | `ReviewDetail.vue` memakai satu `notes` ref bersama untuk modal Revisi & Tolak | Catatan revisi bocor ke alasan penolakan (atau sebaliknya) jika user batal di satu modal lalu buka modal lain | **Fixed** — ref dipisah `revisionNotes` / `rejectionNotes`; reset saat modal dibuka |
+
+### 🟡 High
+
+| ID | Temuan | Dampak | Status |
+|---|---|---|---|
+| H-13 | `onAuthStateChange` subscription tidak pernah di-unsubscribe; `loadProfile()` dipanggil pada setiap `TOKEN_REFRESHED` (~1x/jam) | Memory leak potensial; network requests tidak perlu | **Fixed** — subscription disimpan; `dispose()` di-export; skip reload pada `TOKEN_REFRESHED` jika profil sudah ada |
+| H-14 | `listApprovedNeedingSupervisors` mengembalikan **semua** proposal `approved`/`completed`, difilter client-side | Badge notifikasi admin download data tidak perlu (proposal yang sudah ditugaskan pembimbing) | **Fixed** — filter SQL `.or('supervisor_1_id.is.null,supervisor_2_id.is.null')`; client filter dihapus |
+| H-15 | `ProposalForm` hardcode word count 300/200 di logika resolusi konflik server/local | Jika admin mengubah min kata via Formulir, resolusi konflik tetap pakai threshold lama | **Fixed** — baca `min_words` dari `formFields`, fallback `MIN_PROBLEM_WORDS`/`MIN_SOLUTION_WORDS` |
+
+### 🟢 Medium
+
+| ID | Temuan | Dampak | Status |
+|---|---|---|---|
+| M-16 | `persistReadIds` di `notifications.ts` tidak pernah di-prune — `Set<string>` membengkak tanpa batas | `localStorage` stale data accumulation setelah beberapa semester | **Fixed** — `MAX_READ_IDS = 500`; prune saat persist |
+| M-17 | `buildLocalDraft` selalu set `academic_period_id: null` | Draf offline tanpa period ID ditolak `sync.ts` `flush()` — tidak pernah bisa di-sync jika `saveDraft` gagal sebelum assignment | **Fixed** — isi dari `academicPeriodId.value` / `academicYearId.value` di state |
+| M-18 | `isLampiranAvailable` hanya terima `completed`, tapi UI `ReviewDetail.vue` tampilkan tombol pada `approved` juga | Inkonsistensi: fungsi helper mengatakan tidak tersedia, tapi UI menampilkan | **Fixed** — terima `approved \|\| completed`; test diperbarui |
+| M-19 | `listMyPaymentRecords` fetch semua lalu filter client-side `is_current` | Wasted bandwidth dari non-current period rows | **Fixed** — `!inner` join + `.eq('academic_period.is_current', true)` |
+
+### Skipped / Verified Correct
+
+| ID | Status | Alasan |
+|---|---|---|
+| M-3 (sync.ts `academic_year_id`) | SKIPPED | Kolom masih aktif di DB schema, upsert, dan Lampiran — bukan legacy |
+| M-7 (router guard Notifikasi/Profil) | VERIFIED | Sengaja tanpa `meta.roles` — semua role terautentikasi butuh akses; parent `requiresAuth` sudah guard |
+| M-6 (NIM casing) | DOCUMENTED | Komentar klarifikasi di `nimToAuthEmail` |
+
+### Perubahan kode
+
+| Area | File | Perubahan |
+|---|---|---|
+| RPC | `src/lib/supabase/proposals.ts` | Validasi `data?.id` di `decideProposal` & `assignProposalSupervisors`; filter SQL `listApprovedNeedingSupervisors` |
+| Review | `src/features/kaprodi/ReviewDetail.vue` | `notes` → `revisionNotes` / `rejectionNotes`; reset saat buka modal |
+| Auth | `src/stores/auth.ts` | `authSubscription` + `dispose()` + skip `TOKEN_REFRESHED` |
+| Form | `src/features/proposals/ProposalForm.vue` | Import `MIN_PROBLEM_WORDS`/`MIN_SOLUTION_WORDS`; baca dari `formFields`; `buildLocalDraft` isi period ID |
+| Notif | `src/stores/notifications.ts` | `MAX_READ_IDS = 500` prune; hapus redundant client filter |
+| Lampiran | `src/features/proposals/lampiran.ts` | `isLampiranAvailable` terima `approved` |
+| Payment | `src/lib/supabase/payments.ts` | `!inner` join filter server-side |
+| NIM | `src/lib/nimAuth.ts` | Komentar klarifikasi casing |
+| Test | `lampiran.spec.ts` | Expectation `approved → true` |
+
+### Verifikasi
+
+| Gate | Hasil |
+|---|---|
+| `bun run lint` | 0 errors (215 warnings — pre-existing) |
+| `bun run typecheck` | pass |
+| `npx vitest run` | **28 files, 126/126 tests pass** |
+
+### Risiko residual
+
+| Risiko | Catatan |
+|---|---|
+| NIM validation inkonsistensi (`isValidNim` digit-only vs `parsePaymentCsv` alfanumerik) | Tidak diperbaiki — requires domain keputusan apakah NIM bisa alfanumerik; saat ini NIM kampus hanya digit, jadi tidak berdampak |
+| Race condition `signUp` (`checkNimAvailable` bukan lock) | Sudah termitigasi oleh unique constraint DB + error handling di `RegisterView` |
+| UAT on-device | Masih sisa — login NIM, review Kaprodi, assign pembimbing, import CSV, unduh panduan, push notification |
