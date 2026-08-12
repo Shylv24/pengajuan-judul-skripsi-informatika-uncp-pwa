@@ -7,6 +7,7 @@ import { useAuthStore } from '@/stores/auth'
 import { getNimRegistrationInfo } from '@/lib/supabase/identityIntegrity'
 import AppButton from '@/components/AppButton.vue'
 import { formatSupabaseError } from '@/lib/supabase/errors'
+import AuthDesktopPanel from '@/components/auth/AuthDesktopPanel.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -87,10 +88,10 @@ async function onSubmit() {
 
 <template>
   <div
-    class="auth-screen relative flex min-h-dvh w-full flex-col justify-center overflow-x-clip px-4 py-6 sm:py-8"
+    class="auth-screen relative flex min-h-dvh w-full flex-col justify-center overflow-x-clip px-4 py-6 sm:py-8 lg:block lg:px-0 lg:py-0"
   >
     <div
-      class="pointer-events-none absolute inset-0 overflow-hidden"
+      class="pointer-events-none absolute inset-0 overflow-hidden lg:hidden"
       aria-hidden="true"
     >
       <div
@@ -98,25 +99,46 @@ async function onSubmit() {
       />
     </div>
 
-    <div class="relative mx-auto w-full max-w-md animate-fade-in-up">
-      <div class="mb-6 flex flex-col items-center text-center">
-        <div
-          class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-container text-on-primary shadow-lg dark:text-on-primary-container"
-        >
-          <GraduationCap
-            class="h-7 w-7"
-            :stroke-width="1.75"
-          />
-        </div>
-        <h1 class="text-headline-lg text-primary">
-          Buat Akun Mahasiswa
-        </h1>
-        <p class="mt-1 text-body-sm text-on-surface-variant">
-          Daftar sekali dengan Gmail Anda — satu NIM hanya untuk satu Gmail.
-        </p>
-      </div>
+    <div class="lg:grid lg:h-dvh lg:grid-cols-[1.05fr_1fr]">
+      <AuthDesktopPanel
+        title="Satu Gmail, satu akun mahasiswa."
+        subtitle="Lengkapi data berikut untuk menyelesaikan pendaftaran. NIM Anda menjadi pengenal resmi di portal pengajuan."
+        :steps="[
+          { num: '1', label: 'Masuk dengan Gmail' },
+          { num: '2', label: 'Isi NIM & data diri' },
+          { num: '3', label: 'Mulai mengajukan judul' },
+        ]"
+      />
 
-      <form
+      <div class="relative flex flex-col justify-center lg:max-h-dvh lg:overflow-y-auto lg:px-12 lg:py-10">
+        <div class="relative mx-auto w-full max-w-md animate-fade-in-up lg:max-w-xl lg:[animation-delay:180ms]">
+          <div class="mb-6 flex flex-col items-center text-center lg:hidden">
+            <div
+              class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-container text-on-primary shadow-lg dark:text-on-primary-container"
+            >
+              <GraduationCap
+                class="h-7 w-7"
+                :stroke-width="1.75"
+              />
+            </div>
+            <h1 class="text-headline-lg text-primary">
+              Buat Akun Mahasiswa
+            </h1>
+            <p class="mt-1 text-body-sm text-on-surface-variant">
+              Daftar sekali dengan Gmail Anda — satu NIM hanya untuk satu Gmail.
+            </p>
+          </div>
+
+          <div class="hidden lg:block">
+            <h2 class="text-headline-lg font-extrabold tracking-tight text-primary">
+              Buat Akun Mahasiswa
+            </h2>
+            <p class="mb-6 mt-1 text-body-sm text-on-surface-variant">
+              Daftar sekali dengan Gmail Anda — satu NIM hanya untuk satu Gmail.
+            </p>
+          </div>
+
+          <form
         class="space-y-4 rounded-2xl border border-secondary/40 bg-surface p-6 shadow-xl"
         @submit.prevent="onSubmit"
       >
@@ -206,7 +228,7 @@ async function onSubmit() {
 
         <p
           v-if="error"
-          class="rounded-xl bg-error-container px-3 py-2 text-caption text-on-error-container"
+          class="rounded-xl bg-error-container px-3 py-2 text-caption text-on-error-container lg:animate-auth-shake"
           role="alert"
         >
           {{ error }}
@@ -221,6 +243,8 @@ async function onSubmit() {
           Simpan &amp; Lanjutkan
         </AppButton>
       </form>
+        </div>
+      </div>
     </div>
   </div>
 </template>

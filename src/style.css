@@ -110,6 +110,11 @@
   --animate-ring: ring-pulse 2.4s ease-out infinite;
   --animate-float: float 6s ease-in-out infinite;
   --animate-shimmer: shimmer 1.4s linear infinite;
+  /* Auth desktop (lg+) — slow ambient drift + focal shake (GPU-only) */
+  --animate-auth-drift-a: auth-drift-a 16s ease-in-out infinite;
+  --animate-auth-drift-b: auth-drift-b 22s ease-in-out infinite;
+  --animate-auth-watermark: auth-watermark 30s ease-in-out infinite;
+  --animate-auth-shake: auth-shake 0.4s ease-in-out;
 
   @keyframes fade-in {
     from {
@@ -188,6 +193,46 @@
     }
     to {
       background-position: 200% 0;
+    }
+  }
+  /* Auth desktop (lg+) ambient & focal motion — transform/opacity only */
+  @keyframes auth-drift-a {
+    0%,
+    100% {
+      transform: translate(0, 0) scale(1);
+    }
+    50% {
+      transform: translate(44px, -32px) scale(1.12);
+    }
+  }
+  @keyframes auth-drift-b {
+    0%,
+    100% {
+      transform: translate(0, 0) scale(1);
+    }
+    50% {
+      transform: translate(-40px, 30px) scale(1.08);
+    }
+  }
+  @keyframes auth-watermark {
+    0%,
+    100% {
+      transform: rotate(12deg) translate(0, 0);
+    }
+    50% {
+      transform: rotate(6deg) translate(-16px, -20px);
+    }
+  }
+  @keyframes auth-shake {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    25% {
+      transform: translateX(-5px);
+    }
+    75% {
+      transform: translateX(5px);
     }
   }
 }

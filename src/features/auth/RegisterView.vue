@@ -20,6 +20,7 @@ import { getNimRegistrationInfo } from '@/lib/supabase/identityIntegrity'
 import AppButton from '@/components/AppButton.vue'
 import GoogleAuthButton from '@/components/GoogleAuthButton.vue'
 import ConfirmModal from '@/components/ConfirmModal.vue'
+import AuthDesktopPanel from '@/components/auth/AuthDesktopPanel.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -189,10 +190,10 @@ async function onGhostCancel() {
 
   <div
     v-else
-    class="auth-screen relative flex min-h-dvh w-full flex-col justify-center overflow-x-clip px-4 py-6 sm:py-8"
+    class="auth-screen relative flex min-h-dvh w-full flex-col justify-center overflow-x-clip px-4 py-6 sm:py-8 lg:block lg:px-0 lg:py-0"
   >
     <div
-      class="pointer-events-none absolute inset-0 overflow-hidden"
+      class="pointer-events-none absolute inset-0 overflow-hidden lg:hidden"
       aria-hidden="true"
     >
       <div
@@ -204,41 +205,64 @@ async function onGhostCancel() {
       />
     </div>
 
-    <div class="relative mx-auto w-full max-w-md animate-fade-in-up">
-      <div class="mb-6 flex flex-col items-center text-center">
-        <div class="relative mb-3.5">
-          <span
-            class="absolute inset-0 animate-ring rounded-2xl border-2 border-primary-container/40"
-            aria-hidden="true"
-          />
-          <div
-            class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-container to-secondary-container text-on-primary shadow-lg shadow-primary/20 dark:text-on-primary-container"
-          >
-            <GraduationCap
-              class="h-8 w-8 drop-shadow-sm"
-              :stroke-width="1.75"
-            />
-          </div>
-        </div>
-        <h1 class="text-headline-lg font-extrabold tracking-tight text-primary">
-          Daftar Mahasiswa
-        </h1>
-        <p class="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-secondary/20 bg-surface-container-high/60 px-3 py-1 text-caption font-medium text-on-surface-variant backdrop-blur-sm">
-          <span>Informatika</span>
-          <span class="text-outline/40">•</span>
-          <span>Universitas Cokroaminoto Palopo</span>
-        </p>
-      </div>
+    <div class="lg:grid lg:h-dvh lg:grid-cols-[1.05fr_1fr]">
+      <AuthDesktopPanel
+        title="Daftar sekali, ajukan judul dari mana saja."
+        subtitle="Pilih Gmail untuk daftar instan, atau gunakan NIM Anda — keduanya menuju alur pengajuan yang sama."
+        :steps="[
+          { num: '1', label: 'Daftar dengan Gmail atau NIM' },
+          { num: '2', label: 'Lengkapi data diri & NIM' },
+          { num: '3', label: 'Ajukan judul skripsi' },
+        ]"
+      />
 
-      <form
+      <div class="relative flex flex-col justify-center lg:max-h-dvh lg:overflow-y-auto lg:px-12 lg:py-10">
+        <div class="relative mx-auto w-full max-w-md animate-fade-in-up lg:max-w-xl lg:[animation-delay:180ms]">
+          <div class="mb-6 flex flex-col items-center text-center lg:hidden">
+            <div class="relative mb-3.5">
+              <span
+                class="absolute inset-0 animate-ring rounded-2xl border-2 border-primary-container/40"
+                aria-hidden="true"
+              />
+              <div
+                class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-container to-secondary-container text-on-primary shadow-lg shadow-primary/20 dark:text-on-primary-container"
+              >
+                <GraduationCap
+                  class="h-8 w-8 drop-shadow-sm"
+                  :stroke-width="1.75"
+                />
+              </div>
+            </div>
+            <h1 class="text-headline-lg font-extrabold tracking-tight text-primary">
+              Daftar Mahasiswa
+            </h1>
+            <p class="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-secondary/20 bg-surface-container-high/60 px-3 py-1 text-caption font-medium text-on-surface-variant backdrop-blur-sm">
+              <span>Informatika</span>
+              <span class="text-outline/40">•</span>
+              <span>Universitas Cokroaminoto Palopo</span>
+            </p>
+          </div>
+
+          <div class="hidden lg:block">
+            <h2 class="text-headline-lg font-extrabold tracking-tight text-primary">
+              Daftar
+            </h2>
+            <p class="mb-6 mt-1 text-body-sm text-on-surface-variant">
+              Buat akun mahasiswa untuk mulai mengajukan judul skripsi.
+            </p>
+          </div>
+
+          <form
         class="space-y-4 rounded-3xl border border-secondary/30 bg-surface/90 p-6 backdrop-blur-md shadow-2xl shadow-primary/5 sm:p-8"
         @submit.prevent="onSubmit"
       >
-        <GoogleAuthButton
-          label="Daftar dengan Google"
-          :loading="googleLoading"
-          @click="onGoogleRegister"
-        />
+        <div class="lg:transition-[transform,box-shadow] lg:duration-300 lg:ease-out lg:hover:-translate-y-0.5 lg:hover:shadow-xl">
+          <GoogleAuthButton
+            label="Daftar dengan Google"
+            :loading="googleLoading"
+            @click="onGoogleRegister"
+          />
+        </div>
 
         <div class="flex items-center gap-3">
           <span class="h-px flex-1 bg-outline-variant/40" />
@@ -425,7 +449,7 @@ async function onGhostCancel() {
 
         <p
           v-if="error"
-          class="rounded-xl bg-error-container/90 px-3.5 py-2.5 text-caption font-medium text-on-error-container"
+          class="rounded-xl bg-error-container/90 px-3.5 py-2.5 text-caption font-medium text-on-error-container lg:animate-auth-shake"
           role="alert"
         >
           {{ error }}
@@ -453,6 +477,8 @@ async function onGhostCancel() {
       <p class="mt-8 text-center text-caption text-on-surface-variant/70">
         © 2026 Universitas Cokroaminoto Palopo
       </p>
+        </div>
+      </div>
     </div>
 
     <ConfirmModal
