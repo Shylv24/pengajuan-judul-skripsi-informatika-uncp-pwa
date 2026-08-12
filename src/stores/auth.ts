@@ -8,6 +8,11 @@ import {
   syncGoogleEmailFromIdentity,
   completeGoogleStudentProfile,
 } from '@/lib/supabase/googleAuth'
+import {
+  classifyGoogleAuthMode,
+  deleteGhostAccount,
+  type GoogleAuthMode,
+} from '@/lib/supabase/identityIntegrity'
 import { normalizeNim, normalizePhone, resolveAuthEmail, isSyntheticStudentEmail } from '@/lib/nimAuth'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase/client'
 import { getProfile } from '@/lib/supabase/profiles'
@@ -19,6 +24,7 @@ export const useAuthStore = defineStore('auth', () => {
   const profile = ref<Profile | null>(null)
   const loading = ref(true)
   let initPromise: Promise<void> | null = null
+  let authSubscription: { unsubscribe: () => void } | null = null
 
   const isAuthenticated = computed(() => Boolean(session.value))
   const role = computed<UserRole | null>(() => profile.value?.role ?? null)
@@ -77,10 +83,13 @@ export const useAuthStore = defineStore('auth', () => {
         const { data } = await supabase.auth.getSession()
         session.value = data.session
         await loadProfile()
-        supabase.auth.onAuthStateChange(async (_event, newSession) => {
+        const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, newSession) => {
           session.value = newSession
+          // Skip redundant profile reload on token refresh when profile is already loaded.
+          if (event === 'TOKEN_REFRESHED' && profile.value) return
           await loadProfile()
         })
+        authSubscription = subscription
       } catch (e) {
         console.error('Auth init failed:', e)
         session.value = null
@@ -107,6 +116,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  /** Legacy NIM+password sign-in (accounts created before Google-only). */
   async function signInStudent(identifier: string, password: string) {
     const email = resolveAuthEmail(identifier)
     const { error } = await supabase.auth.signInWithPassword({ email, password })
@@ -115,26 +125,23 @@ export const useAuthStore = defineStore('auth', () => {
     await assertStudentRole()
   }
 
-  async function signInStaff(email: string, password: string) {
-    const normalized = email.trim().toLowerCase()
-    if (!normalized.includes('@')) {
-      throw new Error('Masukkan email staf yang terdaftar.')
-    }
-    const { error } = await supabase.auth.signInWithPassword({
-      email: normalized,
-      password,
-    })
-    if (error) throw error
-    await loadProfile()
-    await assertStaffRole()
-  }
-
   async function signUp(input: {
     fullName: string
     nim: string
     phone: string
     password: string
   }) {
+    // A lingering Google ghost (session without NIM) would keep its google_email
+    // bound and block this new account from linking later — discard it first.
+    if (userId.value && needsGoogleOnboarding.value) {
+      try {
+        await deleteGhostAccount(userId.value)
+      } catch {
+        // Best effort; the ghost stays for CLI cleanup if deletion fails.
+      }
+      await signOut()
+    }
+
     const nim = normalizeNim(input.nim)
     const phone = normalizePhone(input.phone)
     const email = resolveAuthEmail(nim)
@@ -158,6 +165,20 @@ export const useAuthStore = defineStore('auth', () => {
     if (error) throw error
   }
 
+  async function signInStaff(email: string, password: string) {
+    const normalized = email.trim().toLowerCase()
+    if (!normalized.includes('@')) {
+      throw new Error('Masukkan email staf yang terdaftar.')
+    }
+    const { error } = await supabase.auth.signInWithPassword({
+      email: normalized,
+      password,
+    })
+    if (error) throw error
+    await loadProfile()
+    await assertStaffRole()
+  }
+
   async function startGoogleSignIn() {
     await signInWithGoogle()
   }
@@ -167,7 +188,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /** After OAuth redirect — exchange code/hash and refresh session. */
-  async function finishOAuthCallback(): Promise<'link' | 'sign-in'> {
+  async function finishOAuthCallback(): Promise<GoogleAuthMode> {
     const params = new URLSearchParams(window.location.search)
     const isLink = params.get('link') === '1'
 
@@ -193,7 +214,30 @@ export const useAuthStore = defineStore('auth', () => {
       return 'link'
     }
 
-    return 'sign-in'
+    return classifyGoogleAuthMode({
+      isLink,
+      hasNim: Boolean(profile.value?.nim),
+      hasGoogleIdentity: Boolean(linkedGoogleEmail.value || profile.value?.google_email),
+    })
+  }
+
+  /**
+   * "Batal" on the not-registered prompt: removes the Google ghost account
+   * (student without NIM) via the delete-ghost-user Edge Function, then signs
+   * out so the user can register normally.
+   */
+  async function discardGhostAccount(): Promise<void> {
+    const uid = userId.value
+    if (uid) {
+      try {
+        await deleteGhostAccount(uid)
+      } catch (e) {
+        // Edge function unavailable (offline/deploy lag): leave the ghost for
+        // the admin CLI cleanup — sign out regardless.
+        console.warn('delete-ghost-user failed:', e)
+      }
+    }
+    await signOut()
   }
 
   async function completeGoogleOnboarding(input: {
@@ -237,6 +281,11 @@ export const useAuthStore = defineStore('auth', () => {
     if (error) throw error
   }
 
+  function dispose() {
+    authSubscription?.unsubscribe()
+    authSubscription = null
+  }
+
   return {
     session,
     profile,
@@ -257,9 +306,11 @@ export const useAuthStore = defineStore('auth', () => {
     startGoogleLink,
     finishOAuthCallback,
     completeGoogleOnboarding,
+    discardGhostAccount,
     signOut,
     changePassword,
     requestPasswordResetOtp,
     verifyPasswordResetOtp,
+    dispose,
   }
 })

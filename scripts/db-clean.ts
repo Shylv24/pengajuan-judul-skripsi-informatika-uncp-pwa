@@ -259,6 +259,41 @@ async function main() {
     await supabase.from('announcements').update({ created_by: null }).eq('created_by', staffId)
   }
 
+  // Client-side diagnosis fallback (service role): auth.users + identities +
+  // profiles, so the CLI never depends on RPC guards.
+  const diagnoseGoogleIntegrityClientSide = async (): Promise<{ rows: any[] }> => {
+    const { data: usersData, error: usersErr } = await supabase.auth.admin.listUsers({ perPage: 1000 })
+    if (usersErr) throw usersErr
+
+    const { data: profiles, error: profErr } = await supabase
+      .from('profiles')
+      .select('id, full_name, nim, email, google_email')
+    if (profErr) throw profErr
+
+    const profileMap = new Map((profiles ?? []).map((p) => [p.id, p]))
+    const rows: any[] = []
+    for (const u of usersData?.users ?? []) {
+      const google = (u.identities ?? []).find((i: any) => i.provider === 'google')
+      const p = profileMap.get(u.id)
+      if (!google && !p?.google_email) continue
+      const identityEmail: string | null = google?.identity_data?.email ?? null
+      let issue = 'ok'
+      if (!p || !p.nim) issue = 'ghost-no-nim'
+      else if (!p.google_email && identityEmail) issue = 'unsynced'
+      else if (p.google_email && identityEmail && p.google_email.toLowerCase() !== identityEmail.toLowerCase()) issue = 'mismatch'
+      rows.push({
+        user_id: u.id,
+        full_name: p?.full_name ?? null,
+        nim: p?.nim ?? null,
+        profile_email: p?.email ?? u.email ?? null,
+        google_email: p?.google_email ?? null,
+        identity_email: identityEmail,
+        issue,
+      })
+    }
+    return { rows }
+  }
+
   // Master CLI loop for continuous navigation without re-entering keys or restarting
   let sessionActive = true
 
@@ -294,13 +329,17 @@ async function main() {
     console.log(' [7] Diagnosa & Self-Healing Sistem (Sinkronisasi Auth ↔ Profiles & Bersihkan Data Yatim)')
     console.log('     └─ Memindai & memulihkan desinkronisasi role, profil hilang, atau data tidak konsisten.')
 
+    console.log('\n ─── INTEGRITAS AKUN (1 NIM ↔ 1 GMAIL) ───')
+    console.log(' [8] Kelola Integritas Akun Mahasiswa (Ghost / Mismatch / NIM Ganda)')
+    console.log('     └─ Diagnosa akun ghost tanpa NIM, gmail tidak sinkron, & perbaiki.')
+
     console.log('\n ─── RESET TOTAL ───')
-    console.log(' [8] RESET TOTAL PROYEK (HAPUS SEMUA PROPOSAL + MAHASISWA + STAF)')
+    console.log(' [9] RESET TOTAL PROYEK (HAPUS SEMUA PROPOSAL + MAHASISWA + STAF)')
     console.log('     └─ ⚠️ AWAS: Menghapus SELURUH data database untuk reset pabrik total.')
 
     console.log('\n [0] Keluar dari CLI / Exit Session\n')
 
-    const choice = (await rl.question('Pilihan Anda [0-8]: ')).trim()
+    const choice = (await rl.question('Pilihan Anda [0-9]: ')).trim()
 
     if (choice === '0') {
       console.log('\n👋 Terima kasih! Sesi Superadmin CLI telah selesai.')
@@ -308,8 +347,8 @@ async function main() {
       break
     }
 
-    if (!['1', '2', '3', '4', '5', '6', '7', '8'].includes(choice)) {
-      console.log('\n⚠️ Pilihan tidak valid. Silakan masukkan nomor [0-8].')
+    if (!['1', '2', '3', '4', '5', '6', '7', '8', '9'].includes(choice)) {
+      console.log('\n⚠️ Pilihan tidak valid. Silakan masukkan nomor [0-9].')
       await pause(rl)
       continue
     }
@@ -715,9 +754,9 @@ async function main() {
       }
 
       // -----------------------------------------------------------------
-      // Opsi 8: Reset Total Proyek (Double Verification Safeguard)
+      // Opsi 9: Reset Total Proyek (Double Verification Safeguard)
       // -----------------------------------------------------------------
-      else if (choice === '8') {
+      else if (choice === '9') {
         console.log('\n🚨 PERINGATAN KERAS MAKSIMAL: Anda memilih RESET TOTAL PROYEK!')
         console.log('⏳ Menghitung total seluruh data yang akan dimusnahkan...')
 
@@ -764,6 +803,119 @@ async function main() {
           }
 
           console.log(`\n✅ RESET TOTAL SELESAI: ${deletedUsers} user dan seluruh proposal telah dibersihkan. Database kembali kosong seperti baru.`)
+        }
+        await pause(rl)
+      }
+
+      // -----------------------------------------------------------------
+      // Opsi 8: Integritas Akun (1 NIM ↔ 1 Gmail)
+      // -----------------------------------------------------------------
+      else if (choice === '8') {
+        console.log('\n🔐 --- INTEGRITAS AKUN (1 NIM ↔ 1 GMAIL) ---')
+        console.log('   Menjalankan diagnosa ketidaksesuaian Google identity...\n')
+
+        let rows: any[] = []
+        try {
+          const { data: issues, error: issuesErr } = await supabase.rpc('list_google_identity_issues')
+          if (issuesErr) throw issuesErr
+          rows = (issues ?? []) as any[]
+        } catch (issuesErr) {
+          console.log('   ⚠️  RPC list_google_identity_issues gagal — memakai diagnosa client-side:')
+          console.log(`       ${formatErr(issuesErr)}\n`)
+          const fallback = await diagnoseGoogleIntegrityClientSide()
+          rows = fallback.rows
+        }
+        if (rows.length === 0) {
+          console.log('   ✅ Tidak ada akun dengan identitas Google. Sistem bersih.')
+          await pause(rl)
+          continue
+        }
+
+        const ghost = rows.filter((r) => r.issue === 'ghost-no-nim')
+        const mismatch = rows.filter((r) => r.issue === 'mismatch')
+        const unsynced = rows.filter((r) => r.issue === 'unsynced')
+        const ok = rows.filter((r) => r.issue === 'ok')
+
+        console.log(`   📊 Ringkasan: ${rows.length} akun terhubung Google (${ok.length} OK, ${ghost.length} ghost, ${mismatch.length} mismatch, ${unsynced.length} unsync)\n`)
+
+        const issueLabel = (issue: string) =>
+          issue === 'ghost-no-nim' ? 'GHOST' : issue === 'mismatch' ? 'MISMATCH' : issue === 'unsynced' ? 'UNSYNC' : 'OK'
+
+        rows.forEach((r, i) => {
+          const details =
+            r.issue === 'mismatch'
+              ? ` google_email=${r.google_email} ≠ identitas=${r.identity_email}`
+              : r.issue === 'unsynced'
+                ? ` identitas=${r.identity_email} (belum disimpan)`
+                : ''
+          console.log(
+            `   ${String(i + 1).padStart(2)}. [${issueLabel(r.issue)}] ${r.full_name || '(tanpa nama)'} | NIM: ${r.nim || '—'}${details}`,
+          )
+        })
+        console.log()
+
+        const printRow = (r: any, i: number) =>
+          console.log(
+            `   ${String(i).padStart(2)}. ${r.full_name || '(tanpa nama)'} | NIM: ${r.nim || '—'} | profil: ${r.profile_email || '—'} | identitas: ${r.identity_email || '—'}`,
+          )
+
+        console.log('   ─── MENU INTEGRITAS ───')
+        console.log('   [A] Hapus akun ghost (tanpa NIM — aman, tanpa proposal)')
+        console.log('   [B] Perbaiki mismatch: sinkronkan google_email dari identitas Google')
+        console.log('   [C] Bersihkan google_email user tertentu (nomor daftar di atas)')
+        console.log('   [X] Kembali ke Menu Utama')
+
+        const sub = (await rl.question('\nPilihan Anda [A/B/C/X]: ')).trim().toUpperCase()
+
+        if (sub === 'A' && ghost.length) {
+          console.log('\n   Daftar akun ghost yang akan dihapus (Auth + Profiles):')
+          ghost.forEach((r, i) => printRow(r, i + 1))
+          const confirmGhost = (await rl.question('\nKetik "HAPUS GHOST" untuk menghapus SEMUA akun ghost di atas: ')).trim().toUpperCase()
+          if (confirmGhost !== 'HAPUS GHOST') {
+            console.log('   🚫 Frasa konfirmasi tidak sesuai. Operasi dibatalkan.')
+          } else {
+            let deleted = 0
+            for (const g of ghost) {
+              const { error: delErr } = await supabase.auth.admin.deleteUser(g.user_id)
+              if (delErr) {
+                console.error(`   ❌ Gagal menghapus ${g.profile_email || g.user_id}: ${formatErr(delErr)}`)
+              } else {
+                deleted++
+              }
+            }
+            console.log(`   ✅ ${deleted}/${ghost.length} akun ghost dihapus.`)
+          }
+        } else if (sub === 'B' && mismatch.length) {
+          console.log('\n   Perbaikan: profiles.google_email akan di-set sama dengan identitas Google terbaru.')
+          for (const m of mismatch) {
+            const { error: fixErr } = await supabase.rpc('resolve_google_identity', {
+              p_user_id: m.user_id,
+              p_action: 'sync_from_identity',
+            })
+            if (fixErr) console.error(`   ❌ ${m.profile_email || m.user_id}: ${formatErr(fixErr)}`)
+            else console.log(`   ✅ ${m.profile_email || m.user_id}: google_email → ${m.identity_email}`)
+          }
+        } else if (sub === 'C') {
+          console.log('\n   Pilih user yang ingin diputus tautan Gmail-nya (urutan daftar di atas):')
+          const idx = parseInt((await rl.question('   Nomor user [1-N]: ')).trim(), 10)
+          const target = rows[idx - 1]
+          if (!target) {
+            console.log('   ⚠️ Nomor tidak valid.')
+          } else {
+            const confirmUnlink = (await rl.question(`Ketik "PUTUS ${target.user_id.slice(0, 8).toUpperCase()}" untuk konfirmasi: `)).trim().toUpperCase()
+            if (confirmUnlink !== `PUTUS ${target.user_id.slice(0, 8).toUpperCase()}`) {
+              console.log('   🚫 Frasa konfirmasi tidak sesuai. Operasi dibatalkan.')
+            } else {
+              const { error: fixErr } = await supabase.rpc('resolve_google_identity', {
+                p_user_id: target.user_id,
+                p_action: 'clear_google',
+              })
+              if (fixErr) console.error('   ❌ Gagal:', formatErr(fixErr))
+              else console.log(`   ✅ google_email dikosongkan untuk ${target.profile_email || target.user_id}.`)
+            }
+          }
+        } else {
+          console.log('   ℹ️  Tidak ada aksi dipilih / tidak valid.')
         }
         await pause(rl)
       }

@@ -4,16 +4,22 @@ import { useRouter } from 'vue-router'
 import { GraduationCap } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
 import { formatSupabaseError } from '@/lib/supabase/errors'
+import ConfirmModal from '@/components/ConfirmModal.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
 const error = ref('')
+const ghostEmail = ref('')
+const showGhostPrompt = ref(false)
+const ghostBusy = ref(false)
 
 onMounted(async () => {
   try {
     const mode = await auth.finishOAuthCallback()
-    if (auth.needsGoogleOnboarding) {
-      await router.replace({ name: 'complete-google-profile' })
+    if (mode === 'ghost') {
+      ghostEmail.value =
+        auth.linkedGoogleEmail ?? auth.profile?.google_email ?? ''
+      showGhostPrompt.value = true
       return
     }
     if (mode === 'link') {
@@ -26,12 +32,27 @@ onMounted(async () => {
     window.setTimeout(() => router.replace({ name: 'login' }), 4000)
   }
 })
+
+async function onGhostRegister() {
+  await router.replace({ name: 'complete-google-profile' })
+}
+
+async function onGhostCancel() {
+  ghostBusy.value = true
+  try {
+    await auth.discardGhostAccount()
+    await router.replace({ name: 'login' })
+  } catch (e) {
+    error.value = formatSupabaseError(e)
+    ghostBusy.value = false
+  }
+}
 </script>
 
 <template>
   <div class="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background px-6 text-center">
     <div
-      class="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-container text-on-primary shadow-lg"
+      class="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-container text-on-primary shadow-lg dark:text-on-primary-container"
     >
       <GraduationCap
         class="h-7 w-7"
@@ -56,5 +77,25 @@ onMounted(async () => {
     >
       {{ error }}
     </p>
+
+    <ConfirmModal
+      :open="showGhostPrompt"
+      :loading="ghostBusy"
+      title="Akun belum terdaftar"
+      confirm-label="Daftar dengan NIM"
+      @confirm="onGhostRegister"
+      @cancel="onGhostCancel"
+    >
+      <p>
+        Gmail
+        <span class="font-semibold text-on-surface">{{ ghostEmail || '—' }}</span>
+        belum terhubung ke akun mahasiswa mana pun.
+      </p>
+      <p class="mt-2">
+        Daftarkan NIM Anda untuk membuat akun, atau pilih
+        <span class="font-medium text-on-surface">Batal</span>
+        untuk kembali (akun sementara ini akan dihapus).
+      </p>
+    </ConfirmModal>
   </div>
 </template>

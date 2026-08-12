@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { GraduationCap, User, Hash, Phone } from 'lucide-vue-next'
+import { GraduationCap, User, Hash, Phone, Info } from 'lucide-vue-next'
 import { isValidNim, isValidPhone } from '@/lib/nimAuth'
 import { useAuthStore } from '@/stores/auth'
+import { getNimRegistrationInfo } from '@/lib/supabase/identityIntegrity'
 import AppButton from '@/components/AppButton.vue'
 import { formatSupabaseError } from '@/lib/supabase/errors'
 
@@ -16,9 +17,38 @@ const phone = ref('')
 const error = ref('')
 const loading = ref(false)
 
+/** NIM already registered — masked gmail hint from the server (e.g. jo***oe@gmail.com). */
+const nimTakenHint = ref<string | null>(null)
+let nimCheckTimer: ReturnType<typeof setTimeout> | null = null
+
 const googleEmail = computed(
   () => auth.profile?.google_email || auth.linkedGoogleEmail || '—',
 )
+
+onMounted(() => {
+  // This page is the Google registration form — without a Google identity
+  // there is nothing to complete (direct URL access or stale session).
+  if (!auth.linkedGoogleEmail && !auth.profile?.google_email) {
+    void router.replace({ name: 'login' })
+  }
+})
+
+async function checkNimTaken() {
+  nimTakenHint.value = null
+  if (!isValidNim(nim.value)) return
+  try {
+    const info = await getNimRegistrationInfo(nim.value)
+    if (info.registered) nimTakenHint.value = info.maskedEmail
+  } catch {
+    // Offline / RPC unavailable — the server-side RPC still guards on submit.
+  }
+}
+
+function onNimInput() {
+  nimTakenHint.value = null
+  if (nimCheckTimer) clearTimeout(nimCheckTimer)
+  nimCheckTimer = setTimeout(() => void checkNimTaken(), 450)
+}
 
 async function onSubmit() {
   error.value = ''
@@ -32,6 +62,11 @@ async function onSubmit() {
   }
   if (!fullName.value.trim()) {
     error.value = 'Nama lengkap wajib diisi.'
+    return
+  }
+  await checkNimTaken()
+  if (nimTakenHint.value) {
+    error.value = 'NIM sudah terdaftar pada akun lain. Gunakan NIM Anda sendiri.'
     return
   }
   loading.value = true
@@ -66,7 +101,7 @@ async function onSubmit() {
     <div class="relative mx-auto w-full max-w-md animate-fade-in-up">
       <div class="mb-6 flex flex-col items-center text-center">
         <div
-          class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-container text-on-primary shadow-lg"
+          class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-container text-on-primary shadow-lg dark:text-on-primary-container"
         >
           <GraduationCap
             class="h-7 w-7"
@@ -74,10 +109,10 @@ async function onSubmit() {
           />
         </div>
         <h1 class="text-headline-lg text-primary">
-          Lengkapi Profil
+          Buat Akun Mahasiswa
         </h1>
         <p class="mt-1 text-body-sm text-on-surface-variant">
-          Satu NIM hanya untuk satu Gmail. Isi data sesuai KTM Anda.
+          Daftar sekali dengan Gmail Anda — satu NIM hanya untuk satu Gmail.
         </p>
       </div>
 
@@ -128,8 +163,24 @@ async function onSubmit() {
               required
               class="block h-12 w-full rounded-xl border border-secondary bg-surface pl-11 pr-3 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary"
               placeholder="Contoh: 2204411184"
+              @input="onNimInput"
             >
           </div>
+          <p
+            v-if="nimTakenHint"
+            class="flex items-start gap-1.5 rounded-lg border border-tertiary-container/40 bg-tertiary-fixed-dim/10 px-3 py-2 text-caption text-on-surface"
+            role="status"
+          >
+            <Info
+              class="mt-0.5 h-4 w-4 shrink-0 text-tertiary-fixed-dim"
+              :stroke-width="2"
+            />
+            <span>
+              NIM ini sudah terdaftar pada akun lain (Gmail
+              <span class="font-semibold">{{ nimTakenHint }}</span>).
+              Jika itu NIM Anda, masuk dengan NIM &amp; kata sandi, lalu hubungkan Gmail di Profil.
+            </span>
+          </p>
         </div>
 
         <div class="space-y-1.5">

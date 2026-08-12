@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { GraduationCap, Hash, Lock, Eye, EyeOff } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
@@ -7,6 +7,7 @@ import { formatSupabaseError } from '@/lib/supabase/errors'
 import AppButton from '@/components/AppButton.vue'
 import GoogleAuthButton from '@/components/GoogleAuthButton.vue'
 import ForgotPasswordModal from '@/features/auth/ForgotPasswordModal.vue'
+import ConfirmModal from '@/components/ConfirmModal.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -19,17 +20,36 @@ const loading = ref(false)
 const googleLoading = ref(false)
 const showPassword = ref(false)
 const showForgotModal = ref(false)
+const ghostEmail = ref('')
+const showGhostPrompt = ref(false)
+const ghostBusy = ref(false)
+
+function openGhostPrompt() {
+  ghostEmail.value =
+    auth.linkedGoogleEmail ?? auth.profile?.google_email ?? ''
+  showGhostPrompt.value = true
+}
+
+onMounted(() => {
+  // Stale Google session without NIM (e.g. returning to /login after OAuth)
+  // → prompt instead of silently redirecting to onboarding. Only when a real
+  // Google identity exists (needsGoogleOnboarding alone may match legacy
+  // non-synthetic student emails that have no Google link).
+  if (auth.needsGoogleOnboarding && (auth.linkedGoogleEmail || auth.profile?.google_email)) {
+    openGhostPrompt()
+  }
+})
 
 async function afterAuthRedirect() {
-  if (auth.needsGoogleOnboarding) {
-    await router.push({ name: 'complete-google-profile' })
+  if (auth.needsGoogleOnboarding && (auth.linkedGoogleEmail || auth.profile?.google_email)) {
+    openGhostPrompt()
     return
   }
   const redirect = (route.query.redirect as string) || '/beranda'
   await router.push(redirect)
 }
 
-async function onSubmitStudent() {
+async function onSubmitNim() {
   error.value = ''
   loading.value = true
   try {
@@ -38,7 +58,7 @@ async function onSubmitStudent() {
   } catch (e) {
     const raw = e instanceof Error ? e.message : ''
     if (raw.includes('Invalid login credentials')) {
-      error.value = 'Akun tidak ditemukan atau sandi salah. Jika belum punya akun, silakan Daftar (Sign Up).'
+      error.value = 'NIM atau kata sandi salah. Jika belum punya akun, silakan Daftar (Sign Up).'
     } else {
       error.value = formatSupabaseError(e)
     }
@@ -55,6 +75,21 @@ async function onGoogle() {
   } catch (e) {
     error.value = formatSupabaseError(e)
     googleLoading.value = false
+  }
+}
+
+async function onGhostRegister() {
+  await router.push({ name: 'complete-google-profile' })
+}
+
+async function onGhostCancel() {
+  ghostBusy.value = true
+  try {
+    await auth.discardGhostAccount()
+    await router.replace({ name: 'login' })
+  } catch (e) {
+    error.value = formatSupabaseError(e)
+    ghostBusy.value = false
   }
 }
 </script>
@@ -84,7 +119,7 @@ async function onGoogle() {
             aria-hidden="true"
           />
           <div
-            class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-container to-secondary-container text-on-primary shadow-lg shadow-primary/20"
+            class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-container to-secondary-container text-on-primary shadow-lg shadow-primary/20 dark:text-on-primary-container"
           >
             <GraduationCap
               class="h-8 w-8 drop-shadow-sm"
@@ -103,8 +138,8 @@ async function onGoogle() {
       </div>
 
       <form
-        class="space-y-4 rounded-3xl border border-secondary/30 bg-surface/90 backdrop-blur-md p-6 sm:p-8 shadow-2xl shadow-primary/5"
-        @submit.prevent="onSubmitStudent"
+        class="space-y-4 rounded-3xl border border-secondary/30 bg-surface/90 p-6 backdrop-blur-md shadow-2xl shadow-primary/5 sm:p-8"
+        @submit.prevent="onSubmitNim"
       >
         <GoogleAuthButton
           :loading="googleLoading"
@@ -113,7 +148,7 @@ async function onGoogle() {
 
         <div class="flex items-center gap-3">
           <span class="h-px flex-1 bg-outline-variant/40" />
-          <span class="text-caption font-medium text-on-surface-variant/80">atau dengan NIM</span>
+          <span class="text-caption font-medium text-on-surface-variant/80">atau masuk dengan NIM</span>
           <span class="h-px flex-1 bg-outline-variant/40" />
         </div>
 
@@ -196,6 +231,26 @@ async function onGoogle() {
           :default-identifier="nim"
         />
 
+        <ConfirmModal
+          :open="showGhostPrompt"
+          :loading="ghostBusy"
+          title="Akun belum terdaftar"
+          confirm-label="Daftar dengan NIM"
+          @confirm="onGhostRegister"
+          @cancel="onGhostCancel"
+        >
+          <p>
+            Gmail
+            <span class="font-semibold text-on-surface">{{ ghostEmail || '—' }}</span>
+            belum terhubung ke akun mahasiswa mana pun.
+          </p>
+          <p class="mt-2">
+            Daftarkan NIM Anda untuk membuat akun, atau pilih
+            <span class="font-medium text-on-surface">Batal</span>
+            untuk kembali (akun sementara ini akan dihapus).
+          </p>
+        </ConfirmModal>
+
         <p
           v-if="error"
           class="rounded-xl bg-error-container/90 px-3.5 py-2.5 text-caption font-medium text-on-error-container"
@@ -210,7 +265,7 @@ async function onGoogle() {
           block
           :loading="loading"
         >
-          Masuk
+          Masuk dengan NIM
         </AppButton>
 
         <p class="pt-1 text-center text-body-sm text-on-surface-variant">

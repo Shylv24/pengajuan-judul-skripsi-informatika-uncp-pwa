@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   GraduationCap,
@@ -11,12 +11,15 @@ import {
   Eye,
   EyeOff,
   CheckCircle2,
+  Info,
 } from 'lucide-vue-next'
 import { isValidNim, isValidPhone } from '@/lib/nimAuth'
 import { useAuthStore } from '@/stores/auth'
 import { formatSupabaseError } from '@/lib/supabase/errors'
+import { getNimRegistrationInfo } from '@/lib/supabase/identityIntegrity'
 import AppButton from '@/components/AppButton.vue'
 import GoogleAuthButton from '@/components/GoogleAuthButton.vue'
+import ConfirmModal from '@/components/ConfirmModal.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -33,10 +36,45 @@ const error = ref('')
 const done = ref(false)
 const loading = ref(false)
 const showPassword = ref(false)
+const ghostEmail = ref('')
+const showGhostPrompt = ref(false)
+const ghostBusy = ref(false)
+
+/** NIM already registered — masked gmail hint from the server (e.g. jo***oe@gmail.com). */
+const nimTakenHint = ref<string | null>(null)
+let nimCheckTimer: ReturnType<typeof setTimeout> | null = null
 
 const passwordMismatch = computed(
   () => confirm.value.length > 0 && confirm.value !== password.value,
 )
+
+onMounted(() => {
+  // A Google session without NIM visiting /register (e.g. abandoned OAuth):
+  // offer to continue onboarding or discard the ghost — otherwise a fresh
+  // NIM+password signup would create a second account blocked from linking.
+  if (auth.needsGoogleOnboarding && (auth.linkedGoogleEmail || auth.profile?.google_email)) {
+    ghostEmail.value =
+      auth.linkedGoogleEmail ?? auth.profile?.google_email ?? ''
+    showGhostPrompt.value = true
+  }
+})
+
+async function checkNimTaken() {
+  nimTakenHint.value = null
+  if (!isValidNim(nim.value)) return
+  try {
+    const info = await getNimRegistrationInfo(nim.value)
+    if (info.registered) nimTakenHint.value = info.maskedEmail
+  } catch {
+    // Offline / RPC not deployed yet — submit-time check still guards.
+  }
+}
+
+function onNimInput() {
+  nimTakenHint.value = null
+  if (nimCheckTimer) clearTimeout(nimCheckTimer)
+  nimCheckTimer = setTimeout(() => void checkNimTaken(), 450)
+}
 
 async function onSubmit() {
   error.value = ''
@@ -60,6 +98,11 @@ async function onSubmit() {
     error.value = 'Anda harus menyetujui syarat & ketentuan.'
     return
   }
+  await checkNimTaken()
+  if (nimTakenHint.value) {
+    error.value = 'NIM sudah terdaftar. Silakan Masuk (Login) ke akun Anda.'
+    return
+  }
   loading.value = true
   try {
     await auth.signUp({
@@ -71,7 +114,13 @@ async function onSubmit() {
     done.value = true
   } catch (e) {
     const raw = e instanceof Error ? e.message : ''
-    if (raw.includes('User already registered') || raw.toLowerCase().includes('already exists')) {
+    if (
+      raw.includes('User already registered') ||
+      raw.toLowerCase().includes('already exists') ||
+      raw.toLowerCase().includes('profiles_nim_unique') ||
+      raw.toLowerCase().includes('duplicate key') ||
+      raw.toLowerCase().includes('nim sudah terdaftar')
+    ) {
       error.value = 'NIM atau Email sudah terdaftar. Silakan Masuk (Login) ke akun Anda.'
     } else {
       error.value = formatSupabaseError(e)
@@ -91,10 +140,55 @@ async function onGoogleRegister() {
     googleLoading.value = false
   }
 }
+
+async function onGhostRegister() {
+  await router.push({ name: 'complete-google-profile' })
+}
+
+async function onGhostCancel() {
+  ghostBusy.value = true
+  try {
+    await auth.discardGhostAccount()
+    showGhostPrompt.value = false
+  } catch (e) {
+    error.value = formatSupabaseError(e)
+  } finally {
+    ghostBusy.value = false
+  }
+}
 </script>
 
 <template>
   <div
+    v-if="done"
+    class="auth-screen relative flex min-h-dvh w-full items-center justify-center px-4 py-8"
+  >
+    <div class="mx-auto w-full max-w-md animate-fade-in-up rounded-3xl border border-secondary/30 bg-surface/90 p-8 text-center shadow-2xl">
+      <div class="mx-auto mb-3 flex h-14 w-14 animate-pop items-center justify-center rounded-full bg-success text-on-success">
+        <CheckCircle2
+          class="h-8 w-8"
+          :stroke-width="2"
+        />
+      </div>
+      <h2 class="text-headline-md text-primary">
+        Akun Anda telah dibuat
+      </h2>
+      <p class="mt-1 text-body-sm text-on-surface-variant">
+        Masuk dengan NIM dan kata sandi. Data kelayakan akan diverifikasi admin.
+      </p>
+      <AppButton
+        class="mt-6"
+        size="lg"
+        block
+        @click="router.push({ name: 'login' })"
+      >
+        Ke Halaman Masuk
+      </AppButton>
+    </div>
+  </div>
+
+  <div
+    v-else
     class="auth-screen relative flex min-h-dvh w-full flex-col justify-center overflow-x-clip px-4 py-6 sm:py-8"
   >
     <div
@@ -118,7 +212,7 @@ async function onGoogleRegister() {
             aria-hidden="true"
           />
           <div
-            class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-container to-secondary-container text-on-primary shadow-lg shadow-primary/20"
+            class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-container to-secondary-container text-on-primary shadow-lg shadow-primary/20 dark:text-on-primary-container"
           >
             <GraduationCap
               class="h-8 w-8 drop-shadow-sm"
@@ -127,47 +221,17 @@ async function onGoogleRegister() {
           </div>
         </div>
         <h1 class="text-headline-lg font-extrabold tracking-tight text-primary">
-          Daftar Akun Mahasiswa
+          Daftar Mahasiswa
         </h1>
         <p class="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-secondary/20 bg-surface-container-high/60 px-3 py-1 text-caption font-medium text-on-surface-variant backdrop-blur-sm">
-          <span>Portal Skripsi Terpadu</span>
-          <span class="text-outline/40">•</span>
           <span>Informatika</span>
+          <span class="text-outline/40">•</span>
+          <span>Universitas Cokroaminoto Palopo</span>
         </p>
-      </div>
-
-      <div
-        v-if="done"
-        class="rounded-3xl border border-secondary/30 bg-surface/90 backdrop-blur-md p-6 sm:p-8 text-center shadow-2xl shadow-primary/5"
-      >
-        <div
-          class="mx-auto mb-3 flex h-14 w-14 animate-pop items-center justify-center rounded-full bg-success text-on-success shadow-md shadow-success/20"
-        >
-          <CheckCircle2
-            class="h-8 w-8"
-            :stroke-width="2"
-          />
-        </div>
-        <h2 class="text-headline-md font-bold text-primary">
-          Pendaftaran Berhasil
-        </h2>
-        <p class="mt-2 text-body-sm text-on-surface-variant">
-          Akun Anda telah dibuat. Masuk dengan NIM dan kata sandi. Data kelayakan akan diverifikasi
-          secara manual oleh admin prodi sebelum Anda dapat mengajukan judul.
-        </p>
-        <AppButton
-          class="mt-5"
-          size="lg"
-          block
-          @click="router.push({ name: 'login' })"
-        >
-          Ke Halaman Masuk
-        </AppButton>
       </div>
 
       <form
-        v-else
-        class="space-y-4 rounded-3xl border border-secondary/30 bg-surface/90 backdrop-blur-md p-6 sm:p-8 shadow-2xl shadow-primary/5"
+        class="space-y-4 rounded-3xl border border-secondary/30 bg-surface/90 p-6 backdrop-blur-md shadow-2xl shadow-primary/5 sm:p-8"
         @submit.prevent="onSubmit"
       >
         <GoogleAuthButton
@@ -178,7 +242,7 @@ async function onGoogleRegister() {
 
         <div class="flex items-center gap-3">
           <span class="h-px flex-1 bg-outline-variant/40" />
-          <span class="text-caption font-medium text-on-surface-variant/80">atau isi formulir</span>
+          <span class="text-caption font-medium text-on-surface-variant/80">atau daftar dengan NIM</span>
           <span class="h-px flex-1 bg-outline-variant/40" />
         </div>
 
@@ -224,8 +288,24 @@ async function onGoogleRegister() {
               autocomplete="username"
               class="block h-12 w-full rounded-xl border border-secondary/35 bg-surface-container-lowest/60 pl-11 pr-3 text-body-sm text-on-surface placeholder:text-outline/60 transition-all duration-200 focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20"
               placeholder="Contoh: 2204411184"
+              @input="onNimInput"
             >
           </div>
+          <p
+            v-if="nimTakenHint"
+            class="flex items-start gap-1.5 rounded-lg border border-tertiary-container/40 bg-tertiary-fixed-dim/10 px-3 py-2 text-caption text-on-surface"
+            role="status"
+          >
+            <Info
+              class="mt-0.5 h-4 w-4 shrink-0 text-tertiary-fixed-dim"
+              :stroke-width="2"
+            />
+            <span>
+              NIM ini sudah terdaftar menggunakan Gmail
+              <span class="font-semibold">{{ nimTakenHint }}</span>.
+              Jika itu akun Anda: masuk dengan NIM &amp; kata sandi, lalu hubungkan Gmail di Profil.
+            </span>
+          </p>
         </div>
 
         <div class="space-y-1.5">
@@ -267,10 +347,14 @@ async function onGoogleRegister() {
               name="password"
               :type="showPassword ? 'text' : 'password'"
               required
-              minlength="8"
               autocomplete="new-password"
-              class="block h-12 w-full rounded-xl border border-secondary/35 bg-surface-container-lowest/60 pl-11 pr-11 text-body-sm text-on-surface placeholder:text-outline/60 transition-all duration-200 focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20"
-              placeholder="Min. 8 karakter"
+              class="block h-12 w-full rounded-xl border bg-surface-container-lowest/60 pl-11 pr-11 text-body-sm text-on-surface transition-all duration-200 placeholder:text-outline/60 focus:bg-surface focus:ring-2"
+              :class="
+                password.length > 0 && password.length < 8
+                  ? 'border-error focus:border-error focus:ring-error/20'
+                  : 'border-secondary/35 focus:border-primary focus:ring-primary/20'
+              "
+              placeholder="Minimal 8 karakter"
             >
             <button
               type="button"
@@ -365,6 +449,30 @@ async function onGoogleRegister() {
           </RouterLink>
         </p>
       </form>
+
+      <p class="mt-8 text-center text-caption text-on-surface-variant/70">
+        © 2026 Universitas Cokroaminoto Palopo
+      </p>
     </div>
+
+    <ConfirmModal
+      :open="showGhostPrompt"
+      :loading="ghostBusy"
+      title="Akun belum terdaftar"
+      confirm-label="Daftar dengan NIM"
+      @confirm="onGhostRegister"
+      @cancel="onGhostCancel"
+    >
+      <p>
+        Gmail
+        <span class="font-semibold text-on-surface">{{ ghostEmail || '—' }}</span>
+        belum terhubung ke akun mahasiswa mana pun.
+      </p>
+      <p class="mt-2">
+        Lanjutkan pendaftaran dengan NIM Anda, atau pilih
+        <span class="font-medium text-on-surface">Batal</span>
+        untuk kembali (akun sementara ini akan dihapus).
+      </p>
+    </ConfirmModal>
   </div>
 </template>

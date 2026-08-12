@@ -2,8 +2,14 @@
  * App smoke test — dev server + Supabase integration.
  * Run: bun run scripts/smoke-test.ts
  * Requires: dev server on :5173 (started separately or auto-started)
+ *
+ * Note: when the script signs up a fresh account (no SMOKE_TEST_EMAIL),
+ * the auth user + profile row remain in the database (anon key cannot delete
+ * auth users). Prefer reusing an existing test account via env vars:
+ *   SMOKE_TEST_EMAIL=<existing> SMOKE_TEST_PASSWORD=<pw> bun run test:smoke
  */
 import { spawn, type Subprocess } from 'bun'
+import { spawnSync } from 'node:child_process'
 import { createClient } from '@supabase/supabase-js'
 import { readFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -14,6 +20,11 @@ const TEST_EMAIL =
 const TEST_PASSWORD = process.env.SMOKE_TEST_PASSWORD ?? 'SmokeTest123!'
 const SKIP_SIGNUP = Boolean(process.env.SMOKE_TEST_EMAIL)
 const TEST_NAME = 'Smoke Test User'
+
+/**
+ * NOTE: prefer reusing an existing account via SMOKE_TEST_EMAIL to avoid
+ * leaving synthetic test users behind (clean up via Supabase Dashboard).
+ */
 
 function loadEnvLocal(): Record<string, string> {
   const path = resolve(process.cwd(), '.env.local')
@@ -62,6 +73,22 @@ async function startDevServer(): Promise<void> {
     stderr: 'pipe',
     env: { ...process.env, FORCE_COLOR: '0' },
   })
+}
+
+function stopDevServer(): void {
+  if (!devProc) return
+  try {
+    if (process.platform === 'win32') {
+      // Plain kill() only terminates the bun wrapper on Windows — the spawned
+      // vite node child survives. taskkill /T kills the whole process tree.
+      spawnSync('taskkill', ['/pid', String(devProc.pid), '/T', '/F'], { stdio: 'ignore' })
+    } else {
+      devProc.kill()
+    }
+  } catch {
+    /* ignore — best effort cleanup */
+  }
+  devProc = null
 }
 
 async function main() {
@@ -124,32 +151,37 @@ async function main() {
   if (SKIP_SIGNUP) {
     pass('Auth signUp', 'Skipped — using SMOKE_TEST_EMAIL from env')
   } else {
-  for (let i = 0; i < 3; i++) {
-    try {
-      const res = await supabase.auth.signUp({
-        email: TEST_EMAIL,
-        password: TEST_PASSWORD,
-        options: { data: { full_name: TEST_NAME } },
-      })
-      if (!res.error) {
-        signUpData = res.data
-        signUpErr = null
-        break
+    for (let i = 0; i < 3; i++) {
+      try {
+        const res = await supabase.auth.signUp({
+          email: TEST_EMAIL,
+          password: TEST_PASSWORD,
+          options: { data: { full_name: TEST_NAME } },
+        })
+        if (!res.error) {
+          signUpData = res.data
+          signUpErr = null
+          break
+        }
+        signUpErr = res.error
+        if (!res.error.message.includes('fetch') && !res.error.message.includes('socket')) break
+      } catch (e) {
+        signUpErr = e instanceof Error ? e : new Error(String(e))
       }
-      signUpErr = res.error
-      if (!res.error.message.includes('fetch') && !res.error.message.includes('socket')) break
-    } catch (e) {
-      signUpErr = e instanceof Error ? e : new Error(String(e))
+      await Bun.sleep(1000 * (i + 1))
     }
-    await Bun.sleep(1000 * (i + 1))
-  }
 
-  if (signUpErr) {
-    fail('Auth signUp', signUpErr.message)
-  } else if (!SKIP_SIGNUP) {
-    userId = signUpData?.user?.id ?? null
-    pass('Auth signUp', userId ? `user ${userId.slice(0, 8)}…` : 'pending confirmation')
-  }
+    if (signUpErr) {
+      fail('Auth signUp', signUpErr.message)
+    } else if (signUpData?.user) {
+      userId = signUpData.user.id
+      pass('Auth signUp', `user ${userId.slice(0, 8)}…`)
+      console.warn(
+        `\n⚠️  Leftover user created — delete via Supabase Dashboard → Auth → Users: ${TEST_EMAIL}`,
+      )
+    } else {
+      pass('Auth signUp', 'pending confirmation')
+    }
   }
 
   let signInData: Awaited<ReturnType<typeof supabase.auth.signInWithPassword>>['data'] | null = null
@@ -196,12 +228,27 @@ async function main() {
       pass('Seed eligibility_rules', `${rules?.length ?? 0} rules, min_sks=${minSks}`)
     }
 
-    const { data: years, error: yearsErr } = await supabase
-      .from('academic_years')
-      .select('*')
-      .eq('is_current', true)
-    if (yearsErr) fail('Seed academic_years', yearsErr.message)
-    else pass('Seed academic_years', years?.[0]?.label ?? 'none')
+    // Current academic period (academic_periods — replaces legacy academic_years)
+    const { data: periodId, error: periodRpcErr } = await supabase.rpc('current_academic_period_id')
+    let currentPeriodId: string | null = periodId ? String(periodId) : null
+    if (periodRpcErr) {
+      fail('RPC current_academic_period_id()', periodRpcErr.message)
+    } else {
+      pass('RPC current_academic_period_id()', currentPeriodId ? `period=${currentPeriodId.slice(0, 8)}…` : 'none')
+    }
+
+    if (!currentPeriodId) {
+      // Fallback: read is_current flag directly
+      const { data: periods, error: periodsErr } = await supabase
+        .from('academic_periods')
+        .select('id')
+        .eq('is_current', true)
+      if (periodsErr) fail('Seed academic_periods', periodsErr.message)
+      else {
+        currentPeriodId = periods?.[0]?.id ?? null
+        pass('Seed academic_periods', periods?.length ? `period ${currentPeriodId!.slice(0, 8)}…` : 'none')
+      }
+    }
 
     const { data: sched, error: schedErr } = await supabase.from('submission_schedules').select('*')
     if (schedErr) fail('Seed submission_schedules', schedErr.message)
@@ -218,18 +265,17 @@ async function main() {
     if (dayErr) fail('RPC is_submission_day_open', dayErr.message)
     else pass('RPC is_submission_day_open', String(dayOpen))
 
-    // --- Create draft proposal ---
+    // --- Create draft proposal (scoped to the current academic period) ---
     const clientId = crypto.randomUUID()
-    const yearId = years?.[0]?.id
-    if (!yearId) {
-      fail('Proposal insert', 'No current academic year')
+    if (!currentPeriodId) {
+      fail('Proposal insert', 'No current academic period set (set semester berjalan in Admin → Jadwal)')
     } else {
       const { data: prop, error: propErr } = await supabase
         .from('proposals')
         .insert({
           client_id: clientId,
           student_id: userId,
-          academic_year_id: yearId,
+          academic_period_id: currentPeriodId,
           concentration: 'desain_web',
           proposed_title: 'Smoke Test Judul',
           research_theme: 'Tema uji',
@@ -268,15 +314,13 @@ async function main() {
   }
   console.log(`\nSummary: ${passed} passed, ${failed} failed\n`)
 
-  if (devProc) {
-    devProc.kill()
-  }
+  stopDevServer()
 
   process.exit(failed > 0 ? 1 : 0)
 }
 
 main().catch((e) => {
   console.error(e)
-  if (devProc) devProc.kill()
+  stopDevServer()
   process.exit(1)
 })
