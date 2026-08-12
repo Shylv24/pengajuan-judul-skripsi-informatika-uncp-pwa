@@ -185,10 +185,9 @@ export async function listPaymentRecordsByImport(importId: string): Promise<Paym
 export async function listMyPaymentRecords(): Promise<PaymentRecord[]> {
   const { data, error } = await supabase
     .from('payment_records')
-    .select('*, academic_period:academic_periods ( id, is_current )')
+    .select('*, academic_period:academic_periods!inner ( id, is_current )')
+    .eq('academic_period.is_current' as string, true)
     .order('created_at', { ascending: false })
   if (error) throw error
-  const rows = (data ?? []) as Array<PaymentRecord & { academic_period?: { is_current: boolean } }>
-  // Filter to current academic period only — students care about "registered now?".
-  return rows.filter((r) => r.academic_period?.is_current)
+  return (data ?? []) as PaymentRecord[]
 }

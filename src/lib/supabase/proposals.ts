@@ -167,7 +167,9 @@ export async function decideProposal(input: DecisionInput): Promise<Proposal> {
       p_notes: input.notes ?? null,
     })
     if (error) throw error
-    return normalizeFullRow((data ?? {}) as Record<string, unknown>)
+    const row = data as Record<string, unknown> | null
+    if (!row || !row.id) throw new Error('decide_proposal returned empty result')
+    return normalizeFullRow(row)
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     // RPC missing (function not deployed) — PostgREST returns 404 PGRST202.
@@ -219,7 +221,9 @@ export async function assignProposalSupervisors(input: {
       p_supervisor_2_id: input.supervisor2Id ?? null,
     })
     if (error) throw error
-    return normalizeFullRow((data ?? {}) as Record<string, unknown>)
+    const row = data as Record<string, unknown> | null
+    if (!row || !row.id) throw new Error('assign_proposal_supervisors returned empty result')
+    return normalizeFullRow(row)
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     // RPC missing (function not deployed) — PostgREST returns 404 PGRST202.
@@ -286,6 +290,7 @@ export async function listApprovedNeedingSupervisors(opts?: {
     .from('proposals')
     .select('id, proposed_title, approved_at, updated_at, supervisor_1_id, supervisor_2_id')
     .in('status', ['approved', 'completed'])
+    .or('supervisor_1_id.is.null,supervisor_2_id.is.null')
     .order('approved_at', { ascending: false })
     .limit(limit)
   if (!opts?.allPeriods) {

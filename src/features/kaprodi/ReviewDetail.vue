@@ -49,7 +49,8 @@ const showApprove = ref(false)
 const showRevise = ref(false)
 const showReject = ref(false)
 
-const notes = ref('')
+const revisionNotes = ref('')
+const rejectionNotes = ref('')
 
 const editable = computed(
   () => proposal.value?.status === 'submitted' || proposal.value?.status === 'under_review',
@@ -113,13 +114,14 @@ async function approve() {
 
 async function decide(status: 'revision_required' | 'rejected') {
   if (!proposal.value || !auth.userId) return
+  const decisionNotes = status === 'revision_required' ? revisionNotes.value : rejectionNotes.value
   busy.value = true
   error.value = ''
   try {
-    await decideProposal({ id: proposal.value.id, status, notes: notes.value, actorId: auth.userId })
+    await decideProposal({ id: proposal.value.id, status, notes: decisionNotes, actorId: auth.userId })
     await notify(
       status === 'rejected' ? 'Pengajuan Ditolak' : 'Perlu Revisi',
-      notes.value || 'Silakan periksa catatan Kaprodi.',
+      decisionNotes || 'Silakan periksa catatan Kaprodi.',
     )
     router.push({ name: homeRoute.value })
   } catch (e) {
@@ -434,7 +436,7 @@ onMounted(load)
         <AppButton
           variant="danger"
           block
-          @click="showReject = true"
+          @click="rejectionNotes = ''; showReject = true"
         >
           <X
             class="h-5 w-5"
@@ -444,7 +446,7 @@ onMounted(load)
         <AppButton
           variant="accent"
           block
-          @click="showRevise = true"
+          @click="revisionNotes = ''; showRevise = true"
         >
           <RotateCcw
             class="h-5 w-5"
@@ -499,7 +501,7 @@ onMounted(load)
       @cancel="showRevise = false"
     >
       <textarea
-        v-model="notes"
+        v-model="revisionNotes"
         rows="4"
         placeholder="Catatan revisi untuk mahasiswa…"
         :class="modalInputClass"
@@ -517,7 +519,7 @@ onMounted(load)
       @cancel="showReject = false"
     >
       <textarea
-        v-model="notes"
+        v-model="rejectionNotes"
         rows="4"
         placeholder="Alasan penolakan…"
         :class="modalInputClass"

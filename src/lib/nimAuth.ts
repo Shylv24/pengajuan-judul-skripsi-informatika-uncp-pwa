@@ -6,7 +6,12 @@ export function normalizeNim(nim: string): string {
   return nim.trim().toUpperCase()
 }
 
-/** Convert a student NIM to the internal Supabase Auth email. */
+/**
+ * Convert a student NIM to the internal Supabase Auth email.
+ * Note: normalizeNim() uppercases for DB storage consistency, but the email
+ * is lowercased here because SMTP addresses are case-insensitive by spec.
+ * For digit-only NIMs (the current validation rule) this is a no-op.
+ */
 export function nimToAuthEmail(nim: string): string {
   return `${normalizeNim(nim).toLowerCase()}@${NIM_AUTH_EMAIL_DOMAIN}`
 }

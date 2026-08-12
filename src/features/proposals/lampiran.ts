@@ -10,7 +10,7 @@ const DASH = '—'
 
 /** Lampiran 2 (Form Judul) is only available once Admin has assigned both supervisors (status: completed). */
 export function isLampiranAvailable(status: ProposalStatus): boolean {
-  return status === 'completed'
+  return status === 'approved' || status === 'completed'
 }
 
 export interface LampiranData {

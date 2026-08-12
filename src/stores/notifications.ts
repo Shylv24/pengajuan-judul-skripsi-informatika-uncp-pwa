@@ -38,9 +38,15 @@ function loadReadIds(): Set<string> {
   }
 }
 
+const MAX_READ_IDS = 500
+
 function persistReadIds(ids: Set<string>) {
   try {
-    localStorage.setItem(READ_KEY, JSON.stringify([...ids]))
+    // Prune to the most recent MAX_READ_IDS entries to prevent unbounded
+    // localStorage growth over many semesters.
+    const arr = [...ids]
+    const pruned = arr.length > MAX_READ_IDS ? arr.slice(arr.length - MAX_READ_IDS) : arr
+    localStorage.setItem(READ_KEY, JSON.stringify(pruned))
   } catch {
     // Ignore quota / privacy-mode failures — read state is best-effort.
   }
@@ -170,8 +176,9 @@ export const useNotificationStore = defineStore('notifications', () => {
           routeQuery: { tab: 'verification' },
         }))
 
+        // Server-side filter already ensures only proposals missing
+        // at least one supervisor are returned (see H-4 fix).
         const fromAssign: NotificationItem[] = awaitingAssign
-          .filter((p) => !p.supervisor_1_id || !p.supervisor_2_id)
           .map((p) => ({
             id: `assign-${p.id}`,
             kind: 'info' as const,

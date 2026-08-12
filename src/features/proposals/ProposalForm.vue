@@ -45,7 +45,7 @@ import {
   type ProposalStatus,
   type ResearchTheme,
 } from '@/lib/supabase/types'
-import { wordCount } from '@/lib/wordCount'
+import { wordCount, MIN_PROBLEM_WORDS, MIN_SOLUTION_WORDS } from '@/lib/wordCount'
 import { isUuid } from '@/lib/uuid'
 
 const route = useRoute()
@@ -215,11 +215,17 @@ async function load() {
 
     if (server && local) {
       const serverNewer = new Date(server.updated_at) >= new Date(local.updated_at)
+      // Read min word thresholds from loaded form fields (admin-configurable),
+      // falling back to legacy constants when fields are unavailable.
+      const problemField = formFields.value.find((f) => f.proposal_column === 'problem_statement')
+      const solutionField = formFields.value.find((f) => f.proposal_column === 'proposed_solution')
+      const minProblem = problemField?.min_words ?? MIN_PROBLEM_WORDS
+      const minSolution = solutionField?.min_words ?? MIN_SOLUTION_WORDS
       const localIncomplete =
         local.dirty &&
-        (wordCount(local.problem_statement) < 300 || wordCount(local.proposed_solution) < 200)
+        (wordCount(local.problem_statement) < minProblem || wordCount(local.proposed_solution) < minSolution)
       const serverComplete =
-        wordCount(server.problem_statement) >= 300 && wordCount(server.proposed_solution) >= 200
+        wordCount(server.problem_statement) >= minProblem && wordCount(server.proposed_solution) >= minSolution
 
       if (serverNewer || (localIncomplete && serverComplete)) {
         hydrate(server)
@@ -249,8 +255,8 @@ function buildLocalDraft(dirty: boolean): LocalDraft {
   return {
     client_id: clientId,
     student_id: auth.userId as string,
-    academic_year_id: null,
-    academic_period_id: null,
+    academic_year_id: academicYearId.value,
+    academic_period_id: academicPeriodId.value,
     concentration: form.concentration as Concentration | null,
     research_theme: form.research_theme,
     research_location: form.research_location,

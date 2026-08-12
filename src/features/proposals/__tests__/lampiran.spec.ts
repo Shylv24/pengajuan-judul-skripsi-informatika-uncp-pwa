@@ -72,9 +72,9 @@ const supervisors: Supervisor[] = [
 ]
 
 describe('isLampiranAvailable', () => {
-  it('is true only for completed', () => {
+  it('is true for approved and completed', () => {
     expect(isLampiranAvailable('completed')).toBe(true)
-    expect(isLampiranAvailable('approved')).toBe(false)
+    expect(isLampiranAvailable('approved')).toBe(true)
     expect(isLampiranAvailable('draft')).toBe(false)
     expect(isLampiranAvailable('submitted')).toBe(false)
     expect(isLampiranAvailable('revision_required')).toBe(false)
