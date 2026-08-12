@@ -56,16 +56,16 @@ describe('useThemeStore', () => {
     vi.useRealTimers()
   })
 
-  it('defaults to system and resolves the OS preference', () => {
+  it('defaults to light and stays light regardless of OS', () => {
     const theme = useThemeStore()
     theme.init()
-    expect(theme.preference).toBe('system')
+    expect(theme.preference).toBe('light')
     expect(theme.resolvedTheme).toBe('light')
     expect(theme.isDark).toBe(false)
 
     setSystemDark(true)
-    expect(theme.resolvedTheme).toBe('dark')
-    expect(theme.isDark).toBe(true)
+    expect(theme.resolvedTheme).toBe('light')
+    expect(theme.isDark).toBe(false)
   })
 
   it('loads a persisted explicit preference', () => {
@@ -75,14 +75,15 @@ describe('useThemeStore', () => {
     expect(theme.isDark).toBe(true)
   })
 
-  it('ignores unknown stored values and falls back to system', () => {
+  it('ignores unknown stored values and falls back to light', () => {
     localStorage.setItem(THEME_STORAGE_KEY, 'neon')
     const theme = useThemeStore()
-    expect(theme.preference).toBe('system')
+    expect(theme.preference).toBe('light')
   })
 
   it('applies the .dark class, color-scheme and theme-color on init', () => {
     systemDark = true
+    localStorage.setItem(THEME_STORAGE_KEY, 'system')
     const meta = document.createElement('meta')
     meta.name = 'theme-color'
     meta.content = '#283F24'
@@ -93,7 +94,7 @@ describe('useThemeStore', () => {
 
     expect(document.documentElement.classList.contains('dark')).toBe(true)
     expect(document.documentElement.style.colorScheme).toBe('dark')
-    expect(meta.content).toBe('#1d1c17')
+    expect(meta.content).toBe('#201f19')
   })
 
   it('setPreference persists the choice and applies the class', () => {
@@ -120,6 +121,7 @@ describe('useThemeStore', () => {
   })
 
   it('follows live OS changes while in system mode', () => {
+    localStorage.setItem(THEME_STORAGE_KEY, 'system')
     const theme = useThemeStore()
     theme.init()
     expect(theme.isDark).toBe(false)

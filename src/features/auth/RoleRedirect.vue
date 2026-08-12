@@ -37,7 +37,7 @@ onMounted(async () => {
         aria-hidden="true"
       />
       <div
-        class="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-container text-on-primary shadow-lg"
+        class="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-container text-on-primary shadow-lg dark:text-on-primary-container"
       >
         <GraduationCap
           class="h-7 w-7"

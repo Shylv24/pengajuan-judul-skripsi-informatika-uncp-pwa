@@ -153,7 +153,7 @@ async function install() {
         class="flex flex-col items-center rounded-2xl border border-secondary/30 bg-surface p-6 text-center"
       >
         <div
-          class="mb-3 flex h-20 w-20 items-center justify-center rounded-full bg-primary-container text-2xl font-bold text-on-primary shadow-md"
+          class="mb-3 flex h-20 w-20 items-center justify-center rounded-full bg-primary-container text-2xl font-bold text-on-primary shadow-md dark:text-on-primary-container"
         >
           {{ initials }}
         </div>

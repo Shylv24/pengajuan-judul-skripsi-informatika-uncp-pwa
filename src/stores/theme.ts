@@ -14,16 +14,17 @@ const DARK_QUERY = '(prefers-color-scheme: dark)'
 
 /** Brand green for light mode; matches --color-surface in dark mode. */
 const LIGHT_THEME_COLOR = '#283F24'
-const DARK_THEME_COLOR = '#1d1c17'
+const DARK_THEME_COLOR = '#201f19'
 
 export function loadThemePreference(): ThemePreference {
   try {
     const raw = localStorage.getItem(THEME_STORAGE_KEY)
     if (raw === 'light' || raw === 'dark' || raw === 'system') return raw
   } catch {
-    // localStorage unavailable (private mode / disabled) — fall back to system.
+    // localStorage unavailable (private mode / disabled) — fall back to light.
   }
-  return 'system'
+  // Default is light; 'system' remains available as an explicit choice.
+  return 'light'
 }
 
 export function systemPrefersDark(): boolean {

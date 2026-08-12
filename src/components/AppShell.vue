@@ -133,7 +133,7 @@ function goBack() {
             </button>
             <span
               v-else
-              class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-container text-on-primary lg:hidden"
+              class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-container text-on-primary dark:text-on-primary-container lg:hidden"
             >
               <GraduationCap
                 class="h-5 w-5"

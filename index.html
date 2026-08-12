@@ -15,12 +15,12 @@
     (function () {
       try {
         var pref = localStorage.getItem('uncp-theme');
-        var dark = pref === 'dark' || (pref !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         if (dark) {
           document.documentElement.classList.add('dark');
           document.documentElement.style.colorScheme = 'dark';
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.content = '#1d1c17';
+          if (meta) meta.content = '#201f19';
         }
       } catch (e) { /* localStorage unavailable — stay with system default */ }
     })();
