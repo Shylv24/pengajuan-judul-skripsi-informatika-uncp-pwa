@@ -107,6 +107,19 @@ Aturan dark mode:
 
 **Inter** + `system-ui`. Maks **2 bobot per layar** (400 + 600). Judul sentence case — bukan ALL CAPS. Skala: `text-headline-lg`, `text-headline-md`, `text-body-md`, `text-body-sm`, `text-label-sm`, `text-caption`. Gunakan `text-balance` pada judul sambutan.
 
+## Auth desktop (lg+)
+
+Halaman **Login**, **Daftar**, dan **Buat Akun Mahasiswa** (`/lengkapi-profil`) memakai komposisi *split-screen* khusus desktop (`≥ lg`); di bawah `lg` (mobile/PWA) tampilan tetap kartu terpusat seperti sebelumnya — hanya varian `lg:` yang ditambahkan, tidak ada markup mobile yang berubah.
+
+| Aspek | Implementasi |
+|--------|--------------|
+| Grid | `lg:grid lg:h-dvh lg:grid-cols-[1.05fr_1fr]` — panel kiri + kolom form kanan |
+| Panel brand | `AuthDesktopPanel.vue`: latar `bg-primary-container` (light) / `dark:bg-surface-container-low`; logo mark + wordmark **UNCP Skripsi**; headline `text-4xl/5xl` (`text-primary-fixed` / `dark:text-on-surface`); 3 langkah (chip amber `bg-tertiary-fixed-dim` + `text-on-tertiary-fixed`); dekorasi radial amber/olive + watermark ikon (tanpa aset gambar); **ikuti tema otomatis** |
+| Kolom form | `lg:max-w-xl`, scroll vertikal aman (`lg:max-h-dvh lg:overflow-y-auto`); heading ringkas ("Masuk" / "Daftar" / "Buat Akun Mahasiswa") + sub-line; hero besar mobile disembunyikan (`lg:hidden`) |
+| Mobile | Blob dekoratif `lg:hidden`; hero logo + judul tetap seperti semula |
+| Kontras | Semua pasangan token mode-aware (aturan §Dark mode): tanpa dark-on-dark, pasangan amber `#FBBC00`/`#261A00` dipertahankan |
+| Motion | **Focal sequence:** panel menyusun diri — brand mark → headline → subtitle → langkah (stagger 0.32s + 0.09s/langkah) → footer (0.7s), `animate-fade-in-up`; kolom form masuk `[animation-delay:180ms]`; ambient blobs `animate-auth-drift-a/b` (16s/22s) + watermark `animate-auth-watermark` (30s) — **transform/opacity saja (GPU)**; feedback: hover-lift tombol Google + `animate-auth-shake` pada error (desktop). Semua dinetralkan `prefers-reduced-motion` (global di style.css) |
+
 ## Layout & breakpoints
 
 | Breakpoint | Mahasiswa | Staf (Kaprodi/Admin) |

@@ -86,7 +86,7 @@ src/
 │   └── profile/       # account settings, install app entry
 ├── layouts/           # TabShellLayout — persistent shell + keep-alive tabs
 ├── components/        # AppShell, BottomNav, StudentSidebar, KaprodiSidebar,
-│                      # SidebarAccountNav, PwaPrompt, …
+│                      # SidebarAccountNav, PwaPrompt, auth/AuthDesktopPanel, …
 │                      # (AdminSidebar lives in features/admin/)
 ├── composables/       # useEligibility, useOfflineSync, usePwaInstallPrompt,
 │                      # useSlidingHighlight, useShellChrome, useStudentProposalFab,
