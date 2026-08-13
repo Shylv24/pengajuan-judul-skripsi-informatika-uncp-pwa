@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { GraduationCap } from 'lucide-vue-next'
 
 /**
@@ -6,25 +7,39 @@ import { GraduationCap } from 'lucide-vue-next'
  * mobile/PWA experience keeps its centered-card layout untouched.
  * Theme-aware: dark-olive container in light mode, elevated surface in dark.
  *
- * Performance (web-quality performance skill): decoration is static
- * radial-gradients only — NO filter/blur layers and NO infinite animations,
- * so the page paints once and the main thread stays idle (Speed Index / LCP
- * friendly). The only motion on this surface is interaction feedback.
+ * Motion thesis (desktop, lightweight): the panel composes itself ONCE —
+ * brand mark, subtitle and steps slide in with a short spring-like stagger,
+ * while the LCP headline stays fully static. One tiny amber pulse lives on
+ * the first step chip only. All transform/opacity; no blur, no large loops
+ * (Lighthouse audit 2026-08-12/13: desktop 100).
  */
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title: string
+    /** Word inside the title rendered in the amber accent color (color emphasis, not gradient). */
+    accentWord?: string
     subtitle?: string
     steps?: { num: string; label: string }[]
     footer?: string
   }>(),
-  { subtitle: '', steps: () => [], footer: '' },
+  { accentWord: '', subtitle: '', steps: () => [], footer: '' },
 )
+
+const titleParts = computed(() => {
+  if (!props.accentWord) return null
+  const idx = props.title.indexOf(props.accentWord)
+  if (idx === -1) return null
+  return {
+    before: props.title.slice(0, idx),
+    accent: props.accentWord,
+    after: props.title.slice(idx + props.accentWord.length),
+  }
+})
 </script>
 
 <template>
   <aside
-    class="relative hidden min-h-dvh flex-col justify-between overflow-hidden bg-primary-container p-12 xl:p-16 lg:flex dark:bg-surface-container-low"
+    class="auth-panel-texture relative hidden min-h-dvh flex-col justify-between overflow-hidden bg-primary-container p-14 xl:p-20 lg:flex dark:bg-surface-container-low"
   >
     <!-- Static ambient decoration: radial gradients (no blur, no animation) -->
     <div
@@ -47,14 +62,17 @@ withDefaults(
     </div>
 
     <div class="relative flex flex-col gap-16">
-      <!-- Brand mark -->
-      <div class="flex w-fit items-center gap-3">
+      <!-- Brand mark (entrance 1) -->
+      <div
+        class="flex w-fit animate-auth-slide items-center gap-3"
+        style="animation-delay: 0.05s"
+      >
         <span
-          class="flex h-11 w-11 items-center justify-center rounded-2xl bg-surface/10 text-primary-fixed ring-1 ring-surface/15 dark:text-on-surface"
+          class="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface/10 text-primary-fixed ring-1 ring-tertiary-fixed-dim/40 dark:text-on-surface"
         >
           <GraduationCap
             class="h-6 w-6"
-            :stroke-width="1.75"
+            :stroke-width="1.5"
           />
         </span>
         <span class="text-headline-md font-bold tracking-tight text-primary-fixed dark:text-on-surface">
@@ -62,31 +80,46 @@ withDefaults(
         </span>
       </div>
 
-      <!-- Value statement (LCP-friendly: visible immediately, no entrance animation) -->
-      <div class="max-w-lg">
-        <h2 class="text-balance text-4xl font-extrabold leading-tight tracking-tight text-primary-fixed xl:text-5xl dark:text-on-surface">
-          {{ title }}
+      <!-- Value statement: headline static (LCP), accent rule + subtitle slide in -->
+      <div class="max-w-xl">
+        <span
+          class="mb-6 block h-1.5 w-16 rounded-full bg-tertiary-fixed-dim"
+          aria-hidden="true"
+        />
+        <h2 class="text-balance text-4xl font-extrabold leading-[1.08] tracking-tight text-primary-fixed xl:text-5xl dark:text-on-surface">
+          <template v-if="titleParts">
+            {{ titleParts.before
+            }}<span class="text-tertiary-fixed dark:text-tertiary">{{ titleParts.accent }}</span>{{ titleParts.after }}
+          </template>
+          <template v-else>{{ title }}</template>
         </h2>
         <p
           v-if="subtitle"
-          class="mt-4 max-w-md text-body-md leading-relaxed text-primary-fixed/85 dark:text-on-surface-variant"
+          class="mt-5 max-w-md animate-auth-slide text-body-md leading-relaxed text-primary-fixed/85 dark:text-on-surface-variant"
+          style="animation-delay: 0.15s"
         >
           {{ subtitle }}
         </p>
       </div>
 
-      <!-- Steps -->
+      <!-- Steps (entrance cascade, connecting spine, first chip pulses) -->
       <ol
         v-if="steps.length"
-        class="flex flex-col gap-5"
+        class="relative flex flex-col gap-6"
       >
+        <span
+          class="absolute bottom-7 left-[19px] top-7 w-px bg-primary-fixed/20 dark:bg-on-surface/10"
+          aria-hidden="true"
+        />
         <li
-          v-for="step in steps"
+          v-for="(step, i) in steps"
           :key="step.num"
-          class="flex items-center gap-4"
+          class="relative flex animate-auth-slide items-center gap-4"
+          :style="{ animationDelay: `${0.25 + i * 0.1}s` }"
         >
           <span
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-tertiary-fixed-dim text-label-sm font-bold text-on-tertiary-fixed"
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tertiary-fixed-dim text-body-sm font-bold text-on-tertiary-fixed"
+            :class="i === 0 ? 'animate-auth-pulse' : 'ring-2 ring-tertiary-fixed-dim/25'"
           >
             {{ step.num }}
           </span>
@@ -97,7 +130,10 @@ withDefaults(
       </ol>
     </div>
 
-    <p class="relative text-caption text-primary-fixed/70 dark:text-on-surface-variant/80">
+    <p
+      class="relative animate-auth-slide text-caption text-primary-fixed/70 dark:text-on-surface-variant/80"
+      style="animation-delay: 0.6s"
+    >
       {{ footer || 'Informatika · Universitas Cokroaminoto Palopo' }}
     </p>
   </aside>

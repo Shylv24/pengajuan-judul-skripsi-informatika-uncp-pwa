@@ -103,6 +103,7 @@ async function onSubmit() {
     <div class="lg:grid lg:h-dvh lg:grid-cols-[1.05fr_1fr]">
       <AuthDesktopPanel
         title="Satu Gmail, satu akun mahasiswa."
+        accent-word="satu"
         subtitle="Lengkapi data berikut untuk menyelesaikan pendaftaran. NIM Anda menjadi pengenal resmi di portal pengajuan."
         :steps="[
           { num: '1', label: 'Masuk dengan Gmail' },
@@ -112,7 +113,7 @@ async function onSubmit() {
       />
 
       <div class="relative flex flex-col justify-center lg:max-h-dvh lg:overflow-y-auto lg:px-12 lg:py-10">
-        <div class="relative mx-auto w-full max-w-md lg:max-w-xl">
+        <div class="relative mx-auto w-full max-w-md lg:max-w-xl lg:animate-auth-rise lg:[animation-delay:80ms]">
           <div class="mb-6 flex flex-col items-center text-center lg:hidden">
             <div
               class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-container text-on-primary shadow-lg dark:text-on-primary-container"
@@ -139,8 +140,9 @@ async function onSubmit() {
             </p>
           </div>
 
+          <div class="lg:rounded-[2rem] lg:bg-primary-container/10 lg:p-1.5 lg:shadow-[0_40px_80px_-48px_rgba(19,41,16,0.45)] lg:ring-1 lg:ring-primary-container/20 lg:dark:bg-white/5 lg:dark:ring-white/10">
           <form
-        class="space-y-4 rounded-2xl border border-secondary/40 bg-surface p-6 shadow-xl"
+        class="space-y-4 rounded-2xl border border-secondary/40 bg-surface p-6 shadow-xl lg:rounded-[1.625rem] lg:border-secondary/20 lg:bg-surface/95 lg:shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] lg:backdrop-blur-sm lg:dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]"
         @submit.prevent="onSubmit"
       >
         <div class="rounded-xl bg-surface-container-low/70 px-3 py-2.5 text-caption text-on-surface-variant">
@@ -244,6 +246,7 @@ async function onSubmit() {
           Simpan &amp; Lanjutkan
         </AppButton>
       </form>
+      </div>
         </div>
       </div>
     </div>

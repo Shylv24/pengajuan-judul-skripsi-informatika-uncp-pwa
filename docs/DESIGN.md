@@ -114,11 +114,11 @@ Halaman **Login**, **Daftar**, dan **Buat Akun Mahasiswa** (`/lengkapi-profil`) 
 | Aspek | Implementasi |
 |--------|--------------|
 | Grid | `lg:grid lg:h-dvh lg:grid-cols-[1.05fr_1fr]` — panel kiri + kolom form kanan |
-| Panel brand | `AuthDesktopPanel.vue`: latar `bg-primary-container` (light) / `dark:bg-surface-container-low`; logo mark + wordmark **UNCP Skripsi**; headline `text-4xl/5xl` (`text-primary-fixed` / `dark:text-on-surface`); 3 langkah (chip amber `bg-tertiary-fixed-dim` + `text-on-tertiary-fixed`); dekorasi radial amber/olive + watermark ikon (tanpa aset gambar); **ikuti tema otomatis** |
-| Kolom form | `lg:max-w-xl`, scroll vertikal aman (`lg:max-h-dvh lg:overflow-y-auto`); heading ringkas ("Masuk" / "Daftar" / "Buat Akun Mahasiswa") + sub-line; hero besar mobile disembunyikan (`lg:hidden`) |
+| Panel brand | `AuthDesktopPanel.vue`: latar `bg-primary-container` (light) / `dark:bg-surface-container-low`; tekstur titik statis; logo mark + wordmark **UNCP Skripsi**; headline `text-4xl/5xl` (`text-primary-fixed` / `dark:text-on-surface`) dengan **kata aksen amber** (prop `accent-word`, bukan gradient); baris aksen amber; 3 langkah (chip amber `bg-tertiary-fixed-dim` + `text-on-tertiary-fixed`, spine penghubung, chip pertama ber-pulse); dekorasi radial + watermark ikon (tanpa aset gambar); **ikuti tema otomatis** |
+| Kolom form | **Double-Bezel** (desktop): shell luar `rounded-[2rem]` tinted ring + inti `rounded-[1.625rem]` `bg-surface/95` + `lg:backdrop-blur-sm` + inner highlight + ambient shadow ber-tint; `lg:max-w-xl`, scroll aman; heading ringkas; hero mobile disembunyikan (`lg:hidden`) |
 | Mobile | Blob dekoratif `lg:hidden`; hero logo + judul tetap seperti semula |
 | Kontras | Semua pasangan token mode-aware (aturan §Dark mode): tanpa dark-on-dark, pasangan amber `#FBBC00`/`#261A00` dipertahankan |
-| Motion | **Interaksi-saja (keputusan performa 2026-08-12, audit Lighthouse):** dekorasi = gradient radial **statis** (tanpa `filter: blur` dan tanpa animasi infinite — blob blur raksasa + drift/watermark membuat Speed Index melonjak: mobile 12.5s → 4.4s, desktop 4.8s → 1.2s, skor 84→92 / 89→99). Motion yang tersisa hanya feedback interaksi: hover-lift tombol Google (desktop), `animate-auth-shake` saat error, transisi tema. Semua dinetralkan `prefers-reduced-motion` (global di style.css) |
+| Motion | **Desktop-only & LCP-safe (audit Lighthouse 2026-08-13):** dekorasi = gradient radial + tekstur titik **statis** (tanpa `filter: blur`); koreografi entrance terbatas — headline **statis** (LCP), brand mark/subtitle/langkah/footer slide-in stagger ≤0.6s (`animate-auth-slide`), kartu form `animate-auth-rise` 80ms; satu pulse amber lembut (3.2s) di chip langkah pertama; shine-sweep tombol Google saat hover. Semua `lg:` (mobile tak berubah), transform/opacity murni, dinetralkan `prefers-reduced-motion`. Hasil: desktop 100 (SI 1.1s) |
 
 ## Layout & breakpoints
 

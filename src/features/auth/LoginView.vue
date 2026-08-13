@@ -116,6 +116,7 @@ async function onGhostCancel() {
     <div class="lg:grid lg:h-dvh lg:grid-cols-[1.05fr_1fr]">
       <AuthDesktopPanel
         title="Ajukan judul skripsi langsung dari Gmail Anda."
+        accent-word="langsung"
         subtitle="Portal pengajuan judul skripsi Program Studi Informatika Universitas Cokroaminoto Palopo — formal, terlacak, tanpa kertas."
         :steps="[
           { num: '1', label: 'Masuk dengan Gmail Anda' },
@@ -125,7 +126,7 @@ async function onGhostCancel() {
       />
 
       <div class="relative flex flex-col justify-center lg:max-h-dvh lg:overflow-y-auto lg:px-12 lg:py-10">
-        <div class="relative mx-auto w-full max-w-md lg:max-w-xl">
+        <div class="relative mx-auto w-full max-w-md lg:max-w-xl lg:animate-auth-rise lg:[animation-delay:80ms]">
           <div class="mb-6 flex flex-col items-center text-center lg:hidden">
             <div class="relative mb-3.5">
               <div
@@ -156,11 +157,12 @@ async function onGhostCancel() {
             </p>
           </div>
 
-          <form
-        class="space-y-4 rounded-3xl border border-secondary/30 bg-surface/90 p-6 backdrop-blur-md shadow-2xl shadow-primary/5 sm:p-8"
-        @submit.prevent="onSubmitNim"
-      >
-        <div class="lg:transition-[transform,box-shadow] lg:duration-300 lg:ease-out lg:hover:-translate-y-0.5 lg:hover:shadow-xl">
+          <div class="lg:rounded-[2rem] lg:bg-primary-container/10 lg:p-1.5 lg:shadow-[0_40px_80px_-48px_rgba(19,41,16,0.45)] lg:ring-1 lg:ring-primary-container/20 lg:dark:bg-white/5 lg:dark:ring-white/10">
+            <form
+              class="space-y-4 rounded-3xl border border-secondary/30 bg-surface/90 p-6 backdrop-blur-md shadow-2xl shadow-primary/5 sm:p-8 lg:rounded-[1.625rem] lg:border-secondary/20 lg:bg-surface/95 lg:shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] lg:backdrop-blur-sm lg:dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]"
+              @submit.prevent="onSubmitNim"
+            >
+        <div class="auth-google-shine lg:transition-[transform,box-shadow] lg:duration-300 lg:ease-out lg:hover:-translate-y-0.5 lg:hover:shadow-xl">
           <GoogleAuthButton
             :loading="googleLoading"
             @click="onGoogle"
@@ -278,9 +280,10 @@ async function onGhostCancel() {
             Daftar
           </RouterLink>
         </p>
-      </form>
+          </form>
+          </div>
 
-      <p class="mt-8 text-center text-caption text-on-surface-variant/70">
+          <p class="mt-8 text-center text-caption text-on-surface-variant/70">
         © 2026 Universitas Cokroaminoto Palopo
       </p>
         </div>

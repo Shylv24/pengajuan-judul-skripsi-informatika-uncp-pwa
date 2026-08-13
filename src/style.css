@@ -112,6 +112,11 @@
   --animate-shimmer: shimmer 1.4s linear infinite;
   /* Interaction-only feedback (auth error shake) — GPU transform, fires on demand */
   --animate-auth-shake: auth-shake 0.4s ease-in-out;
+  /* Auth desktop (lg+) fluid choreography — finite entrances, GPU-only */
+  --animate-auth-rise: auth-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-auth-slide: auth-slide 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* Tiny perpetual accent on ONE small chip only (cheap, bounded area) */
+  --animate-auth-pulse: auth-pulse 3.2s ease-in-out infinite;
 
   @keyframes fade-in {
     from {
@@ -203,6 +208,38 @@
     }
     75% {
       transform: translateX(5px);
+    }
+  }
+  /* Auth desktop (lg+) — finite entrances + one tiny pulse (transform only) */
+  @keyframes auth-rise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes auth-slide {
+    from {
+      opacity: 0;
+      transform: translateX(-22px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  @keyframes auth-pulse {
+    0%,
+    100% {
+      transform: scale(1);
+      box-shadow: 0 0 0 0 rgba(251, 188, 0, 0.4);
+    }
+    50% {
+      transform: scale(1.04);
+      box-shadow: 0 0 0 7px rgba(251, 188, 0, 0);
     }
   }
 }
@@ -698,5 +735,39 @@ html.dark .lampiran-sheet {
 
   .no-print {
     display: none !important;
+  }
+}
+
+/* --- Auth desktop (lg+): micro-interactions & panel texture -------------
+ * Finite entrances + one tiny pulse live in the @theme keyframes above.
+ * Everything here is desktop-only and GPU-cheap (transform/opacity). */
+
+@media (min-width: 1024px) {
+  /* Google button: light shine sweep on hover (transform only) */
+  .auth-google-shine {
+    position: relative;
+    overflow: hidden;
+  }
+  .auth-google-shine::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 55%;
+    transform: translateX(-160%) skewX(-18deg);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .auth-google-shine:hover::after,
+  .auth-google-shine:focus-visible::after {
+    transform: translateX(300%) skewX(-18deg);
+  }
+
+  /* Brand panel: faint dot texture (static background-image, zero repaint) */
+  .auth-panel-texture {
+    background-image: radial-gradient(circle, rgba(255, 255, 255, 0.06) 1px, transparent 1.5px);
+    background-size: 26px 26px;
   }
 }
