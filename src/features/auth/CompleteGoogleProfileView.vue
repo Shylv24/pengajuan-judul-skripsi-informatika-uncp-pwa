@@ -95,7 +95,8 @@ async function onSubmit() {
       aria-hidden="true"
     >
       <div
-        class="absolute -right-16 -top-10 h-64 w-64 animate-float rounded-full bg-secondary-container/50 blur-3xl"
+        class="absolute -right-16 -top-10 h-64 w-64 rounded-full"
+        style="background: radial-gradient(circle, rgba(190, 241, 165, 0.35) 0%, transparent 70%)"
       />
     </div>
 
@@ -111,7 +112,7 @@ async function onSubmit() {
       />
 
       <div class="relative flex flex-col justify-center lg:max-h-dvh lg:overflow-y-auto lg:px-12 lg:py-10">
-        <div class="relative mx-auto w-full max-w-md animate-fade-in-up lg:max-w-xl lg:[animation-delay:180ms]">
+        <div class="relative mx-auto w-full max-w-md lg:max-w-xl">
           <div class="mb-6 flex flex-col items-center text-center lg:hidden">
             <div
               class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-container text-on-primary shadow-lg dark:text-on-primary-container"

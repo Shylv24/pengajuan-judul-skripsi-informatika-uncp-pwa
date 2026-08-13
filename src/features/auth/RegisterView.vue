@@ -164,7 +164,7 @@ async function onGhostCancel() {
     v-if="done"
     class="auth-screen relative flex min-h-dvh w-full items-center justify-center px-4 py-8"
   >
-    <div class="mx-auto w-full max-w-md animate-fade-in-up rounded-3xl border border-secondary/30 bg-surface/90 p-8 text-center shadow-2xl">
+    <div class="mx-auto w-full max-w-md rounded-3xl border border-secondary/30 bg-surface/90 p-8 text-center shadow-2xl">
       <div class="mx-auto mb-3 flex h-14 w-14 animate-pop items-center justify-center rounded-full bg-success text-on-success">
         <CheckCircle2
           class="h-8 w-8"
@@ -197,11 +197,12 @@ async function onGhostCancel() {
       aria-hidden="true"
     >
       <div
-        class="absolute -right-16 -top-10 h-64 w-64 animate-float rounded-full bg-secondary-container/50 blur-3xl"
+        class="absolute -right-16 -top-10 h-64 w-64 rounded-full"
+        style="background: radial-gradient(circle, rgba(190, 241, 165, 0.35) 0%, transparent 70%)"
       />
       <div
-        class="absolute -bottom-16 -left-10 h-72 w-72 animate-float rounded-full bg-tertiary-fixed-dim/40 blur-3xl"
-        style="animation-delay: 1.2s"
+        class="absolute -bottom-16 -left-10 h-72 w-72 rounded-full"
+        style="background: radial-gradient(circle, rgba(251, 188, 0, 0.25) 0%, transparent 70%)"
       />
     </div>
 
@@ -217,13 +218,9 @@ async function onGhostCancel() {
       />
 
       <div class="relative flex flex-col justify-center lg:max-h-dvh lg:overflow-y-auto lg:px-12 lg:py-10">
-        <div class="relative mx-auto w-full max-w-md animate-fade-in-up lg:max-w-xl lg:[animation-delay:180ms]">
+        <div class="relative mx-auto w-full max-w-md lg:max-w-xl">
           <div class="mb-6 flex flex-col items-center text-center lg:hidden">
             <div class="relative mb-3.5">
-              <span
-                class="absolute inset-0 animate-ring rounded-2xl border-2 border-primary-container/40"
-                aria-hidden="true"
-              />
               <div
                 class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-container to-secondary-container text-on-primary shadow-lg shadow-primary/20 dark:text-on-primary-container"
               >

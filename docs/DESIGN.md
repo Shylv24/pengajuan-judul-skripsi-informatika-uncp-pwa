@@ -118,7 +118,7 @@ Halaman **Login**, **Daftar**, dan **Buat Akun Mahasiswa** (`/lengkapi-profil`) 
 | Kolom form | `lg:max-w-xl`, scroll vertikal aman (`lg:max-h-dvh lg:overflow-y-auto`); heading ringkas ("Masuk" / "Daftar" / "Buat Akun Mahasiswa") + sub-line; hero besar mobile disembunyikan (`lg:hidden`) |
 | Mobile | Blob dekoratif `lg:hidden`; hero logo + judul tetap seperti semula |
 | Kontras | Semua pasangan token mode-aware (aturan §Dark mode): tanpa dark-on-dark, pasangan amber `#FBBC00`/`#261A00` dipertahankan |
-| Motion | **Focal sequence:** panel menyusun diri — brand mark → headline → subtitle → langkah (stagger 0.32s + 0.09s/langkah) → footer (0.7s), `animate-fade-in-up`; kolom form masuk `[animation-delay:180ms]`; ambient blobs `animate-auth-drift-a/b` (16s/22s) + watermark `animate-auth-watermark` (30s) — **transform/opacity saja (GPU)**; feedback: hover-lift tombol Google + `animate-auth-shake` pada error (desktop). Semua dinetralkan `prefers-reduced-motion` (global di style.css) |
+| Motion | **Interaksi-saja (keputusan performa 2026-08-12, audit Lighthouse):** dekorasi = gradient radial **statis** (tanpa `filter: blur` dan tanpa animasi infinite — blob blur raksasa + drift/watermark membuat Speed Index melonjak: mobile 12.5s → 4.4s, desktop 4.8s → 1.2s, skor 84→92 / 89→99). Motion yang tersisa hanya feedback interaksi: hover-lift tombol Google (desktop), `animate-auth-shake` saat error, transisi tema. Semua dinetralkan `prefers-reduced-motion` (global di style.css) |
 
 ## Layout & breakpoints
 

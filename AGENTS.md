@@ -163,7 +163,7 @@ supabase/
 
 **Performance (staff scale & frontend):**
 - **Vite Chunk Splitting:** Explicit `manualChunks` in `vite.config.ts` separates `vendor-core` (Vue, Router, Pinia) and `vendor-forms` to prevent "Unused JavaScript" penalties on initial load.
-- **Animations:** Use GPU-accelerated CSS (`transform`, `opacity`) instead of heavy repaints (`filter: blur`, `left`/`top`).
+- **Animations:** Use GPU-accelerated CSS (`transform`, `opacity`) instead of heavy repaints (`filter: blur`, `left`/`top`). **Halaman auth: dekorasi statis saja** (radial-gradient, tanpa `blur-3xl` berukuran besar dan tanpa animasi infinite) — audit Lighthouse 2026-08-12: blob blur + drift menaikkan Speed Index (mobile 12.5s) dan menurunkan skor (84 mobile / 89 desktop); setelah dihapus → 92/99, SI 4.4s/1.2s. Motion hanya untuk feedback interaksi.
 - Prefer lean column selects + pagination in `lib/supabase/proposals.ts` / `profiles.ts` (avoid unbounded `select('*')`).
 - Admin dashboard stats: call `admin_dashboard_stats(p_period_id)` RPC first (`adminStats.ts`); client aggregation is fallback only (or when `allPeriods: true`).
 - Supervisor load: `supervisor_load_stats()` RPC first (`supervisors.ts`); client aggregation is fallback.

@@ -82,7 +82,7 @@ async function onSubmit() {
   <div
     class="auth-screen relative flex min-h-dvh w-full flex-col justify-center overflow-x-clip bg-surface-container-low px-4 py-6 sm:py-8"
   >
-    <div class="relative mx-auto w-full max-w-sm animate-fade-in-up">
+    <div class="relative mx-auto w-full max-w-sm">
       <div class="mb-6 flex flex-col items-center text-center">
         <div
           class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-on-primary shadow-md"
