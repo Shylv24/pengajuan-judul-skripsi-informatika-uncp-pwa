@@ -453,7 +453,7 @@ bun run typecheck && bun run lint && bun run test
 
 Unit test mencakup: kelayakan (`useEligibility`), validasi NIM, word count, logika PWA install (`pwaInstall.spec.ts`), import pembayaran (`payments.spec.ts`), panduan (`writingGuides.spec.ts`).
 
-> **Windows:** `bun run test` kadang gagal (`EUNKNOWN, uv_spawn` atau `EPERM` temp-dir — worker tinypool di Bun+Windows). Gunakan `bunx vitest run --no-file-parallelism` (28 file / 126 test) atau `bun run test:smoke`.
+> **Windows:** `bun run test` kadang gagal (`EUNKNOWN, uv_spawn` atau `EPERM` temp-dir — worker tinypool di Bun+Windows). Gunakan `bunx vitest run --no-file-parallelism` (28 file / 126 test) atau `bun run test:smoke`. Jika `bun run build` gagal di langkah service worker Workbox (`EPERM`), arahkan `TEMP`/`TMP` ke folder yang writable — build lalu menghasilkan `dist/sw.js` (68 entri precache).
 
 E2E manual (butuh `.env.local`):
 

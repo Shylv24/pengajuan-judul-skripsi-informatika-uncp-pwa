@@ -26,7 +26,7 @@
 - **Full suite (Outer Loop):** `bun run test` · **Smoke (needs `.env.local`):** `bun run test:smoke`
 - **Design contract:** `npx @google/design.md lint DESIGN.md` (optional, network-dependent)
 - **DB/CLI:** `bun run test:db` · `bun run db:clean` · `bun run superadmin` (Superadmin Control Center)
-- **Windows:** if `bun` is not recognized after install, restart the terminal/IDE. If `bun run test` fails with `EUNKNOWN, uv_spawn` or an `EPERM` temp-dir error (tinypool workers), run `bunx vitest run --no-file-parallelism` (verified: 28 files / 126 tests) or use `test:smoke`.
+- **Windows:** if `bun` is not recognized after install, restart the terminal/IDE. If `bun run test` fails with `EUNKNOWN, uv_spawn` or an `EPERM` temp-dir error (tinypool workers), run `bunx vitest run --no-file-parallelism` (verified: 28 files / 126 tests) or use `test:smoke`. If `bun run build` fails at the Workbox service-worker step with `EPERM`, point `TEMP`/`TMP` at a writable folder (the build then emits `dist/sw.js`, 68 precache entries).
 
 ## 🏆 Golden Files (mirror these patterns)
 

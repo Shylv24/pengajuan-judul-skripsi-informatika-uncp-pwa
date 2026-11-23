@@ -7,7 +7,7 @@
 
 - **Current Active Task:** `Task 6.2 — On-device UAT sign-off (the only remaining release gate)`
 - **Session Status:** `Blocked — waiting on human UAT` (docs migration + remote verification complete)
-- **Active Worktree / Branch:** `main` — base `origin/main` @ `cebbdc8`; this docs migration is in the working tree and **not committed yet**.
+- **Active Worktree / Branch:** `main` — clean and synced with `origin/main`; HEAD contains the docs migration commit(s).
 - **Last Completed Task:** `Task 6.4 — independent second-opinion review` (2026-11-23: verdict PASS WITH FIXES, all High findings fixed); earlier `Task 6.3` remote schema/advisors (35/35, 58 WARN / 0 ERROR) and `Task 6.1` docs migration; previous: `Phase 5b` (2026-08-07) and auth polish through 2026-08-13.
 - **Recently Modified Files:**
   - `AGENTS.md` — rewritten as the compact operational hub (routing, commands, firewalls, footguns).
@@ -19,7 +19,7 @@
   - `README.md` — documentation map and ADR links updated.
   - `src/style.css`, `src/composables/useOfflineSync.ts` — retargeted stale doc comments to the root contracts (comments only).
   - Deleted (superseded): `docs/PLANNING.md`, `docs/DESIGN.md`, `docs/STITCH_MCP_SETUP.md`, `docs/STITCH_OPUS_WORKFLOW.md`, `PRODUCT.md`.
-- **Verification (2026-11-23):** `bun run lint` → 0 errors (647 pre-existing style warnings); `bun run typecheck` → clean; `bunx vitest run --no-file-parallelism` → **28 files / 126 tests passed** (`bun run test` hits the known Windows worker `EPERM` temp issue); all local links in the root contracts and README resolve; `bunx supabase migration list --linked` → 35/35 applied; `bunx supabase db advisors --linked` → **58 WARN / 0 ERROR** (matches the `REVIEW §11` baseline); independent review → **PASS WITH FIXES**, all High findings fixed; DESIGN YAML tokens → 31/31 exist in `src/style.css` and all `{colors.*}` / `{rounded.*}` refs resolve.
+- **Verification (2026-11-23):** `bun run lint` → 0 errors (647 pre-existing style warnings); `bun run typecheck` → clean; `bunx vitest run --no-file-parallelism` → **28 files / 126 tests passed** (`bun run test` hits the known Windows worker `EPERM` temp issue); all local links in the root contracts and README resolve; `bunx supabase migration list --linked` → 35/35 applied; `bunx supabase db advisors --linked` → **58 WARN / 0 ERROR** (matches the `REVIEW §11` baseline); independent review → **PASS WITH FIXES**, all High findings fixed; DESIGN YAML tokens → 31/31 exist in `src/style.css` and all `{colors.*}` / `{rounded.*}` refs resolve; `bun run build` → passes with `TEMP`/`TMP` pointed at a writable folder (PWA generated, 68 precache entries ≈ 3.3 MB); the plain build hits the Windows Workbox temp `EPERM`.
 - **Active Blockers / Pending Human Decisions:**
   - `OQ-01` — on-device UAT sign-off (Android Chrome + installed iOS PWA) is still the release gate; requires a human tester.
   - Remote schema verified on 2026-11-23 (`0001`–`0035` applied; 58 WARN / 0 ERROR advisors) — no action needed.
@@ -123,6 +123,7 @@
 | 2026-08-05 | Tooling | `bun run test` can fail on Windows with `EUNKNOWN, uv_spawn` (tinypool) | Use `bun run test:smoke` or Vitest via Node | `Logged` — note in `AGENTS.md` |
 | 2026-08-13 | Docs | One 62 KB blueprint drifted from code and duplicated rules across docs | Five-file contract with zero-overlap routing | `Promoted` — this migration |
 | 2026-11-23 | Docs review | DESIGN token names drifted from `src/style.css` (invented `text-muted`/`border-subtle`); two code comments still pointed at deleted docs; Lighthouse claims lacked artifacts | Aligned YAML with real `--color-*` tokens; retargeted comments; metrics re-based on committed reports | `Promoted` — DESIGN sync rule + this migration |
+| 2026-11-23 | Release build | `bun run build` fails at the Workbox service-worker step with `EPERM` temp-dir on Windows | Point `TEMP`/`TMP` at a writable folder; build emits `dist/sw.js` (68 precache entries) | `Promoted` — AGENTS/README Windows note |
 
 ## 5. 🗂️ Backlog & Deferred Items
 

@@ -13,7 +13,7 @@
   - **Kaprodi:** reviews asynchronously; needs a queue, the full proposal context, and one-click approve/revise/reject **for titles only**.
   - **Admin Prodi:** runs schedules, eligibility, student data, supervisors, payments, forms, announcements, and writing guides.
 - **Success Metrics (definition of done):**
-  - A student can submit from a mid-range Android phone and an installed iOS PWA; Lighthouse mobile Performance ≥ 80 (92–94 across the 2026-08-05/13 audits; desktop 99–100 reported by those commits); installability evidenced by the manifest + a 61-entry service-worker precache (the Lighthouse PWA category was removed in v12+).
+  - A student can submit from a mid-range Android phone and an installed iOS PWA; Lighthouse mobile Performance ≥ 80 (92–94 across the 2026-08-05/13 audits; desktop 99–100 reported by those commits); installability evidenced by the manifest + a 68-entry (~3.3 MB) service-worker precache (the Lighthouse PWA category was removed in v12+).
   - Every rule that can block or approve a proposal is enforced server-side (RLS/RPC), not just in the UI.
   - Zero lost drafts when connectivity drops mid-edit.
   - Every Kaprodi decision is auditable in `approval_logs`.
@@ -525,7 +525,7 @@ identity_mismatch_log (user_id, attempted_email, reason, created_at)
 
 ## 7. Non-Functional Requirements
 
-- **Performance:** Lighthouse mobile Performance ≥ 80 (92 recorded 2026-08-13; 94 in `scripts/audit-results/lighthouse-mobile.json`); desktop 99–100 reported by the auth commits; FCP < 1.8s on 4G; initial JS (gzip) < 200 KB. The Lighthouse PWA category no longer exists (v12+); installability is evidenced by the manifest and a 61-entry service-worker precache.
+- **Performance:** Lighthouse mobile Performance ≥ 80 (92 recorded 2026-08-13; 94 in `scripts/audit-results/lighthouse-mobile.json`); desktop 99–100 reported by the auth commits; FCP < 1.8s on 4G; initial JS (gzip) < 200 KB. The Lighthouse PWA category no longer exists (v12+); installability is evidenced by the manifest and a 68-entry (~3.3 MB) service-worker precache.
 - **Offline durability:** zero data loss on connection drop during edit; drafts always readable locally.
 - **Security:** RLS on every table; no anon writes to proposals; no `service_role` in the client; secrets only in `.env.local` / Supabase secrets; RLS baseline 58 advisor warnings (audit 2026-08-12).
 - **Accessibility:** WCAG 2.1 AA for forms, modals, focus rings, and contrast; keyboard-operable selects; `prefers-reduced-motion` respected.
