@@ -1,4 +1,4 @@
-﻿# Deploy ke Vercel — `pengajuskripsiuncp`
+# Deploy ke Vercel — `pengajuskripsiuncp`
 
 Frontend PWA ini di-host di **Vercel**; backend tetap di **Supabase**.
 
@@ -68,7 +68,7 @@ curl -X POST "$SUPABASE_URL/functions/v1/notification-dispatch" \
 
 Admin juga bisa **Kirim sekarang** / **Jalankan sekarang** dari `/admin?tab=notifications` tanpa menunggu cron. Pengumuman terjadwal diproses saat cron (atau tombol jalankan) berjalan.
 
-### Performa dashboard staf & fitur lanjutan (migration `0001`–`0026`)
+### Performa dashboard staf & fitur lanjutan (migration `0001`–`0035`)
 
 Jalankan `bunx supabase db push` (atau SQL Editor) agar:
 
@@ -150,6 +150,14 @@ Subdomain Vercel `pengajuskripsiuncp.vercel.app` tidak perlu DNS tambahan.
 | `supabase/functions/` | Edge Functions di Supabase |
 | `scripts/*.ts` | Dev / smoke test saja |
 | `.env.local` | Rahasia — hanya di Vercel Environment Variables |
+
+## 8. Operasional Superadmin CLI
+
+`bun run superadmin` (butuh `SUPABASE_SERVICE_ROLE_KEY` di `.env.local`; kunci ini tidak boleh pernah masuk ke klien):
+
+- `[5]` kelola/hapus akun staf · `[6]` portal staf & path login · `[7]` diagnosa/self-heal Auth ↔ Profiles.
+- `[8]` **Integritas Akun** — diagnosa akun ghost, gmail tidak sinkron, NIM ganda; perbaiki/resolve (ADR-10). Ini jalur remediasi utama saat popup "Akun belum terdaftar" meninggalkan ghost atau `profiles.google_email` tidak cocok dengan identitas Google.
+- `[9]` **RESET TOTAL** — menghapus semua proposal + mahasiswa + staf. CLI menampilkan preview dampak dan mewajibkan frasa konfirmasi (mis. `HAPUS PROPOSAL`); hanya untuk reset pabrik, bukan operasi rutin.
 
 ## Troubleshooting
 

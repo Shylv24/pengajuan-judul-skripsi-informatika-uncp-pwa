@@ -7,6 +7,8 @@ verdict: remediated & validated — Lighthouse mobile 94/98/100/100, workflow ru
 ---
 # REVIEW.md — Audit & Remediasi Menyeluruh
 
+> **Catatan arsip (2026-11-23):** rujukan ke `PLANNING.md` / `docs/DESIGN.md` di bawah bersifat historis. Kontrak aktif ada di root: [`ARCHITECTURE.md`](../ARCHITECTURE.md), [`PRD.md`](../PRD.md), [`DESIGN.md`](../DESIGN.md), [`TASKS.md`](../TASKS.md).
+
 ## 1. Executive Summary
 
 Audit lintas frontend, database, Edge Functions, dan dokumentasi menemukan **drift signifikan** antara kode mutakhir (periode akademik ganjil/genap, `AppSelect`, mobile keyboard) dan beberapa area yang tertinggal (RPC stats, router guards, docs). Semua temuan **Critical/High/Medium** dari rencana audit telah diperbaiki di kode; migrasi `0015` siap di-push ke remote.
@@ -369,7 +371,7 @@ Laporan HTML: `%TEMP%\opencode\architecture-review-20260812.html` (4 kandidat de
 
 | Risiko | Catatan |
 |---|---|
-| Akun tes `8840947791@student.uncp.ac.id` | Dibuat untuk smoke/e2e — hapus via Dashboard bila tak dipakai |
+| Akun tes `8840947***@student.uncp.ac.id` | Dibuat untuk smoke/e2e — hapus via Dashboard bila tak dipakai |
 | Audit jalur staf (Kaprodi/Admin RLS) | Perlu sesi staf nyata (kredensial admin) — smoke hanya menutup jalur mahasiswa |
 | `pg_trgm` di schema public | Diterima; pindah ke schema lain = rebuild index (defer) |
 
@@ -377,7 +379,7 @@ Laporan HTML: `%TEMP%\opencode\architecture-review-20260812.html` (4 kandidat de
 
 ---
 
-## 11. Audit Mendalam Codebase Frontend/Backend (2026-08-12)
+## 12. Audit Mendalam Codebase Frontend/Backend (2026-08-12)
 
 **Baseline:** lint 0 errors · typecheck pass · test **126/126** pass · build pass · migrasi remote 0001–0033 ✓.
 

@@ -185,17 +185,17 @@ Opsional:
 
 > ⚠️ `.env.local` jangan pernah di-commit — sudah di `.gitignore`.
 
-### 4️⃣ Terapkan skema database (26 migrasi)
+### 4️⃣ Terapkan skema database (35 migrasi)
 
 **Cara A — Supabase CLI (disarankan):**
 
 ```bash
 bunx supabase login            # sekali saja
 bunx supabase link --project-ref <PROJECT_REF>   # dari URL dashboard
-bunx supabase db push          # terapkan 0001–0026
+bunx supabase db push          # terapkan 0001–0035
 ```
 
-**Cara B — SQL Editor (tanpa CLI):** tempel isi `supabase/migrations/*.sql` secara **berurutan** (0001 → 0026) di **Supabase Dashboard → SQL Editor**, jalankan satu per satu.
+**Cara B — SQL Editor (tanpa CLI):** tempel isi `supabase/migrations/*.sql` secara **berurutan** (0001 → 0035) di **Supabase Dashboard → SQL Editor**, jalankan satu per satu.
 
 Migrasi otomatis membuat: tabel + RLS, aturan kelayakan default, jadwal hari pengajuan, RPC statistik/pencarian/import, **bucket Storage `guides`**, dan normalisasi aturan boolean.
 
@@ -277,7 +277,7 @@ flowchart TD
     A --> A1["Clone + bun install"]
     A1 --> A2["Salin nilai .env.local lama"]
     A2 --> DONE["✅ Selesai — DB & produksi tak terpengaruh"]
-    B --> B1["db push — migrasi 0001–0026"]
+    B --> B1["db push — migrasi 0001–0035"]
     B1 --> B2["Auth: Site URL + Redirect + Google OAuth"]
     B2 --> B3["superadmin: buat ulang akun staf"]
     B3 --> B4["Secrets VAPID/cron + deploy Edge Functions"]
@@ -321,9 +321,9 @@ flowchart TD
 
 ## 🗄️ Database (Supabase)
 
-Skema & RLS di `supabase/migrations/0001–0026` — penerapan: **langkah 4** di atas. Seed mengisi aturan kelayakan default (SKS ≥ 130, semester ≥ 7, PDK lulus, registrasi aktif, `use_payment_import` aktif) dan jadwal hari pengajuan contoh.
+Skema & RLS di `supabase/migrations/0001–0035` — penerapan: **langkah 4** di atas. Seed mengisi aturan kelayakan default (SKS ≥ 130, semester ≥ 7, PDK lulus, registrasi aktif, `use_payment_import` aktif) dan jadwal hari pengajuan contoh.
 
-**Mengelola akun staf:** `bun run superadmin` — tambah/hapus Admin & Kaprodi, maintenance mode, reset DB.
+**Mengelola akun staf:** `bun run superadmin` — tambah/hapus Admin & Kaprodi, maintenance mode, `[8]` integritas akun (ghost/mismatch), `[9]` reset total dengan frasa konfirmasi.
 
 ---
 
@@ -394,7 +394,7 @@ src/
 ├── layouts/            # TabShellLayout (shell + keep-alive)
 ├── components/         # AppShell, BottomNav, sidebars, SidebarAccountNav, PwaPrompt, …
 ├── composables/        # useEligibility, useOfflineSync, usePwaInstallPrompt, useShellChrome, useMobileKeyboard, …
-├── stores/             # auth, pwa, sync, notifications, studentNav, studentProposals, adminNav
+├── stores/             # auth, theme, pwa, sync, notifications, studentNav, studentProposals, adminNav
 ├── lib/
 │   ├── supabase/       # satu-satunya pintu ke Supabase dari UI
 │   ├── db.ts           # Dexie (draft offline)
@@ -402,9 +402,9 @@ src/
 │   └── pwaInstall.ts   # logika snooze & deteksi platform install
 └── router/             # Vue Router + role guards
 supabase/
-├── migrations/         # skema + RLS + indeks/RPC (0001–0026)
-└── functions/          # Edge Functions (push-notify, notification-dispatch)
-docs/                   # seluruh dokumentasi markdown (+ docs/diagrams/)
+├── migrations/         # skema + RLS + indeks/RPC (0001–0035)
+└── functions/          # Edge Functions (push-notify, notification-dispatch, push-diag, delete-ghost-user)
+docs/                   # dokumen pendukung (DEPLOY, REVIEW, diagrams/, prompts/, THESIS-CONTEXT)
 scripts/                # smoke test, e2e, provisioning agent
 ```
 
@@ -421,7 +421,7 @@ scripts/                # smoke test, e2e, provisioning agent
 ### 📝 Draft offline
 
 - Draft proposal tersimpan di IndexedDB (Dexie) — anti-hilang saat sinyal putus di tengah menulis.
-- Sinkronisasi via event `online` / `visibilitychange` (semua browser, termasuk iOS). Background Sync **tidak** didaftarkan (lihat `docs/PLANNING.md` ADR-002).
+- Sinkronisasi via event `online` / `visibilitychange` (semua browser, termasuk iOS). Background Sync **tidak** didaftarkan (lihat [`ARCHITECTURE.md`](ARCHITECTURE.md) §6 ADR-02).
 
 ### ⬇️ Instalasi aplikasi
 
@@ -453,7 +453,7 @@ bun run typecheck && bun run lint && bun run test
 
 Unit test mencakup: kelayakan (`useEligibility`), validasi NIM, word count, logika PWA install (`pwaInstall.spec.ts`), import pembayaran (`payments.spec.ts`), panduan (`writingGuides.spec.ts`).
 
-> **Windows:** `bun run test` kadang gagal (`EUNKNOWN, uv_spawn` — tinypool di Bun+Windows). Gunakan `bun run test:smoke` atau Vitest via Node (`npm run test`).
+> **Windows:** `bun run test` kadang gagal (`EUNKNOWN, uv_spawn` atau `EPERM` temp-dir — worker tinypool di Bun+Windows). Gunakan `bunx vitest run --no-file-parallelism` (28 file / 126 test) atau `bun run test:smoke`.
 
 E2E manual (butuh `.env.local`):
 
@@ -472,19 +472,22 @@ Ringkas: import repo ke Vercel, set variabel lingkungan `VITE_*`, update Supabas
 
 ## 📚 Dokumentasi
 
-Semua dokumentasi markdown ada di folder [`docs/`](docs/) — hanya `README.md` & `AGENTS.md` yang menetap di root:
+Dokumen kontrak utama ada di root; dokumen pendukung di `docs/`:
 
-| Dokumen                                   | Isi                                                                                                                  |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| 📐[`docs/PLANNING.md`](docs/PLANNING.md) | Blueprint teknis tunggal — arsitektur, data model, migrasi`0001–0026`, alur fungsional, keamanan, glosarium, ADR |
-| 🎨[`docs/DESIGN.md`](docs/DESIGN.md)     | Sistem desain UI (token warna, komponen, layout)                                                                     |
-| 📦[`docs/DEPLOY.md`](docs/DEPLOY.md)     | Runbook deploy & operasional Vercel/Supabase                                                                         |
-| 🔍[`docs/REVIEW.md`](docs/REVIEW.md)     | Log audit & remediasi                                                                                                |
-| 🗺️[`docs/diagrams/`](docs/diagrams/)   | Diagram PlantUML/Mermaid (use case, aktivitas, sequence, class)                                                      |
-| 🤖[`AGENTS.md`](AGENTS.md)               | Aturan operasional untuk AI agent                                                                                    |
+| Dokumen | Isi |
+| --- | --- |
+| 🤖 [`AGENTS.md`](AGENTS.md) | Aturan operasional AI agent — routing, perintah, firewall, footgun |
+| 🏛️ [`ARCHITECTURE.md`](ARCHITECTURE.md) | Peta sistem, batas modul, dependency firewall, ADR |
+| 📋 [`PRD.md`](PRD.md) | Requirement `REQ-*`, kontrak data/RPC, edge case, NFR |
+| 🎨 [`DESIGN.md`](DESIGN.md) | Visual contract & token (`design.md` spec), dark mode, print |
+| ✅ [`TASKS.md`](TASKS.md) | Status eksekusi, handoff sesi, lessons learned |
+| 📦 [`docs/DEPLOY.md`](docs/DEPLOY.md) | Runbook deploy & operasional Vercel/Supabase |
+| 🔍 [`docs/REVIEW.md`](docs/REVIEW.md) | Log audit & remediasi (evidence) |
+| 🗺️ [`docs/diagrams/`](docs/diagrams/) | Diagram PlantUML/Mermaid (use case, aktivitas, sequence, class) |
+| 📐 [`docs/prompts/`](docs/prompts/) | Prompt generator AGENTS/ARCHITECTURE/PRD/DESIGN/TASKS/SKILL |
+| 🎓 [`docs/THESIS-CONTEXT.md`](docs/THESIS-CONTEXT.md) | Konteks akademik — abstrak, rumusan masalah, tujuan, glosarium |
 
 ---
-
 ## 📜 Lisensi
 
 Proyek skripsi — penggunaan akademik.

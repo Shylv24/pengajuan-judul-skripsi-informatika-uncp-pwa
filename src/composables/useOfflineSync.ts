@@ -1,7 +1,7 @@
 import { onMounted, onUnmounted } from 'vue'
 import { useSyncStore } from '@/stores/sync'
 
-// Offline replay (docs/PLANNING.md ADR-002): online + visibilitychange flush only.
+// Offline replay (ARCHITECTURE.md §6 ADR-02): online + visibilitychange flush only.
 // Background Sync is intentionally not registered — no SW handler exists; iOS requires this path.
 export function useOfflineSync() {
   const sync = useSyncStore()
