@@ -5,10 +5,10 @@
 
 ## 1. 🔄 Session State & Handoff
 
-- **Current Active Task:** `Task 6.2 — On-device UAT sign-off` + `Task 6.7b — Stage 3 E2E` (security backend and frontend are live).
-- **Session Status:** `Security Batch 0–2 deployed; UAT + Stage 3 E2E pending`.
-- **Active Worktree / Branch:** `main` — security remediation committed/pushed; UAT/E2E pending.
-- **Last Completed Task:** `Stage 2 security remediation` (2026-11-24: migration `0036`, hardened `push-diag`/`push-notify`, private `references` bucket + signed URLs; commits `8a2767e` + `32cb178`; Vercel production matches the local bundle); prior `Task 6.4` review and `Task 6.3` advisors baseline.
+- **Current Active Task:** `Task 6.2 — On-device UAT sign-off` + `Task 6.7c — offline-draft/idempotency + repeated-listener stress` (Stage 3 Chromium core is done).
+- **Session Status:** `Stage 3 browser/E2E PASS on Chromium; on-device UAT + B-05/B-06 residuals pending`.
+- **Active Worktree / Branch:** `main` — security + Stage 3 evidence committed/pushed; UAT residual pending.
+- **Last Completed Task:** `Stage 3 browser/E2E` (2026-11-24: `e2e` 13/13 PASS + Playwright offline/print/PWA/expiry supplement; dummy prefix `e2e-mwu5mb66`, cleanup 0 residue); prior Stage 2 security remediation (`8a2767e`, `32cb178`).
 - **Recently Modified Files:**
   - `supabase/migrations/0036_security_hardening.sql` — signup role, proposal state machine, RPC boundaries, RLS, private references bucket, payment import fix.
   - `supabase/functions/push-diag/index.ts`, `supabase/functions/push-notify/index.ts` — admin/caller/target authorization.
@@ -16,13 +16,14 @@
   - `scripts/verify-security-and-rules.ts` — 44-check runtime harness (production guard, cleanup).
   - `AGENTS.md`, `ARCHITECTURE.md`, `PRD.md`, `DESIGN.md` — five-file contract (earlier).
 - **Verification (2026-11-24):** `scripts/verify-security-and-rules.ts` → **46/46 PASS** on production dummy data (cleanup 0 residue; 3 existing admins unchanged); `bun run typecheck` → clean; focused ESLint → 0 errors; `bunx vitest run --no-file-parallelism` → **28 files / 126 tests passed**; `bun run build` → PASS (`dist/sw.js`, 68 precache entries); `dist` scan → no `service_role`/VAPID private strings; migration `0036` applied; both Edge functions deployed; `https://pengajuskripsiuncp.vercel.app` returns 200 and serves the local production build.
+- **Stage 3 (2026-11-24):** `e2e@0.24.0` + `@e2e-dev/web` → **13/13 PASS** (3 session setup + 10 browser tests) on `http://127.0.0.1:4173`; Playwright supplement → mobile 390/desktop 1280 no overflow + sticky header, offline reload (`online=false`, dashboard + banner), real print PDF (white/Times/3-column/border 0), PWA prompt + snooze + auth suppression, expired session → `/login?redirect=/mahasiswa`. Evidence: `STAGE3-E2E.md`, `stage3-artifacts/`.
 - **Active Blockers / Pending Human Decisions:**
   - `OQ-01` — on-device UAT (Android Chrome + installed iOS PWA) still the release gate.
-  - Stage 3 E2E/browser/visual contract not executed (`e2e-inc/e2e` not installed).
+  - Stage 3 residual: B-05 offline draft save/reload, double-submit idempotency, stale draft conflict; B-06 repeated TabShell listener stress.
   - Advisor baseline 58 WARN / 0 ERROR remains.
 - **Compaction Rule:** after completing 1–2 tasks (or at 50–60% context), commit a clean checkpoint, update this block, and start a fresh session with the Resume Prompt below.
 - **Next Immediate Step (Resume Prompt):**
-  > *"Read `AGENTS.md` and `TASKS.md`. Execute **Task 6.2** (on-device UAT) and **Task 6.7b** (Stage 3 E2E). Do not change the Kaprodi-only decision rule without a product decision."*
+  > *"Read `AGENTS.md` and `TASKS.md`. Execute **Task 6.2** (on-device UAT) and **Task 6.7c** (offline draft/idempotency + repeated-listener stress). Do not change the Kaprodi-only decision rule without a product decision."*
 
 ## 2. 📊 Milestone Overview
 
@@ -110,9 +111,12 @@
 - [x] **Task 6.7a: Deploy the signed-URL client** `[HITL]`
   - **Action:** push `8a2767e` to `origin/main`; Vercel production deployed automatically.
   - **Verify:** `https://pengajuskripsiuncp.vercel.app` → 200; remote bundle matches the local build.
-- [ ] **Task 6.7b: Stage 3 E2E/browser/visual contract** `[HITL]`
-  - **Action:** run the 7 checks from `NEEDS-VALIDATION.md` §C (auth expiry, RLS error rendering, role isolation, stored HTML, offline drafts, PWA prompt, responsive/print).
-  - **Blocked by:** `e2e-inc/e2e`/browser automation not installed.
+- [x] **Task 6.7b: Stage 3 browser/visual core (Chromium)** `[HITL]`
+  - **Action:** ran the 7 B-01..B-07 checks against `http://127.0.0.1:4173` with seeded dummy roles; supplemented Playwright for print/offline/PWA/expiry.
+  - **Verify:** `e2e` **13/13 PASS**; Playwright supplement passes (mobile/desktop/dark, offline reload, print PDF, prompt/snooze, expired redirect); cleanup 0 residue.
+- [ ] **Task 6.7c: Stage 3 residuals** `[HITL]`
+  - **Action:** offline draft save/reload, idempotent double-submit, stale local draft conflict, repeated TabShell listener stress; on-device Android/iOS UAT.
+  - **Refs:** `STAGE3-E2E.md` §4; `NEEDS-VALIDATION.md` §C.
 
 - [ ] **Phase 6 Exit Gate (Outer Loop Verification)** `[HITL]`
   - **Verify (Outer Loop):** `bun run lint` + `bun run typecheck` + `bun run test` (or `test:smoke` on Bun/Windows); verify all `REQ-*` statuses in `PRD.md`; check `DESIGN.md` tokens against `src/style.css`; run a second-opinion diff review; then commit with a conventional message.

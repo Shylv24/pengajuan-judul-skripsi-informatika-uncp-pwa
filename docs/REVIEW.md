@@ -496,10 +496,17 @@ Temuan yang ditutup:
 | Migrasi remote | `0036` applied; Edge `push-diag`/`push-notify` deployed |
 | Deploy frontend | `https://pengajuskripsiuncp.vercel.app` → 200; remote bundle matches the local build |
 
+### Stage 3 browser/E2E (2026-11-24)
+
+- Harness `e2e@0.24.0` + `@e2e-dev/web` (Chromium 159) di local production build `http://127.0.0.1:4173`; dummy prefix `e2e-mwu5mb66`, cleanup **0 residu**.
+- **13/13 PASS**: 3 session setup + 10 tes (B-01 redirect/expiry, B-02 RLS rendering, B-03 role isolation, B-04 stored HTML, B-05 SW, B-06 prompt, B-07 mobile/desktop/dark/print).
+- Playwright supplement: offline reload (`online=false`, dashboard + banner), print PDF nyata (putih, hitam, Times, border 0, kop 3 kolom, `.no-print` hilang), PWA prompt + snooze + auth-route suppression, expired token → `/login?redirect=/mahasiswa`.
+- **Partial:** B-05 draft Dexie save/reload + double-submit + stale conflict; B-06 repeated TabShell listener stress; on-device Android/iOS UAT. Full evidence: `STAGE3-E2E.md`, `stage3-artifacts/`.
+
 ### Risiko residual / belum selesai
 
 - **NV-04:** ditutup penuh — student hanya bisa memicu event `proposal_submitted` untuk proposal miliknya yang sudah submitted; judul/isi/url di-override server.
 - **Deploy frontend:** selesai — push `8a2767e` + follow-up `32cb178` memicu Vercel; HTML produksi memakai bundle lokal yang sama (HTTP 200), termasuk event push NV-04.
-- **Tahap 3:** 7 cek browser/E2E/visual belum dijalankan (`e2e-inc/e2e` belum terpasang).
+- **Tahap 3:** core Chromium PASS (13/13 + supplement); residual B-05 draft/idempotency, B-06 repeated-listener, dan on-device UAT.
 - **Advisor:** 58 WARN / 0 ERROR tetap baseline; `NV-13` kini Kaprodi-only (jika Admin butuh override, perlu keputusan produk + migrasi baru).
-- **Audit artifacts:** `STAGE2-RESULTS.md`, `NEEDS-VALIDATION.md`, `REMEDIATION-PLAN.md` di `C:\Users\Agung Prasetyo\security-audit-skill\My-Web-Skripsi-PWA\run-1\`.
+- **Audit artifacts:** `STAGE3-E2E.md`, `stage3-artifacts/`, `STAGE2-RESULTS.md`, `NEEDS-VALIDATION.md`, `REMEDIATION-PLAN.md` di `C:\Users\Agung Prasetyo\security-audit-skill\My-Web-Skripsi-PWA\run-1\`.
