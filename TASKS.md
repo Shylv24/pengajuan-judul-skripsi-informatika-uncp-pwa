@@ -5,25 +5,24 @@
 
 ## 1. 🔄 Session State & Handoff
 
-- **Current Active Task:** `Task 6.2 — On-device UAT sign-off` + `Task 6.7 — deploy frontend/E2E` (security remediation is applied and verified at the backend).
-- **Session Status:** `Security Batch 0–2 applied to production; frontend deploy + UAT pending`.
-- **Active Worktree / Branch:** `main` — security changes committed in HEAD (migration `0036`, Edge functions, reference signed URLs, verification harness).
-- **Last Completed Task:** `Stage 2 security remediation` (2026-11-24: migration `0036`, hardened `push-diag`/`push-notify`, private `references` bucket + signed URLs); prior `Task 6.4` review and `Task 6.3` advisors baseline.
+- **Current Active Task:** `Task 6.2 — On-device UAT sign-off` + `Task 6.7b — Stage 3 E2E` (security backend and frontend are live).
+- **Session Status:** `Security Batch 0–2 deployed; UAT + Stage 3 E2E pending`.
+- **Active Worktree / Branch:** `main` — security remediation committed/pushed; UAT/E2E pending.
+- **Last Completed Task:** `Stage 2 security remediation` (2026-11-24: migration `0036`, hardened `push-diag`/`push-notify`, private `references` bucket + signed URLs; commit `8a2767e`; Vercel production matches the local bundle); prior `Task 6.4` review and `Task 6.3` advisors baseline.
 - **Recently Modified Files:**
   - `supabase/migrations/0036_security_hardening.sql` — signup role, proposal state machine, RPC boundaries, RLS, private references bucket, payment import fix.
   - `supabase/functions/push-diag/index.ts`, `supabase/functions/push-notify/index.ts` — admin/caller/target authorization.
   - `src/lib/supabase/references.ts`, `src/features/proposals/ReferenceManager.vue`, `src/features/kaprodi/ReviewDetail.vue` — signed reference URLs.
   - `scripts/verify-security-and-rules.ts` — 44-check runtime harness (production guard, cleanup).
   - `AGENTS.md`, `ARCHITECTURE.md`, `PRD.md`, `DESIGN.md` — five-file contract (earlier).
-- **Verification (2026-11-24):** `scripts/verify-security-and-rules.ts` → **44/44 PASS** on production dummy data (cleanup 0 residue; 3 existing admins unchanged); `bun run typecheck` → clean; focused ESLint → 0 errors; `bunx vitest run --no-file-parallelism` → **28 files / 126 tests passed**; `bun run build` → PASS (`dist/sw.js`, 68 precache entries) with writable `TEMP`; `dist` scan → no `service_role`/VAPID private strings; migration `0036` applied; both Edge functions deployed.
+- **Verification (2026-11-24):** `scripts/verify-security-and-rules.ts` → **44/44 PASS** on production dummy data (cleanup 0 residue; 3 existing admins unchanged); `bun run typecheck` → clean; focused ESLint → 0 errors; `bunx vitest run --no-file-parallelism` → **28 files / 126 tests passed**; `bun run build` → PASS (`dist/sw.js`, 68 precache entries); `dist` scan → no `service_role`/VAPID private strings; migration `0036` applied; both Edge functions deployed; `https://pengajuskripsiuncp.vercel.app` returns 200 with the local bundle hash `index-CRek6Pju.js`.
 - **Active Blockers / Pending Human Decisions:**
   - `OQ-01` — on-device UAT (Android Chrome + installed iOS PWA) still the release gate.
-  - Frontend production deploy: Vercel CLI has no credentials; push GitHub (Vercel integration) or run `vercel --prod` after login.
   - Stage 3 E2E/browser/visual contract not executed (`e2e-inc/e2e` not installed).
   - Advisor baseline 58 WARN / 0 ERROR remains; `NV-04` residual: students can still broadcast `role=kaprodi` (no arbitrary `user_id`).
 - **Compaction Rule:** after completing 1–2 tasks (or at 50–60% context), commit a clean checkpoint, update this block, and start a fresh session with the Resume Prompt below.
 - **Next Immediate Step (Resume Prompt):**
-  > *"Read `AGENTS.md` and `TASKS.md`. Deploy the frontend (Vercel) so signed reference URLs go live; then execute **Task 6.2** (on-device UAT) and **Task 6.7** (Stage 3 E2E). Do not change the Kaprodi-only decision rule without a product decision."*
+  > *"Read `AGENTS.md` and `TASKS.md`. Execute **Task 6.2** (on-device UAT) and **Task 6.7b** (Stage 3 E2E). Do not change the Kaprodi-only decision rule without a product decision."*
 
 ## 2. 📊 Milestone Overview
 
@@ -108,9 +107,12 @@
 - [x] **Task 6.6: Re-run runtime security suite** `[HITL]`
   - **Action:** `ALLOW_PRODUCTION_SECURITY_TESTS=true bun run scripts/verify-security-and-rules.ts` with dummy prefix + `finally` cleanup.
   - **Verify:** **44/44 PASS**, 0 residue; 3 existing admins unchanged; `bun run typecheck` clean; 126/126 tests; build PASS.
-- [ ] **Task 6.7: Deploy frontend + Stage 3 E2E** `[HITL]`
-  - **Action:** deploy the signed-URL client (Vercel login or GitHub push), then run the 7 browser/E2E checks from `NEEDS-VALIDATION.md` §C.
-  - **Blocked by:** no Vercel credentials in CLI; `e2e-inc/e2e`/browser automation not installed.
+- [x] **Task 6.7a: Deploy the signed-URL client** `[HITL]`
+  - **Action:** push `8a2767e` to `origin/main`; Vercel production deployed automatically.
+  - **Verify:** `https://pengajuskripsiuncp.vercel.app` → 200; remote bundle hash equals local `index-CRek6Pju.js`.
+- [ ] **Task 6.7b: Stage 3 E2E/browser/visual contract** `[HITL]`
+  - **Action:** run the 7 checks from `NEEDS-VALIDATION.md` §C (auth expiry, RLS error rendering, role isolation, stored HTML, offline drafts, PWA prompt, responsive/print).
+  - **Blocked by:** `e2e-inc/e2e`/browser automation not installed.
 
 - [ ] **Phase 6 Exit Gate (Outer Loop Verification)** `[HITL]`
   - **Verify (Outer Loop):** `bun run lint` + `bun run typecheck` + `bun run test` (or `test:smoke` on Bun/Windows); verify all `REQ-*` statuses in `PRD.md`; check `DESIGN.md` tokens against `src/style.css`; run a second-opinion diff review; then commit with a conventional message.

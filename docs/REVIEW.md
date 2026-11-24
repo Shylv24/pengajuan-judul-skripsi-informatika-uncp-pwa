@@ -449,7 +449,7 @@ Laporan HTML: `%TEMP%\opencode\architecture-review-20260812.html` (4 kandidat de
 
 ## 13. Security remediation — Stage 2 runtime audit (2026-11-24)
 
-Audit Cloudflare `security-audit-skill` dilanjutkan dari source-only (Tahap 1) ke eksekusi runtime terbatas pada project produksi `jskixyjnkeuvfqqtvdvs` dengan akun/data dummy ber-prefix `sa-`. Guard `ALLOW_PRODUCTION_SECURITY_TESTS=true` + project-ref; cleanup `finally` terverifikasi **0 residu** (profiles, proposals, supervisors, payment imports, push subscriptions, auth users, storage references). Tiga akun admin yang sudah ada tidak berubah dan tidak ada admin baru dalam 24 jam.
+Audit Cloudflare `security-audit-skill` dilanjutkan dari source-only (Tahap 1) ke eksekusi runtime terbatas pada project produksi `jskixyjnkeuvfqqtvdvs` dengan akun/data dummy ber-prefix `sa-`. Guard `ALLOW_PRODUCTION_SECURITY_TESTS=true` + project-ref; cleanup `finally` terverifikasi **0 residu** (profiles, proposals, supervisors, payment imports, push subscriptions, auth users, storage references). Tiga akun admin yang sudah ada tidak berubah dan tidak ada admin baru dalam 24 jam. Remediasi dikomit sebagai `8a2767e`.
 
 ### Baseline dan hasil
 
@@ -494,11 +494,12 @@ Temuan yang ditutup:
 | Vitest | **28 files / 126 tests pass** |
 | Build | PASS (`dist/sw.js`, 68 precache entries); scan `dist` tanpa `service_role`/VAPID private |
 | Migrasi remote | `0036` applied; Edge `push-diag`/`push-notify` deployed |
+| Deploy frontend | `https://pengajuskripsiuncp.vercel.app` → 200; bundle remote = local `index-CRek6Pju.js` |
 
 ### Risiko residual / belum selesai
 
 - **NV-04 residual:** student masih dapat memanggil `push-notify` dengan `role=kaprodi` (konten belum di-template server-side). Tidak ada target `user_id` arbitrer; spam ke semua Kaprodi masih mungkin sampai notifikasi submit dipindah ke server-side event.
-- **Deploy frontend:** Vercel CLI tidak memiliki kredensial; build lokal PASS tetapi klien signed-URL belum live. Push GitHub (jika integrasi Vercel aktif) atau `vercel --prod` setelah login.
+- **Deploy frontend:** selesai — push `8a2767e` memicu Vercel; HTML produksi memakai bundle lokal yang sama (`index-CRek6Pju.js`, HTTP 200).
 - **Tahap 3:** 7 cek browser/E2E/visual belum dijalankan (`e2e-inc/e2e` belum terpasang).
 - **Advisor:** 58 WARN / 0 ERROR tetap baseline; `NV-13` kini Kaprodi-only (jika Admin butuh override, perlu keputusan produk + migrasi baru).
 - **Audit artifacts:** `STAGE2-RESULTS.md`, `NEEDS-VALIDATION.md`, `REMEDIATION-PLAN.md` di `C:\Users\Agung Prasetyo\security-audit-skill\My-Web-Skripsi-PWA\run-1\`.
