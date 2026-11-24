@@ -449,7 +449,7 @@ Laporan HTML: `%TEMP%\opencode\architecture-review-20260812.html` (4 kandidat de
 
 ## 13. Security remediation — Stage 2 runtime audit (2026-11-24)
 
-Audit Cloudflare `security-audit-skill` dilanjutkan dari source-only (Tahap 1) ke eksekusi runtime terbatas pada project produksi `jskixyjnkeuvfqqtvdvs` dengan akun/data dummy ber-prefix `sa-`. Guard `ALLOW_PRODUCTION_SECURITY_TESTS=true` + project-ref; cleanup `finally` terverifikasi **0 residu** (profiles, proposals, supervisors, payment imports, push subscriptions, auth users, storage references). Tiga akun admin yang sudah ada tidak berubah dan tidak ada admin baru dalam 24 jam. Remediasi dikomit sebagai `8a2767e`.
+Audit Cloudflare `security-audit-skill` dilanjutkan dari source-only (Tahap 1) ke eksekusi runtime terbatas pada project produksi `jskixyjnkeuvfqqtvdvs` dengan akun/data dummy ber-prefix `sa-`. Guard `ALLOW_PRODUCTION_SECURITY_TESTS=true` + project-ref; cleanup `finally` terverifikasi **0 residu** (profiles, proposals, supervisors, payment imports, push subscriptions, auth users, storage references). Tiga akun admin yang sudah ada tidak berubah dan tidak ada admin baru dalam 24 jam. Remediasi dikomit sebagai `8a2767e`, dengan follow-up NV-04 `32cb178`.
 
 ### Baseline dan hasil
 
@@ -499,7 +499,7 @@ Temuan yang ditutup:
 ### Risiko residual / belum selesai
 
 - **NV-04:** ditutup penuh — student hanya bisa memicu event `proposal_submitted` untuk proposal miliknya yang sudah submitted; judul/isi/url di-override server.
-- **Deploy frontend:** selesai — push `8a2767e` memicu Vercel; HTML produksi memakai bundle lokal yang sama (HTTP 200), lalu event push NV-04 ikut ter-deploy.
+- **Deploy frontend:** selesai — push `8a2767e` + follow-up `32cb178` memicu Vercel; HTML produksi memakai bundle lokal yang sama (HTTP 200), termasuk event push NV-04.
 - **Tahap 3:** 7 cek browser/E2E/visual belum dijalankan (`e2e-inc/e2e` belum terpasang).
 - **Advisor:** 58 WARN / 0 ERROR tetap baseline; `NV-13` kini Kaprodi-only (jika Admin butuh override, perlu keputusan produk + migrasi baru).
 - **Audit artifacts:** `STAGE2-RESULTS.md`, `NEEDS-VALIDATION.md`, `REMEDIATION-PLAN.md` di `C:\Users\Agung Prasetyo\security-audit-skill\My-Web-Skripsi-PWA\run-1\`.

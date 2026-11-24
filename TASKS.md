@@ -8,7 +8,7 @@
 - **Current Active Task:** `Task 6.2 — On-device UAT sign-off` + `Task 6.7b — Stage 3 E2E` (security backend and frontend are live).
 - **Session Status:** `Security Batch 0–2 deployed; UAT + Stage 3 E2E pending`.
 - **Active Worktree / Branch:** `main` — security remediation committed/pushed; UAT/E2E pending.
-- **Last Completed Task:** `Stage 2 security remediation` (2026-11-24: migration `0036`, hardened `push-diag`/`push-notify`, private `references` bucket + signed URLs; commit `8a2767e`; Vercel production matches the local bundle); prior `Task 6.4` review and `Task 6.3` advisors baseline.
+- **Last Completed Task:** `Stage 2 security remediation` (2026-11-24: migration `0036`, hardened `push-diag`/`push-notify`, private `references` bucket + signed URLs; commits `8a2767e` + `32cb178`; Vercel production matches the local bundle); prior `Task 6.4` review and `Task 6.3` advisors baseline.
 - **Recently Modified Files:**
   - `supabase/migrations/0036_security_hardening.sql` — signup role, proposal state machine, RPC boundaries, RLS, private references bucket, payment import fix.
   - `supabase/functions/push-diag/index.ts`, `supabase/functions/push-notify/index.ts` — admin/caller/target authorization.
