@@ -33,6 +33,8 @@ export async function sendPushToRole(input: {
   title: string
   body: string
   url?: string
+  event?: 'proposal_submitted'
+  proposalId?: string
 }): Promise<void> {
   const { error } = await supabase.functions.invoke('push-notify', {
     body: {
@@ -40,6 +42,8 @@ export async function sendPushToRole(input: {
       title: input.title,
       body: input.body,
       url: input.url ?? '/kaprodi',
+      ...(input.event ? { event: input.event } : {}),
+      ...(input.proposalId ? { proposal_id: input.proposalId } : {}),
     },
   })
   if (error) throw error

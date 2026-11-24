@@ -65,7 +65,9 @@ Deno.serve(async (req) => {
     }
     const callerRole = caller.role as 'student' | 'kaprodi' | 'admin'
 
-    const { user_id, role, title, body, url } = await req.json()
+    const input = await req.json()
+    const { user_id, role, event, proposal_id } = input
+    let { title, body, url } = input
     if ((!user_id && !role) || !title) {
       return new Response(JSON.stringify({ error: 'title and (user_id or role) required' }), {
         status: 400,
@@ -78,6 +80,32 @@ Deno.serve(async (req) => {
         status: 403,
         headers: { 'Content-Type': 'application/json' },
       })
+    }
+
+    // Student submit notification: require a server-verified event and own
+    // submitted proposal; replace client-supplied content with fixed copy.
+    if (callerRole === 'student' && role === 'kaprodi') {
+      if (event !== 'proposal_submitted' || typeof proposal_id !== 'string') {
+        return new Response(JSON.stringify({ error: 'A proposal_submitted event is required' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
+      const { data: proposal } = await supabase
+        .from('proposals')
+        .select('status')
+        .eq('id', proposal_id)
+        .eq('student_id', userData.user.id)
+        .maybeSingle()
+      if (!proposal || !['submitted', 'under_review'].includes(proposal.status)) {
+        return new Response(JSON.stringify({ error: 'Proposal not submitted by caller' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
+      title = 'Pengajuan Judul Baru'
+      body = 'Ada pengajuan judul skripsi yang menunggu tinjauan.'
+      url = '/kaprodi'
     }
 
     // Students may only notify the Kaprodi role (submit event). They may not

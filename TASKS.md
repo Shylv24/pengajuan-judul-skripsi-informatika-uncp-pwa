@@ -15,11 +15,11 @@
   - `src/lib/supabase/references.ts`, `src/features/proposals/ReferenceManager.vue`, `src/features/kaprodi/ReviewDetail.vue` — signed reference URLs.
   - `scripts/verify-security-and-rules.ts` — 44-check runtime harness (production guard, cleanup).
   - `AGENTS.md`, `ARCHITECTURE.md`, `PRD.md`, `DESIGN.md` — five-file contract (earlier).
-- **Verification (2026-11-24):** `scripts/verify-security-and-rules.ts` → **44/44 PASS** on production dummy data (cleanup 0 residue; 3 existing admins unchanged); `bun run typecheck` → clean; focused ESLint → 0 errors; `bunx vitest run --no-file-parallelism` → **28 files / 126 tests passed**; `bun run build` → PASS (`dist/sw.js`, 68 precache entries); `dist` scan → no `service_role`/VAPID private strings; migration `0036` applied; both Edge functions deployed; `https://pengajuskripsiuncp.vercel.app` returns 200 with the local bundle hash `index-CRek6Pju.js`.
+- **Verification (2026-11-24):** `scripts/verify-security-and-rules.ts` → **46/46 PASS** on production dummy data (cleanup 0 residue; 3 existing admins unchanged); `bun run typecheck` → clean; focused ESLint → 0 errors; `bunx vitest run --no-file-parallelism` → **28 files / 126 tests passed**; `bun run build` → PASS (`dist/sw.js`, 68 precache entries); `dist` scan → no `service_role`/VAPID private strings; migration `0036` applied; both Edge functions deployed; `https://pengajuskripsiuncp.vercel.app` returns 200 and serves the local production build.
 - **Active Blockers / Pending Human Decisions:**
   - `OQ-01` — on-device UAT (Android Chrome + installed iOS PWA) still the release gate.
   - Stage 3 E2E/browser/visual contract not executed (`e2e-inc/e2e` not installed).
-  - Advisor baseline 58 WARN / 0 ERROR remains; `NV-04` residual: students can still broadcast `role=kaprodi` (no arbitrary `user_id`).
+  - Advisor baseline 58 WARN / 0 ERROR remains.
 - **Compaction Rule:** after completing 1–2 tasks (or at 50–60% context), commit a clean checkpoint, update this block, and start a fresh session with the Resume Prompt below.
 - **Next Immediate Step (Resume Prompt):**
   > *"Read `AGENTS.md` and `TASKS.md`. Execute **Task 6.2** (on-device UAT) and **Task 6.7b** (Stage 3 E2E). Do not change the Kaprodi-only decision rule without a product decision."*
@@ -106,10 +106,10 @@
   - **Verify:** migration `0036` applied; both Edge functions deployed; reference download moved to 10-minute signed URLs.
 - [x] **Task 6.6: Re-run runtime security suite** `[HITL]`
   - **Action:** `ALLOW_PRODUCTION_SECURITY_TESTS=true bun run scripts/verify-security-and-rules.ts` with dummy prefix + `finally` cleanup.
-  - **Verify:** **44/44 PASS**, 0 residue; 3 existing admins unchanged; `bun run typecheck` clean; 126/126 tests; build PASS.
+  - **Verify:** **46/46 PASS**, 0 residue; 3 existing admins unchanged; `bun run typecheck` clean; 126/126 tests; build PASS.
 - [x] **Task 6.7a: Deploy the signed-URL client** `[HITL]`
   - **Action:** push `8a2767e` to `origin/main`; Vercel production deployed automatically.
-  - **Verify:** `https://pengajuskripsiuncp.vercel.app` → 200; remote bundle hash equals local `index-CRek6Pju.js`.
+  - **Verify:** `https://pengajuskripsiuncp.vercel.app` → 200; remote bundle matches the local build.
 - [ ] **Task 6.7b: Stage 3 E2E/browser/visual contract** `[HITL]`
   - **Action:** run the 7 checks from `NEEDS-VALIDATION.md` §C (auth expiry, RLS error rendering, role isolation, stored HTML, offline drafts, PWA prompt, responsive/print).
   - **Blocked by:** `e2e-inc/e2e`/browser automation not installed.

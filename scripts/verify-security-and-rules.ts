@@ -641,6 +641,10 @@ async function main(): Promise<void> {
     const token = (await studentA.client.auth.getSession()).data.session?.access_token ?? null
     const res = await functionCall('push-notify', token, { user_id: kaprodi.id, title: `${PREFIX} audit`, body: 'audit', url: '/notifikasi' })
     record({ id: 'S12-push-notify', req: 'REQ-NOTIF-02', scenario: 'Student sends push to Kaprodi user id', expected: '403', actual: `status=${res.status} ${res.text.slice(0, 80)}`, status: res.status === 403 ? 'PASS' : 'FAIL' })
+    const noEvent = await functionCall('push-notify', token, { role: 'kaprodi', title: `${PREFIX} audit`, body: 'audit', url: '/kaprodi' })
+    record({ id: 'S12-push-role-spoof', req: 'REQ-NOTIF-02', scenario: 'Student broadcasts role=kaprodi without event', expected: '403', actual: `status=${noEvent.status}`, status: noEvent.status === 403 ? 'PASS' : 'FAIL' })
+    const forged = await functionCall('push-notify', token, { role: 'kaprodi', event: 'proposal_submitted', proposal_id: crypto.randomUUID(), title: `${PREFIX} audit`, body: 'audit', url: '/kaprodi' })
+    record({ id: 'S12-push-forged-proposal', req: 'REQ-NOTIF-02', scenario: 'Student sends event for a proposal they do not own', expected: '403', actual: `status=${forged.status}`, status: forged.status === 403 ? 'PASS' : 'FAIL' })
   } catch (e) {
     record({ id: 'S12-push-notify', req: 'REQ-NOTIF-02', scenario: 'Student sends push to Kaprodi user id', expected: '403', actual: safeMessage(e), status: 'SKIP' })
   }

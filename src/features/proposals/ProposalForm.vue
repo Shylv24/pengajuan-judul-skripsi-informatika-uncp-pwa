@@ -367,6 +367,8 @@ async function doSubmit() {
         title: 'Pengajuan Baru',
         body: `"${submitted.proposed_title || 'Judul skripsi'}" menunggu tinjauan.`,
         url: '/kaprodi',
+        event: 'proposal_submitted',
+        proposalId: serverId.value,
       })
     } catch {
       // Ignore push failures.

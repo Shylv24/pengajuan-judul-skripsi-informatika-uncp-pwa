@@ -457,7 +457,7 @@ Audit Cloudflare `security-audit-skill` dilanjutkan dari source-only (Tahap 1) k
 |---|---|
 | Tahap 1 (source-only) | 10 `needs_validation`, 4 `rejected`; 0 confirmed |
 | Tahap 2 (runtime, sebelum fix) | 44 checks — **29 PASS / 15 FAIL / 0 SKIP** |
-| Setelah remediasi `0036` + Edge deploy | 44 checks — **44 PASS / 0 FAIL / 0 SKIP** |
+| Setelah remediasi `0036` + Edge deploy | 46 checks — **46 PASS / 0 FAIL / 0 SKIP** |
 
 Temuan yang ditutup:
 
@@ -471,7 +471,7 @@ Temuan yang ditutup:
 | NV-14 | CSV valid gagal `unmatched_count`; CSV tanpa `nim` partial write | `coalesce(array_length(...),0)`; tolak file tanpa NIM sebelum insert batch |
 | NV-02 | Bucket `references` tidak ada | bucket private + policy owner/reviewer; unduhan memakai signed URL 10 menit |
 | NV-09 | Student bisa `push-diag` | Edge function mensyaratkan admin JWT |
-| NV-04 | Student bisa `push-notify` ke `user_id` Kaprodi | target `user_id` ditolak untuk student; Kaprodi hanya boleh menargetkan student; broadcast `student/admin` admin-only |
+| NV-04 | Student bisa `push-notify` ke `user_id` Kaprodi | target `user_id` ditolak; student `role=kaprodi` wajib `event=proposal_submitted` + proposal milik sendiri, konten di-override server |
 
 ### Perubahan kode
 
@@ -488,18 +488,18 @@ Temuan yang ditutup:
 
 | Gate | Hasil |
 |---|---|
-| Runtime suite | **44/44 PASS**, cleanup 0 residue |
+| Runtime suite | **46/46 PASS**, cleanup 0 residue |
 | `bun run typecheck` | clean |
 | Focused ESLint | 0 errors |
 | Vitest | **28 files / 126 tests pass** |
 | Build | PASS (`dist/sw.js`, 68 precache entries); scan `dist` tanpa `service_role`/VAPID private |
 | Migrasi remote | `0036` applied; Edge `push-diag`/`push-notify` deployed |
-| Deploy frontend | `https://pengajuskripsiuncp.vercel.app` → 200; bundle remote = local `index-CRek6Pju.js` |
+| Deploy frontend | `https://pengajuskripsiuncp.vercel.app` → 200; remote bundle matches the local build |
 
 ### Risiko residual / belum selesai
 
-- **NV-04 residual:** student masih dapat memanggil `push-notify` dengan `role=kaprodi` (konten belum di-template server-side). Tidak ada target `user_id` arbitrer; spam ke semua Kaprodi masih mungkin sampai notifikasi submit dipindah ke server-side event.
-- **Deploy frontend:** selesai — push `8a2767e` memicu Vercel; HTML produksi memakai bundle lokal yang sama (`index-CRek6Pju.js`, HTTP 200).
+- **NV-04:** ditutup penuh — student hanya bisa memicu event `proposal_submitted` untuk proposal miliknya yang sudah submitted; judul/isi/url di-override server.
+- **Deploy frontend:** selesai — push `8a2767e` memicu Vercel; HTML produksi memakai bundle lokal yang sama (HTTP 200), lalu event push NV-04 ikut ter-deploy.
 - **Tahap 3:** 7 cek browser/E2E/visual belum dijalankan (`e2e-inc/e2e` belum terpasang).
 - **Advisor:** 58 WARN / 0 ERROR tetap baseline; `NV-13` kini Kaprodi-only (jika Admin butuh override, perlu keputusan produk + migrasi baru).
 - **Audit artifacts:** `STAGE2-RESULTS.md`, `NEEDS-VALIDATION.md`, `REMEDIATION-PLAN.md` di `C:\Users\Agung Prasetyo\security-audit-skill\My-Web-Skripsi-PWA\run-1\`.
