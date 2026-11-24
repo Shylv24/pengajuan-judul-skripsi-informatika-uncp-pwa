@@ -46,6 +46,8 @@ export async function uploadReferenceFile(
   return path
 }
 
-export function referenceFileUrl(path: string): string {
-  return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
+export async function referenceFileUrl(path: string): Promise<string> {
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 60 * 10)
+  if (error) throw error
+  return data.signedUrl
 }

@@ -1,31 +1,29 @@
 # TASKS.md — UNCP Skripsi Proposal PWA Execution & Session Memory
 
-> **Active Milestone:** v1.0 title-submission PWA · **Last Updated:** `2026-11-23`
+> **Active Milestone:** v1.0 title-submission PWA · **Last Updated:** `2026-11-24`
 > **Contract Links:** [`AGENTS.md`](AGENTS.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`PRD.md`](PRD.md) · [`DESIGN.md`](DESIGN.md)
 
 ## 1. 🔄 Session State & Handoff
 
-- **Current Active Task:** `Task 6.2 — On-device UAT sign-off (the only remaining release gate)`
-- **Session Status:** `Blocked — waiting on human UAT` (docs migration + remote verification complete)
-- **Active Worktree / Branch:** `main` — clean and synced with `origin/main`; HEAD contains the docs migration commit(s).
-- **Last Completed Task:** `Task 6.4 — independent second-opinion review` (2026-11-23: verdict PASS WITH FIXES, all High findings fixed); earlier `Task 6.3` remote schema/advisors (35/35, 58 WARN / 0 ERROR) and `Task 6.1` docs migration; previous: `Phase 5b` (2026-08-07) and auth polish through 2026-08-13.
+- **Current Active Task:** `Task 6.2 — On-device UAT sign-off` + `Task 6.7 — deploy frontend/E2E` (security remediation is applied and verified at the backend).
+- **Session Status:** `Security Batch 0–2 applied to production; frontend deploy + UAT pending`.
+- **Active Worktree / Branch:** `main` — security changes committed in HEAD (migration `0036`, Edge functions, reference signed URLs, verification harness).
+- **Last Completed Task:** `Stage 2 security remediation` (2026-11-24: migration `0036`, hardened `push-diag`/`push-notify`, private `references` bucket + signed URLs); prior `Task 6.4` review and `Task 6.3` advisors baseline.
 - **Recently Modified Files:**
-  - `AGENTS.md` — rewritten as the compact operational hub (routing, commands, firewalls, footguns).
-  - `ARCHITECTURE.md` — new spatial map: codemap, boundaries, firewalls, ADRs, extension recipes.
-  - `PRD.md` — new semantic contract: `REQ-*`, data models, RPC/Edge contracts, edge cases, NFRs.
-  - `DESIGN.md` — new visual contract (design.md spec tokens, dark-mode rules, print rules).
-  - `TASKS.md` — this execution memory.
-  - `docs/prompts/PROMPT_*.md` — master prompt templates stored per their storage notes.
-  - `README.md` — documentation map and ADR links updated.
-  - `src/style.css`, `src/composables/useOfflineSync.ts` — retargeted stale doc comments to the root contracts (comments only).
-  - Deleted (superseded): `docs/PLANNING.md`, `docs/DESIGN.md`, `docs/STITCH_MCP_SETUP.md`, `docs/STITCH_OPUS_WORKFLOW.md`, `PRODUCT.md`.
-- **Verification (2026-11-23):** `bun run lint` → 0 errors (647 pre-existing style warnings); `bun run typecheck` → clean; `bunx vitest run --no-file-parallelism` → **28 files / 126 tests passed** (`bun run test` hits the known Windows worker `EPERM` temp issue); all local links in the root contracts and README resolve; `bunx supabase migration list --linked` → 35/35 applied; `bunx supabase db advisors --linked` → **58 WARN / 0 ERROR** (matches the `REVIEW §11` baseline); independent review → **PASS WITH FIXES**, all High findings fixed; DESIGN YAML tokens → 31/31 exist in `src/style.css` and all `{colors.*}` / `{rounded.*}` refs resolve; `bun run build` → passes with `TEMP`/`TMP` pointed at a writable folder (PWA generated, 68 precache entries ≈ 3.3 MB); the plain build hits the Windows Workbox temp `EPERM`.
+  - `supabase/migrations/0036_security_hardening.sql` — signup role, proposal state machine, RPC boundaries, RLS, private references bucket, payment import fix.
+  - `supabase/functions/push-diag/index.ts`, `supabase/functions/push-notify/index.ts` — admin/caller/target authorization.
+  - `src/lib/supabase/references.ts`, `src/features/proposals/ReferenceManager.vue`, `src/features/kaprodi/ReviewDetail.vue` — signed reference URLs.
+  - `scripts/verify-security-and-rules.ts` — 44-check runtime harness (production guard, cleanup).
+  - `AGENTS.md`, `ARCHITECTURE.md`, `PRD.md`, `DESIGN.md` — five-file contract (earlier).
+- **Verification (2026-11-24):** `scripts/verify-security-and-rules.ts` → **44/44 PASS** on production dummy data (cleanup 0 residue; 3 existing admins unchanged); `bun run typecheck` → clean; focused ESLint → 0 errors; `bunx vitest run --no-file-parallelism` → **28 files / 126 tests passed**; `bun run build` → PASS (`dist/sw.js`, 68 precache entries) with writable `TEMP`; `dist` scan → no `service_role`/VAPID private strings; migration `0036` applied; both Edge functions deployed.
 - **Active Blockers / Pending Human Decisions:**
-  - `OQ-01` — on-device UAT sign-off (Android Chrome + installed iOS PWA) is still the release gate; requires a human tester.
-  - Remote schema verified on 2026-11-23 (`0001`–`0035` applied; 58 WARN / 0 ERROR advisors) — no action needed.
+  - `OQ-01` — on-device UAT (Android Chrome + installed iOS PWA) still the release gate.
+  - Frontend production deploy: Vercel CLI has no credentials; push GitHub (Vercel integration) or run `vercel --prod` after login.
+  - Stage 3 E2E/browser/visual contract not executed (`e2e-inc/e2e` not installed).
+  - Advisor baseline 58 WARN / 0 ERROR remains; `NV-04` residual: students can still broadcast `role=kaprodi` (no arbitrary `user_id`).
 - **Compaction Rule:** after completing 1–2 tasks (or at 50–60% context), commit a clean checkpoint, update this block, and start a fresh session with the Resume Prompt below.
 - **Next Immediate Step (Resume Prompt):**
-  > *"Read `AGENTS.md` and `TASKS.md`. Execute **Task 6.2** (on-device UAT: student submit → approve → assign → Lampiran, offline draft, push, install prompt), record findings here, then close the Phase 6 exit gate."*
+  > *"Read `AGENTS.md` and `TASKS.md`. Deploy the frontend (Vercel) so signed reference URLs go live; then execute **Task 6.2** (on-device UAT) and **Task 6.7** (Stage 3 E2E). Do not change the Kaprodi-only decision rule without a product decision."*
 
 ## 2. 📊 Milestone Overview
 
@@ -101,6 +99,18 @@
   - **Files:** working-tree diff
   - **Action:** Independent reviewer audited the diff against code, deleted docs, links, secrets, and five-file structure.
   - **Verify:** verdict `PASS WITH FIXES`, no Critical findings; all High findings fixed in this migration — DESIGN token names aligned to `src/style.css`, PRD gained supervisor-reversal/one-title/push-notify-matrix/registration-precedence rules, two stale code comments retargeted, Superadmin runbook added, metrics re-based on committed artifacts.
+
+- [x] **Task 6.5: Stage 2 security remediation (Batch 0–2)** `[HITL]`
+  - **Refs:** `NEEDS-VALIDATION.md` (audit run), `STAGE2-RESULTS.md`, `REMEDIATION-PLAN.md`
+  - **Files:** `supabase/migrations/0036_security_hardening.sql`, `supabase/functions/push-diag|push-notify/index.ts`, `src/lib/supabase/references.ts`, `src/features/proposals/ReferenceManager.vue`, `src/features/kaprodi/ReviewDetail.vue`
+  - **Action:** Closed NV-11 (signup role), NV-01 (self-approval), NV-03 (post-submit refs), NV-05/06/07/10 (RLS/PII), NV-12/13 (staff/Admin boundaries), NV-14 (payment import), NV-02 (private references bucket).
+  - **Verify:** migration `0036` applied; both Edge functions deployed; reference download moved to 10-minute signed URLs.
+- [x] **Task 6.6: Re-run runtime security suite** `[HITL]`
+  - **Action:** `ALLOW_PRODUCTION_SECURITY_TESTS=true bun run scripts/verify-security-and-rules.ts` with dummy prefix + `finally` cleanup.
+  - **Verify:** **44/44 PASS**, 0 residue; 3 existing admins unchanged; `bun run typecheck` clean; 126/126 tests; build PASS.
+- [ ] **Task 6.7: Deploy frontend + Stage 3 E2E** `[HITL]`
+  - **Action:** deploy the signed-URL client (Vercel login or GitHub push), then run the 7 browser/E2E checks from `NEEDS-VALIDATION.md` §C.
+  - **Blocked by:** no Vercel credentials in CLI; `e2e-inc/e2e`/browser automation not installed.
 
 - [ ] **Phase 6 Exit Gate (Outer Loop Verification)** `[HITL]`
   - **Verify (Outer Loop):** `bun run lint` + `bun run typecheck` + `bun run test` (or `test:smoke` on Bun/Windows); verify all `REQ-*` statuses in `PRD.md`; check `DESIGN.md` tokens against `src/style.css`; run a second-opinion diff review; then commit with a conventional message.

@@ -61,6 +61,16 @@ async function remove(id: string) {
   await load()
 }
 
+async function openReference(path: string) {
+  error.value = ''
+  try {
+    const url = await referenceFileUrl(path)
+    window.open(url, '_blank', 'noopener,noreferrer')
+  } catch (e) {
+    error.value = formatSupabaseError(e)
+  }
+}
+
 onMounted(load)
 </script>
 
@@ -109,10 +119,10 @@ onMounted(load)
             </p>
             <a
               v-if="r.file_path"
-              :href="referenceFileUrl(r.file_path)"
-              target="_blank"
+              href="#"
               rel="noopener"
               class="mt-1 inline-flex items-center gap-1 text-caption font-medium text-secondary hover:underline"
+              @click.prevent="openReference(r.file_path)"
             >
               <Paperclip
                 class="h-3.5 w-3.5"

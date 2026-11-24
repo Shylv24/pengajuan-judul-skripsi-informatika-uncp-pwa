@@ -52,6 +52,19 @@ Deno.serve(async (req) => {
       })
     }
 
+    const { data: caller } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', userData.user.id)
+      .maybeSingle()
+    if (!caller) {
+      return new Response(JSON.stringify({ error: 'Profile not found' }), {
+        status: 403,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+    const callerRole = caller.role as 'student' | 'kaprodi' | 'admin'
+
     const { user_id, role, title, body, url } = await req.json()
     if ((!user_id && !role) || !title) {
       return new Response(JSON.stringify({ error: 'title and (user_id or role) required' }), {
@@ -60,14 +73,36 @@ Deno.serve(async (req) => {
       })
     }
 
-    if (role === 'student' || role === 'admin') {
-      const { data: profile } = await supabase
+    if ((role === 'student' || role === 'admin') && callerRole !== 'admin') {
+      return new Response(JSON.stringify({ error: 'Admin only for this broadcast' }), {
+        status: 403,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+
+    // Students may only notify the Kaprodi role (submit event). They may not
+    // address an arbitrary user_id. Kaprodi may notify students; Admin may
+    // notify anyone.
+    if (user_id && callerRole !== 'admin') {
+      if (callerRole === 'student') {
+        return new Response(JSON.stringify({ error: 'Students cannot target a user_id' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
+      const { data: target } = await supabase
         .from('profiles')
         .select('role')
-        .eq('id', userData.user.id)
+        .eq('id', user_id)
         .maybeSingle()
-      if (profile?.role !== 'admin') {
-        return new Response(JSON.stringify({ error: 'Admin only for this broadcast' }), {
+      if (!target) {
+        return new Response(JSON.stringify({ error: 'Recipient not found' }), {
+          status: 404,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
+      if (callerRole !== 'kaprodi' || target.role !== 'student') {
+        return new Response(JSON.stringify({ error: 'Forbidden recipient' }), {
           status: 403,
           headers: { 'Content-Type': 'application/json' },
         })

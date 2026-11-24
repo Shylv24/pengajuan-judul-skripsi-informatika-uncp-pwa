@@ -446,3 +446,59 @@ Laporan HTML: `%TEMP%\opencode\architecture-review-20260812.html` (4 kandidat de
 | NIM validation inkonsistensi (`isValidNim` digit-only vs `parsePaymentCsv` alfanumerik) | Tidak diperbaiki — requires domain keputusan apakah NIM bisa alfanumerik; saat ini NIM kampus hanya digit, jadi tidak berdampak |
 | Race condition `signUp` (`checkNimAvailable` bukan lock) | Sudah termitigasi oleh unique constraint DB + error handling di `RegisterView` |
 | UAT on-device | Masih sisa — login NIM, review Kaprodi, assign pembimbing, import CSV, unduh panduan, push notification |
+
+## 13. Security remediation — Stage 2 runtime audit (2026-11-24)
+
+Audit Cloudflare `security-audit-skill` dilanjutkan dari source-only (Tahap 1) ke eksekusi runtime terbatas pada project produksi `jskixyjnkeuvfqqtvdvs` dengan akun/data dummy ber-prefix `sa-`. Guard `ALLOW_PRODUCTION_SECURITY_TESTS=true` + project-ref; cleanup `finally` terverifikasi **0 residu** (profiles, proposals, supervisors, payment imports, push subscriptions, auth users, storage references). Tiga akun admin yang sudah ada tidak berubah dan tidak ada admin baru dalam 24 jam.
+
+### Baseline dan hasil
+
+| Tahap | Hasil |
+|---|---|
+| Tahap 1 (source-only) | 10 `needs_validation`, 4 `rejected`; 0 confirmed |
+| Tahap 2 (runtime, sebelum fix) | 44 checks — **29 PASS / 15 FAIL / 0 SKIP** |
+| Setelah remediasi `0036` + Edge deploy | 44 checks — **44 PASS / 0 FAIL / 0 SKIP** |
+
+Temuan yang ditutup:
+
+| ID | Temuan | Perbaikan |
+|---|---|---|
+| NV-11 | Signup publik dengan metadata `role=admin` menjadi admin | `handle_new_user` selalu membuat `student`; promosi staf hanya via service role/`db-clean` profile upsert |
+| NV-01 | Mahasiswa self-approve `status=approved` (insert/update) | trigger `guard_proposal_status_transition`: insert hanya `draft`; update hanya `draft/revision_required → submitted` |
+| NV-03 | Referensi bisa ditambah setelah submit | policy `proposal_references` mensyaratkan `draft/revision_required` |
+| NV-05/06/07/10 | PII/agregat lintas role | `search_students` & `admin_dashboard_stats` admin-only; `check_student_eligibility` caller-scoped; `push_subscriptions` own-only |
+| NV-12/13 | Kaprodi ubah `submission_stage`; Admin panggil `decide_proposal` | guard menolak kolom keputusan di luar RPC; `decide_proposal` Kaprodi-only |
+| NV-14 | CSV valid gagal `unmatched_count`; CSV tanpa `nim` partial write | `coalesce(array_length(...),0)`; tolak file tanpa NIM sebelum insert batch |
+| NV-02 | Bucket `references` tidak ada | bucket private + policy owner/reviewer; unduhan memakai signed URL 10 menit |
+| NV-09 | Student bisa `push-diag` | Edge function mensyaratkan admin JWT |
+| NV-04 | Student bisa `push-notify` ke `user_id` Kaprodi | target `user_id` ditolak untuk student; Kaprodi hanya boleh menargetkan student; broadcast `student/admin` admin-only |
+
+### Perubahan kode
+
+| Area | File | Perubahan |
+|---|---|---|
+| Migrasi | `supabase/migrations/0036_security_hardening.sql` | auth trigger, proposal guards, RPC boundaries, RLS, storage bucket/policies, import fix |
+| Edge | `supabase/functions/push-notify/index.ts` | caller/target authorization; student tidak bisa address `user_id` |
+| Edge | `supabase/functions/push-diag/index.ts` | admin-only diagnostics |
+| Klien | `src/lib/supabase/references.ts` | `referenceFileUrl` → `createSignedUrl` 600 detik |
+| UI | `ReferenceManager.vue`, `ReviewDetail.vue` | buka PDF via signed URL, bukan public URL |
+| Harness | `scripts/verify-security-and-rules.ts` | 44-check runtime suite, production guard, cleanup |
+
+### Verifikasi
+
+| Gate | Hasil |
+|---|---|
+| Runtime suite | **44/44 PASS**, cleanup 0 residue |
+| `bun run typecheck` | clean |
+| Focused ESLint | 0 errors |
+| Vitest | **28 files / 126 tests pass** |
+| Build | PASS (`dist/sw.js`, 68 precache entries); scan `dist` tanpa `service_role`/VAPID private |
+| Migrasi remote | `0036` applied; Edge `push-diag`/`push-notify` deployed |
+
+### Risiko residual / belum selesai
+
+- **NV-04 residual:** student masih dapat memanggil `push-notify` dengan `role=kaprodi` (konten belum di-template server-side). Tidak ada target `user_id` arbitrer; spam ke semua Kaprodi masih mungkin sampai notifikasi submit dipindah ke server-side event.
+- **Deploy frontend:** Vercel CLI tidak memiliki kredensial; build lokal PASS tetapi klien signed-URL belum live. Push GitHub (jika integrasi Vercel aktif) atau `vercel --prod` setelah login.
+- **Tahap 3:** 7 cek browser/E2E/visual belum dijalankan (`e2e-inc/e2e` belum terpasang).
+- **Advisor:** 58 WARN / 0 ERROR tetap baseline; `NV-13` kini Kaprodi-only (jika Admin butuh override, perlu keputusan produk + migrasi baru).
+- **Audit artifacts:** `STAGE2-RESULTS.md`, `NEEDS-VALIDATION.md`, `REMEDIATION-PLAN.md` di `C:\Users\Agung Prasetyo\security-audit-skill\My-Web-Skripsi-PWA\run-1\`.

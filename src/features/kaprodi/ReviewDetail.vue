@@ -89,6 +89,16 @@ async function notify(title: string, body: string) {
   }
 }
 
+async function openReference(path: string) {
+  error.value = ''
+  try {
+    const url = await referenceFileUrl(path)
+    window.open(url, '_blank', 'noopener,noreferrer')
+  } catch (e) {
+    error.value = formatSupabaseError(e)
+  }
+}
+
 async function approve() {
   if (!proposal.value || !auth.userId) return
   busy.value = true
@@ -331,11 +341,11 @@ onMounted(load)
             </p>
             <a
               v-if="r.file_path"
-              :href="referenceFileUrl(r.file_path)"
-              target="_blank"
+              href="#"
               rel="noopener"
               class="shrink-0 rounded-lg p-1.5 text-on-surface-variant hover:bg-surface-variant/60 hover:text-primary"
               aria-label="Unduh berkas"
+              @click.prevent="openReference(r.file_path)"
             >
               <Download
                 class="h-5 w-5"
