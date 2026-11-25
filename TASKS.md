@@ -121,8 +121,8 @@
   - **Refs:** `STAGE3-E2E.md` §4; `NEEDS-VALIDATION.md` §C.
 - [x] **Task 6.7d: Role-based screenshot documentation** `[AFK]`
   - **Files:** `docs/screenshoot/**`
-  - **Action:** captured 27 route views (4 umum, 7 mahasiswa, 4 Kaprodi, 12 Admin) at desktop 1440 and mobile 390, composed side-by-side on white, and wrote one-paragraph-per-page role documentation.
-  - **Verify:** 27 PNG at 3980 px / 300 DPI; every page exactly one paragraph; `manifest.json` has 27 entries; no source/DB changes; demo fixtures only.
+  - **Action:** captured 27 route views (4 umum, 7 mahasiswa, 4 Kaprodi, 12 Admin) at standard desktop 1440×900 and mobile 390×844 viewports, composed side-by-side on white, and wrote one-paragraph-per-page role documentation.
+  - **Verify:** 27 PNG at 3980×2152 / 300 DPI; every page exactly one paragraph; `manifest.json` has 27 entries; no source/DB changes; demo fixtures only.
 
 - [ ] **Phase 6 Exit Gate (Outer Loop Verification)** `[HITL]`
   - **Verify (Outer Loop):** `bun run lint` + `bun run typecheck` + `bun run test` (or `test:smoke` on Bun/Windows); verify all `REQ-*` statuses in `PRD.md`; check `DESIGN.md` tokens against `src/style.css`; run a second-opinion diff review; then commit with a conventional message.

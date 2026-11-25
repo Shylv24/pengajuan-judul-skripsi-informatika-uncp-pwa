@@ -1,6 +1,6 @@
 # Dokumentasi Antarmuka — Role Kaprodi
 
-Dokumentasi ini menjelaskan halaman yang digunakan Ketua Program Studi untuk meninjau pengajuan judul mahasiswa. Gambar menggunakan data contoh dengan identitas mahasiswa dan dosen fiktif.
+Dokumentasi ini menjelaskan halaman yang digunakan Ketua Program Studi untuk meninjau pengajuan judul mahasiswa. Gambar menggunakan data contoh dengan identitas mahasiswa dan dosen fiktif. Gambar memperlihatkan bagian utama pada ukuran layar standar; bagian halaman yang tidak terlihat dijelaskan dalam uraian.
 
 ## 01 — Antrian Pengajuan
 

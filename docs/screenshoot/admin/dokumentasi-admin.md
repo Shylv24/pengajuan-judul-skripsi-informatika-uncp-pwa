@@ -1,6 +1,6 @@
 # Dokumentasi Antarmuka — Role Admin
 
-Dokumentasi ini menjelaskan halaman pengelolaan yang digunakan admin program studi untuk memantau, memverifikasi, dan mengatur layanan pengajuan judul skripsi. Gambar menggunakan data contoh dengan identitas mahasiswa dan dosen fiktif.
+Dokumentasi ini menjelaskan halaman pengelolaan yang digunakan admin program studi untuk memantau, memverifikasi, dan mengatur layanan pengajuan judul skripsi. Gambar menggunakan data contoh dengan identitas mahasiswa dan dosen fiktif. Gambar memperlihatkan bagian utama pada ukuran layar standar; bagian halaman yang tidak terlihat dijelaskan dalam uraian.
 
 ## 01 — Ringkasan
 

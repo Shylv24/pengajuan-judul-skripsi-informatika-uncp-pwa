@@ -1,6 +1,6 @@
 # Dokumentasi Antarmuka — Role Mahasiswa
 
-Dokumentasi ini menjelaskan halaman-halaman yang digunakan mahasiswa mulai dari memantau kelayakan, mengajukan judul, memantau proses, hingga mencetak lampiran. Seluruh gambar menggunakan data contoh dengan identitas mahasiswa fiktif.
+Dokumentasi ini menjelaskan halaman-halaman yang digunakan mahasiswa mulai dari memantau kelayakan, mengajukan judul, memantau proses, hingga mencetak lampiran. Seluruh gambar menggunakan data contoh dengan identitas mahasiswa fiktif. Gambar memperlihatkan bagian utama pada ukuran layar standar; bagian halaman yang tidak terlihat dijelaskan dalam uraian.
 
 ## 01 — Halaman Utama Mahasiswa
 
