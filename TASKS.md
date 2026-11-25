@@ -1,19 +1,20 @@
 # TASKS.md — UNCP Skripsi Proposal PWA Execution & Session Memory
 
-> **Active Milestone:** v1.0 title-submission PWA · **Last Updated:** `2026-11-24`
+> **Active Milestone:** v1.0 title-submission PWA · **Last Updated:** `2026-11-25`
 > **Contract Links:** [`AGENTS.md`](AGENTS.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`PRD.md`](PRD.md) · [`DESIGN.md`](DESIGN.md)
 
 ## 1. 🔄 Session State & Handoff
 
 - **Current Active Task:** `Task 6.2 — On-device UAT sign-off` + `Task 6.7c — offline-draft/idempotency + repeated-listener stress` (Stage 3 Chromium core is done).
-- **Session Status:** `Stage 3 browser/E2E PASS on Chromium; on-device UAT + B-05/B-06 residuals pending`.
-- **Active Worktree / Branch:** `main` — security + Stage 3 evidence committed/pushed; UAT residual pending.
-- **Last Completed Task:** `Stage 3 browser/E2E` (2026-11-24: `e2e` 13/13 PASS + Playwright offline/print/PWA/expiry supplement; dummy prefix `e2e-mwu5mb66`, cleanup 0 residue); prior Stage 2 security remediation (`8a2767e`, `32cb178`).
+- **Session Status:** `Stage 3 browser/E2E PASS on Chromium; role-based screenshot documentation complete; on-device UAT + B-05/B-06 residuals pending`.
+- **Active Worktree / Branch:** `main` — security + Stage 3 evidence committed/pushed; screenshot docs committed locally; UAT residual pending.
+- **Last Completed Task:** `Role-based screenshot documentation` (2026-11-25: 27 halaman desktop+mobile, 4 dokumen role, `manifest.json`); prior Stage 3 browser/E2E (2026-11-24: `e2e` 13/13 PASS + Playwright offline/print/PWA/expiry supplement; dummy prefix `e2e-mwu5mb66`, cleanup 0 residue); prior Stage 2 security remediation (`8a2767e`, `32cb178`).
 - **Recently Modified Files:**
   - `supabase/migrations/0036_security_hardening.sql` — signup role, proposal state machine, RPC boundaries, RLS, private references bucket, payment import fix.
   - `supabase/functions/push-diag/index.ts`, `supabase/functions/push-notify/index.ts` — admin/caller/target authorization.
   - `src/lib/supabase/references.ts`, `src/features/proposals/ReferenceManager.vue`, `src/features/kaprodi/ReviewDetail.vue` — signed reference URLs.
   - `scripts/verify-security-and-rules.ts` — 44-check runtime harness (production guard, cleanup).
+  - `docs/screenshoot/**` — 27 gambar gabungan desktop+mobile (3980 px, 300 DPI), dokumentasi per role, README, `manifest.json`.
   - `AGENTS.md`, `ARCHITECTURE.md`, `PRD.md`, `DESIGN.md` — five-file contract (earlier).
 - **Verification (2026-11-24):** `scripts/verify-security-and-rules.ts` → **46/46 PASS** on production dummy data (cleanup 0 residue; 3 existing admins unchanged); `bun run typecheck` → clean; focused ESLint → 0 errors; `bunx vitest run --no-file-parallelism` → **28 files / 126 tests passed**; `bun run build` → PASS (`dist/sw.js`, 68 precache entries); `dist` scan → no `service_role`/VAPID private strings; migration `0036` applied; both Edge functions deployed; `https://pengajuskripsiuncp.vercel.app` returns 200 and serves the local production build.
 - **Stage 3 (2026-11-24):** `e2e@0.24.0` + `@e2e-dev/web` → **13/13 PASS** (3 session setup + 10 browser tests) on `http://127.0.0.1:4173`; Playwright supplement → mobile 390/desktop 1280 no overflow + sticky header, offline reload (`online=false`, dashboard + banner), real print PDF (white/Times/3-column/border 0), PWA prompt + snooze + auth suppression, expired session → `/login?redirect=/mahasiswa`. Evidence: `STAGE3-E2E.md`, `stage3-artifacts/`.
@@ -21,6 +22,7 @@
   - `OQ-01` — on-device UAT (Android Chrome + installed iOS PWA) still the release gate.
   - Stage 3 residual: B-05 offline draft save/reload, double-submit idempotency, stale draft conflict; B-06 repeated TabShell listener stress.
   - Advisor baseline 58 WARN / 0 ERROR remains.
+- **Known defect (found during screenshot pass, not fixed):** `StudentDashboard.load()` early-returns when proposal data is already in the shared store, so `currentPeriodLabel` can stay null and show “Semester berjalan belum diatur.” Screenshots use the normal load path; add a regression test when fixing.
 - **Compaction Rule:** after completing 1–2 tasks (or at 50–60% context), commit a clean checkpoint, update this block, and start a fresh session with the Resume Prompt below.
 - **Next Immediate Step (Resume Prompt):**
   > *"Read `AGENTS.md` and `TASKS.md`. Execute **Task 6.2** (on-device UAT) and **Task 6.7c** (offline draft/idempotency + repeated-listener stress). Do not change the Kaprodi-only decision rule without a product decision."*
@@ -117,6 +119,10 @@
 - [ ] **Task 6.7c: Stage 3 residuals** `[HITL]`
   - **Action:** offline draft save/reload, idempotent double-submit, stale local draft conflict, repeated TabShell listener stress; on-device Android/iOS UAT.
   - **Refs:** `STAGE3-E2E.md` §4; `NEEDS-VALIDATION.md` §C.
+- [x] **Task 6.7d: Role-based screenshot documentation** `[AFK]`
+  - **Files:** `docs/screenshoot/**`
+  - **Action:** captured 27 route views (4 umum, 7 mahasiswa, 4 Kaprodi, 12 Admin) at desktop 1440 and mobile 390, composed side-by-side on white, and wrote one-paragraph-per-page role documentation.
+  - **Verify:** 27 PNG at 3980 px / 300 DPI; every page exactly one paragraph; `manifest.json` has 27 entries; no source/DB changes; demo fixtures only.
 
 - [ ] **Phase 6 Exit Gate (Outer Loop Verification)** `[HITL]`
   - **Verify (Outer Loop):** `bun run lint` + `bun run typecheck` + `bun run test` (or `test:smoke` on Bun/Windows); verify all `REQ-*` statuses in `PRD.md`; check `DESIGN.md` tokens against `src/style.css`; run a second-opinion diff review; then commit with a conventional message.
@@ -143,6 +149,7 @@
 
 ## 5. 🗂️ Backlog & Deferred Items
 
+- **Dashboard semester label when proposal cache is warm** — `StudentDashboard.load()` early-returns before fetching the current academic period; fix the early path and add a regression test.
 - **Form-field versioning snapshot** — deactivated fields currently leave old `extra_answers` readable; snapshot answers at submit if the campus needs a strict audit of old forms.
 - **SIAKAD integration** — deferred by design (non-goal). Revisit only if an official API appears.
 - **Lecturer login / bimbingan tracking / hard quotas** — explicit non-goals (ADR-05); do not schedule without a PRD scope change.
