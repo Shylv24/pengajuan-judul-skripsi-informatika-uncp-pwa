@@ -6,12 +6,14 @@
 ## 1. 🔄 Session State & Handoff
 
 - **Current Active Task:** `Task 6.2 — On-device UAT sign-off` and staging verification for the updated frontend.
-- **Session Status:** Frontend modernization implemented locally. Chromium fixtures cover the 27 baseline views and the B-05 draft regressions. A repeated keep-alive dropdown regression test covers B-06 listener cleanup.
+- **Session Status:** Student login and registration redesign verified locally. On-device UAT and live staging verification remain open.
 - **2026-11-26 orientation:** Reviewed the project contracts and traced draft saving, online submission, Kaprodi decisions, and Admin supervisor assignment through the Vue and SQL implementation. `TASKS.md` was the only file edited. Typecheck passed and lint reported 0 errors and 647 warnings. Tasks 6.2 and 6.7c are still open.
 - **2026-11-26 Git and documentation check:** GitHub `main` pointed to `dbb2adb`. Local `main` was two screenshot documentation commits ahead at `efac315`. README, deployment instructions, architecture map, and PRD migration history stop at `0035`. The PRD also predates the `0036` staff guard and current push authorization. Its offline conflict rule still needs the B-05 check. Follow up on these documentation differences alongside the open release checks.
 - **Active Worktree / Branch:** `main` includes the frontend modernization and updated setup, deployment, and design documentation.
-- **Last Completed Task:** Frontend modernization, browser audit with local fixtures, and project documentation sync (2026-11-26). [Visual documentation](docs/screenshoot/README.md) has five current views on desktop and mobile and retains the 25 November baseline.
+- **Last Completed Task:** Student login and registration redesign (2026-11-26). Both pages share the Lembar Pengajuan layout, responsive introduction, and desktop-only 650 ms entrance with reduced-motion support.
 - **Recently Modified Files:**
+  - `src/components/auth/StudentAuthLayout.vue`, `src/features/auth/LoginView.vue`, and `src/features/auth/RegisterView.vue` — shared student auth layout, form accessibility, and registration confirmation.
+  - `src/features/auth/__tests__/LoginView.spec.ts` — ensures the email recovery field starts empty even if the student entered a NIM on the login form.
   - `src/features/proposals/`, `src/stores/sync.ts`, and `src/lib/db.ts` — student next action, autosave, duplicate submission guard, and recovery for conflicting drafts.
   - `src/components/`, `src/features/admin/`, `src/features/kaprodi/`, and auth/profile/notifications views — navigation, keyboard access, and presentation.
   - `DESIGN.md`, `PRD.md`, `ARCHITECTURE.md`, and `docs/REVIEW.md` — updated UX and sync behavior with audit findings.
@@ -24,6 +26,7 @@
 - **Verification (2026-11-24):** `scripts/verify-security-and-rules.ts` → **46/46 PASS** on production dummy data (cleanup 0 residue; 3 existing admins unchanged); `bun run typecheck` → clean; focused ESLint → 0 errors; `bunx vitest run --no-file-parallelism` → **28 files / 126 tests passed**; `bun run build` → PASS (`dist/sw.js`, 68 precache entries); `dist` scan → no `service_role`/VAPID private strings; migration `0036` applied; both Edge functions deployed; `https://pengajuskripsiuncp.vercel.app` returns 200 and serves the local production build.
 - **Stage 3 (2026-11-24):** `e2e@0.24.0` + `@e2e-dev/web` → **13/13 PASS** (3 session setup + 10 browser tests) on `http://127.0.0.1:4173`; Playwright supplement → mobile 390/desktop 1280 no overflow + sticky header, offline reload (`online=false`, dashboard + banner), real print PDF (white/Times/3-column/border 0), PWA prompt + snooze + auth suppression, expired session → `/login?redirect=/mahasiswa`. Evidence: `STAGE3-E2E.md`, `stage3-artifacts/`.
 - **Frontend verification (2026-11-26):** 129 Vitest tests passed across 28 files. Typecheck and Workbox build passed. ESLint reported 0 errors and 314 warnings. Chromium passed 216 route, theme, and viewport combinations plus the targeted draft, review, assignment, print, recovery focus, and CSV preview checks. Mobile login Lighthouse scored 99 for Performance and 100 for Accessibility. Local browser evidence is in `.frontend-qa.local/`.
+- **Student auth verification (2026-11-26):** All 130 Vitest tests passed across 29 files. Typecheck and build passed, with 68 Workbox precache entries. ESLint reported 0 errors and the existing 314 warnings. Chromium passed 20 route, theme, and viewport combinations, plus short desktop and simulated mobile keyboard checks. Fixtures covered Google redirect parameters, NIM error and success, registration and its confirmation, and the OTP request and focus return. In the same local Lighthouse mobile setup, Performance rose from 94 to 99 on both pages and Accessibility stayed at 100. CLS was 0.003 for login and 0.002 for registration. Evidence is in `.frontend-qa.local/auth-before-*.json`, `.frontend-qa.local/auth-after-*.json`, and `.frontend-qa.local/auth-*.png`.
 - **Active Blockers / Pending Human Decisions:**
   - `OQ-01` — on-device UAT (Android Chrome + installed iOS PWA) still the release gate.
   - Run the updated frontend with Supabase staging for OAuth, OTP, real Web Push, and data-writing workflow verification.
@@ -153,6 +156,7 @@
 | 2026-08-13 | Docs | One 62 KB blueprint drifted from code and duplicated rules across docs | Five-file contract with zero-overlap routing | `Promoted` — this migration |
 | 2026-11-23 | Docs review | DESIGN token names drifted from `src/style.css` (invented `text-muted`/`border-subtle`); two code comments still pointed at deleted docs; Lighthouse claims lacked artifacts | Aligned YAML with real `--color-*` tokens; retargeted comments; metrics re-based on committed reports | `Promoted` — DESIGN sync rule + this migration |
 | 2026-11-23 | Release build | `bun run build` fails at the Workbox service-worker step with `EPERM` temp-dir on Windows | Point `TEMP`/`TMP` at a writable folder; build emits `dist/sw.js` (68 precache entries) | `Promoted` — AGENTS/README Windows note |
+| 2026-11-26 | Student auth | Opening email recovery copied the NIM into an email-only field and blocked OTP submission | Start the student recovery field empty | `Promoted` — `LoginView.spec.ts` |
 
 ## 5. 🗂️ Backlog & Deferred Items
 

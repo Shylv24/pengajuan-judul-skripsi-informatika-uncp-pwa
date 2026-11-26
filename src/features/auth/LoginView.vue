@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { GraduationCap, Hash, Lock, Eye, EyeOff } from 'lucide-vue-next'
+import { Hash, Lock, Eye, EyeOff } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
 import { formatSupabaseError } from '@/lib/supabase/errors'
 import AppButton from '@/components/AppButton.vue'
 import GoogleAuthButton from '@/components/GoogleAuthButton.vue'
 import ForgotPasswordModal from '@/features/auth/ForgotPasswordModal.vue'
 import ConfirmModal from '@/components/ConfirmModal.vue'
-import AuthDesktopPanel from '@/components/auth/AuthDesktopPanel.vue'
+import StudentAuthLayout from '@/components/auth/StudentAuthLayout.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -96,186 +96,129 @@ async function onGhostCancel() {
 </script>
 
 <template>
-  <div
-    role="main"
-    class="auth-screen relative flex min-h-dvh w-full flex-col justify-center overflow-x-clip px-4 py-6 sm:py-8 lg:block lg:px-0 lg:py-0"
+  <StudentAuthLayout
+    title="Masuk"
+    description="Lanjutkan pengajuan judul skripsi Anda."
   >
-    <div class="lg:grid lg:h-dvh lg:grid-cols-[1.05fr_1fr]">
-      <AuthDesktopPanel
-        title="Ajukan judul skripsi dan pantau keputusannya."
-        accent-word="keputusannya"
-        subtitle="Program Studi Informatika · Universitas Cokroaminoto Palopo"
-        :steps="[
-          { num: '1', label: 'Masuk dengan Gmail Anda' },
-          { num: '2', label: 'Terhubung ke NIM mahasiswa' },
-          { num: '3', label: 'Ajukan judul skripsi' },
-        ]"
+    <form
+      class="flex flex-col gap-3.5"
+      @submit.prevent="onSubmitNim"
+    >
+      <GoogleAuthButton
+        label="Masuk dengan Google"
+        :loading="googleLoading"
+        @click="onGoogle"
       />
 
-      <div class="relative flex flex-col justify-center-safe lg:max-h-dvh lg:overflow-y-auto lg:px-12 lg:py-10">
-        <div class="relative mx-auto w-full max-w-md lg:max-w-xl lg:animate-auth-rise lg:[animation-delay:80ms]">
-          <div class="mb-6 flex flex-col items-center text-center lg:hidden">
-            <div class="relative mb-3.5">
-              <div
-                class="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-on-primary"
-              >
-                <GraduationCap
-                  class="h-8 w-8 drop-shadow-sm"
-                  :stroke-width="1.75"
-                />
-              </div>
-            </div>
-            <h1 class="text-headline-lg font-extrabold tracking-tight text-primary">
-              Pengajuan Judul Skripsi
-            </h1>
-            <p class="mt-1.5 inline-flex items-center flex-wrap justify-center gap-x-1.5 text-caption font-medium text-on-surface-variant">
-              <span>Informatika</span>
-              <span class="text-outline/40">•</span>
-              <span>Universitas Cokroaminoto Palopo</span>
-            </p>
-          </div>
+      <div class="flex items-center gap-3">
+        <span class="h-px flex-1 bg-outline-variant" />
+        <span class="text-caption font-medium text-on-surface-variant">atau masuk dengan NIM</span>
+        <span class="h-px flex-1 bg-outline-variant" />
+      </div>
 
-          <div class="hidden lg:block">
-            <h2 class="text-headline-lg font-extrabold tracking-tight text-primary">
-              Masuk
-            </h2>
-            <p class="mb-6 mt-1 text-body-sm text-on-surface-variant">
-              Lanjutkan pengajuan judul skripsi Anda.
-            </p>
-          </div>
-
-          <div class="lg:rounded-[2rem] lg:bg-primary-container/10 lg:p-1.5 lg:shadow-[0_40px_80px_-48px_rgba(19,41,16,0.45)] lg:ring-1 lg:ring-primary-container/20 lg:dark:bg-white/5 lg:dark:ring-white/10">
-            <form
-              class="space-y-4 rounded-2xl border border-outline-variant bg-surface p-5 sm:p-8"
-              @submit.prevent="onSubmitNim"
-            >
-              <div class="auth-google-shine lg:transition-[transform,box-shadow] lg:duration-300 lg:ease-out lg:hover:-translate-y-0.5 lg:hover:shadow-xl">
-                <GoogleAuthButton
-                  :loading="googleLoading"
-                  @click="onGoogle"
-                />
-              </div>
-
-              <div class="flex items-center gap-3">
-                <span class="h-px flex-1 bg-outline-variant/40" />
-                <span class="text-caption font-medium text-on-surface-variant/80">atau masuk dengan NIM</span>
-                <span class="h-px flex-1 bg-outline-variant/40" />
-              </div>
-
-              <div class="space-y-1.5">
-                <label
-                  class="text-label-sm font-semibold text-on-surface"
-                  for="nim"
-                >NIM</label>
-                <div class="group relative">
-                  <Hash
-                    class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-outline transition-colors group-focus-within:text-primary"
-                    :stroke-width="1.75"
-                  />
-                  <input
-                    id="nim"
-                    v-model="nim"
-                    name="nim"
-                    type="text"
-                    inputmode="numeric"
-                    required
-                    autocomplete="username"
-                    class="block h-12 w-full rounded-xl border border-secondary/35 bg-surface-container-lowest/60 pl-11 pr-3 text-body-sm text-on-surface placeholder:text-on-surface-variant transition-all duration-200 focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20"
-                    placeholder="Contoh: 2204411184"
-                  >
-                </div>
-              </div>
-
-              <div class="space-y-1.5">
-                <label
-                  class="text-label-sm font-semibold text-on-surface"
-                  for="password"
-                >Kata Sandi</label>
-                <div class="group relative">
-                  <Lock
-                    class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-outline transition-colors group-focus-within:text-primary"
-                    :stroke-width="1.75"
-                  />
-                  <input
-                    id="password"
-                    v-model="password"
-                    name="password"
-                    :type="showPassword ? 'text' : 'password'"
-                    required
-                    autocomplete="current-password"
-                    class="block h-12 w-full rounded-xl border border-secondary/35 bg-surface-container-lowest/60 pl-11 pr-11 text-body-sm text-on-surface placeholder:text-on-surface-variant transition-all duration-200 focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20"
-                    placeholder="••••••••"
-                  >
-                  <button
-                    type="button"
-                    class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-outline transition-colors hover:text-primary"
-                    :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
-                    @click="showPassword = !showPassword"
-                  >
-                    <EyeOff
-                      v-if="showPassword"
-                      class="h-5 w-5"
-                      :stroke-width="1.75"
-                    />
-                    <Eye
-                      v-else
-                      class="h-5 w-5"
-                      :stroke-width="1.75"
-                    />
-                  </button>
-                </div>
-              </div>
-
-              <div class="flex items-center justify-end">
-                <button
-                  type="button"
-                  class="text-caption font-semibold text-secondary transition-colors hover:text-primary hover:underline"
-                  @click="showForgotModal = true"
-                >
-                  Lupa kata sandi?
-                </button>
-              </div>
-
-              <ForgotPasswordModal
-                v-model="showForgotModal"
-                :default-identifier="nim"
-              />
-
-              <p
-                v-if="error"
-                class="rounded-xl bg-error-container/90 px-3.5 py-2.5 text-caption font-medium text-on-error-container lg:animate-auth-shake"
-                role="alert"
-              >
-                {{ error }}
-              </p>
-
-              <AppButton
-                type="submit"
-                size="lg"
-                block
-                :loading="loading"
-              >
-                Masuk dengan NIM
-              </AppButton>
-
-              <p class="pt-1 text-center text-body-sm text-on-surface-variant">
-                Belum punya akun?
-                <RouterLink
-                  :to="{ name: 'register' }"
-                  class="font-bold text-secondary transition-colors hover:text-primary hover:underline"
-                >
-                  Daftar
-                </RouterLink>
-              </p>
-            </form>
-          </div>
-
-          <p class="mt-8 text-center text-caption text-on-surface-variant">
-            © 2026 Universitas Cokroaminoto Palopo
-          </p>
+      <div class="space-y-1.5">
+        <label
+          class="text-label-sm font-semibold text-on-surface"
+          for="nim"
+        >NIM</label>
+        <div class="group relative">
+          <Hash
+            class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-outline transition-colors group-focus-within:text-primary"
+            :stroke-width="1.75"
+          />
+          <input
+            id="nim"
+            v-model="nim"
+            name="nim"
+            type="text"
+            inputmode="numeric"
+            required
+            autocomplete="username"
+            class="block h-12 w-full rounded-xl border border-outline bg-surface-container-lowest pl-11 pr-3 text-base text-on-surface placeholder:text-on-surface-variant transition-all duration-200 focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/50"
+            placeholder="Contoh: 2204411184"
+          >
         </div>
       </div>
-    </div>
+
+      <div class="space-y-1.5">
+        <label
+          class="text-label-sm font-semibold text-on-surface"
+          for="password"
+        >Kata Sandi</label>
+        <div class="group relative">
+          <Lock
+            class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-outline transition-colors group-focus-within:text-primary"
+            :stroke-width="1.75"
+          />
+          <input
+            id="password"
+            v-model="password"
+            name="password"
+            :type="showPassword ? 'text' : 'password'"
+            required
+            autocomplete="current-password"
+            class="block h-12 w-full rounded-xl border border-outline bg-surface-container-lowest pl-11 pr-12 text-base text-on-surface placeholder:text-on-surface-variant transition-all duration-200 focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/50"
+            placeholder="••••••••"
+          >
+          <button
+            type="button"
+            class="absolute right-0.5 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-on-surface-variant hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-primary"
+            :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+            @click="showPassword = !showPassword"
+          >
+            <EyeOff
+              v-if="showPassword"
+              class="h-5 w-5"
+              :stroke-width="1.75"
+            />
+            <Eye
+              v-else
+              class="h-5 w-5"
+              :stroke-width="1.75"
+            />
+          </button>
+        </div>
+      </div>
+
+      <div class="-my-2 flex justify-end">
+        <button
+          type="button"
+          class="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-secondary underline underline-offset-4 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+          @click="showForgotModal = true"
+        >
+          Lupa kata sandi?
+        </button>
+      </div>
+
+      <ForgotPasswordModal v-model="showForgotModal" />
+
+      <p
+        v-if="error"
+        class="rounded-xl bg-error-container px-3.5 py-2.5 text-caption font-medium text-on-error-container"
+        role="alert"
+      >
+        {{ error }}
+      </p>
+
+      <AppButton
+        type="submit"
+        size="lg"
+        block
+        :loading="loading"
+      >
+        Masuk dengan NIM
+      </AppButton>
+
+      <p class="text-center text-body-sm text-on-surface-variant">
+        Belum punya akun?
+        <RouterLink
+          :to="{ name: 'register' }"
+          class="inline-flex min-h-11 items-center rounded-md px-2 font-bold text-secondary underline underline-offset-4 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          Daftar
+        </RouterLink>
+      </p>
+    </form>
 
     <ConfirmModal
       :open="showGhostPrompt"
@@ -296,5 +239,5 @@ async function onGhostCancel() {
         untuk kembali (akun sementara ini akan dihapus).
       </p>
     </ConfirmModal>
-  </div>
+  </StudentAuthLayout>
 </template>

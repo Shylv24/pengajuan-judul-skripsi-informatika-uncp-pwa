@@ -19,7 +19,7 @@ omitted: []
 
 **Information density & ergonomics:** mobile-first for students on unstable connections. Touch targets ≥ 44 px, primary action within thumb reach, long-text fields at `line-height: 1.6` with live word counts. Desktop is a secondary, staff-heavy surface: sticky headers, a hover-expanding sidebar rail, and scannable tables.
 
-**Token synchronization:** `src/style.css` defines `@theme` variables; `html.dark` overrides the same `--color-*` names, so Tailwind utilities re-theme without component changes. The YAML names below mirror the CSS tokens with the `--color-` prefix removed (e.g. `--color-on-surface-variant` → `on-surface-variant`). Typography and radius tokens mirror `--text-*` and `--radius-*`. `src/style.css` remains the executable source of truth; update both together. Auth pages must stay static and blur-free (Lighthouse regression, 2026-08-13).
+**Token synchronization:** `src/style.css` defines `@theme` variables; `html.dark` overrides the same `--color-*` names, so Tailwind utilities re-theme without component changes. The YAML names below mirror the CSS tokens with the `--color-` prefix removed (e.g. `--color-on-surface-variant` → `on-surface-variant`). Typography and radius tokens mirror `--text-*` and `--radius-*`. `src/style.css` remains the executable source of truth; update both together.
 
 ## Colors
 
@@ -143,7 +143,7 @@ spacing:
 ## Elevation & Depth
 
 - **Surface hierarchy, not shadow stacks:** `background` → `surface` → `surface-container-low` → `surface-container`, separated by `1px` borders (`border-secondary/25`, `border-outline-variant`). Content cards do **not** use `shadow-sm`.
-- **Auth desktop only:** the form card uses a deliberate double-bezel (outer shell `rounded-[2rem]` tinted ring + inner core `rounded-[1.625rem]` translucent surface + ambient tinted shadow, `lg:backdrop-blur-sm`). Mobile auth stays a simple centered card.
+- **Student auth:** the form occupies a flat `surface` with a thin rule below its heading. Shadows give depth to the illustrated proposal sheets on desktop.
 - **Modal/drawer:** backdrop `bg-black/40` (light) / `dark:bg-black/60`, panel on `surface` with border, focus trapped, `Esc` closes.
 - **Z-index scale (no `z-[9999]`):** `base 0` · nav indicator `1` (inside `isolate`) · nav items/content `10` · notification badge `20` · sticky header `30` · action bar / bottom nav `40` · offline bar `60` · PWA prompt `65` · modal `70` · select dropdown / teleport `100`.
 - **Print:** sheets render flat white with black borders; elevation and shadows are removed in print CSS.
@@ -166,7 +166,7 @@ rounded:
 - **Interactive controls** (buttons, inputs, selects, segmented wrappers) use `xl` = 12 px (`rounded-xl`).
 - **Content cards** use `card` = 14 px (`rounded-2xl`).
 - **Chips and status pills** use `full`.
-- **Concentric corner rule:** when an inner element of radius `R_inner` sits inside padding `P`, the outer radius is `R_outer = R_inner + P`. The auth double-bezel is the canonical example (`32px` outer / `26px` inner with 6 px inset).
+- **Concentric corner rule:** when an inner element of radius `R_inner` sits inside padding `P`, the outer radius is `R_outer = R_inner + P`.
 - **Toggle geometry:** track `h-7 w-12 rounded-full p-0.5`; thumb `h-6 w-6` stays fully inside the track (`translate-x-0` / `translate-x-5`); never clip it.
 
 ## Components
@@ -257,10 +257,16 @@ Admin uses two groups, **Operasional** and **Pengaturan**, in the desktop sideba
 - Toasts appear above the bottom nav, never over the action bar. Destructive confirmations require a typed phrase: UI uses `HAPUS PANDUAN <title>` for writing guides; the CLI safeguard phrases (`HAPUS PROPOSAL`, full reset) are **CLI-only** and never appear in the app UI.
 - Empty states always include a CTA; loading uses skeletons for cards/tables, not blank space.
 
-### Lampiran (Print) & Auth Surfaces
+### Lampiran (Print)
 
 - Lampiran print sheets: Times New Roman inline style, black text, justified paragraphs, `grid-cols-[6rem_1fr_6rem]` letterhead (logo/text/logo) to prevent overlap, bordered assessment boxes, `break-inside-avoid` on signature blocks. Sheets stay white in dark mode.
-- Auth desktop (`lg+`) uses a lightweight brand panel and a solid form surface. Mobile uses a solid centered card and readable, persistently labeled fields. Follow the reduced-motion preference for desktop entrance transitions.
+
+### Student Login and Registration
+
+- `StudentAuthLayout` shares the campus identity, headline “Judul skripsi, dari draf hingga keputusan.”, and tagline across `/login` and `/register`. Each screen has one action heading and a form up to 460 px wide.
+- Desktop uses a 56:44 split at 1024 px and above. The olive panel pairs the headline with two decorative proposal sheets and an amber example review status. The illustration uses HTML and CSS with existing color tokens and Lucide icons.
+- Below 1024 px, the introduction and form stack in one column. Interactive controls retain visible labels and 44 px touch targets. The page scrolls normally when the virtual keyboard opens.
+- The front sheet settles as the review marker appears. Only the desktop illustration animates after the splash begins fading. The sequence runs once for 650 ms, using transform and opacity. Reduced motion displays the cover in its resting state.
 
 ### Motion
 
@@ -282,5 +288,5 @@ Admin uses two groups, **Operasional** and **Pengaturan**, in the desktop sideba
 - ❌ **DON'T** rely on color alone for status; chips carry text labels.
 - ✅ **DO** keep Lampiran sheets white, Times New Roman, and print-safe; never theme them dark.
 - ❌ **DON'T** use `<label>` as a drop zone, emoji in status/errors, or the staff login link on public pages.
-- ✅ **DO** keep auth decoration static (no big blur or infinite animation); performance is a design constraint.
+- ✅ **DO** keep auth decoration blur-free and leave it still after the desktop entrance.
 - ❌ **DON'T** add motion that ignores `prefers-reduced-motion` or animates layout properties.
