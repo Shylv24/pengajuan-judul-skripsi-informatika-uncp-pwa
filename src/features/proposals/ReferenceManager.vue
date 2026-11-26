@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { ref, watch } from 'vue'
 import { Trash2, Paperclip, Plus, BookOpen } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
 import { formatSupabaseError } from '@/lib/supabase/errors'
@@ -12,20 +12,31 @@ import {
 } from '@/lib/supabase/references'
 import type { ProposalReference } from '@/lib/supabase/types'
 
-const props = defineProps<{ proposalId: string | null; editable: boolean }>()
+const props = defineProps<{ proposalId: string | null; editable: boolean; minCount: number }>()
 
-const emit = defineEmits<{ updated: [] }>()
+const emit = defineEmits<{ updated: [count: number] }>()
 
 const refs = ref<ProposalReference[]>([])
 const citation = ref('')
 const file = ref<File | null>(null)
 const busy = ref(false)
 const error = ref('')
+const fileInput = ref<HTMLInputElement | null>(null)
+let loadRequest = 0
 
 async function load() {
-  if (!props.proposalId) return
-  refs.value = await listReferences(props.proposalId)
-  emit('updated')
+  const request = ++loadRequest
+  const id = props.proposalId
+  error.value = ''
+  try {
+    const rows = id ? await listReferences(id) : []
+    if (request === loadRequest) {
+      refs.value = rows
+      emit('updated', rows.length)
+    }
+  } catch (cause) {
+    if (request === loadRequest) error.value = formatSupabaseError(cause)
+  }
 }
 
 function onFile(e: Event) {
@@ -34,7 +45,7 @@ function onFile(e: Event) {
 }
 
 async function add() {
-  if (!props.proposalId || !citation.value.trim()) return
+  if (!props.proposalId || !citation.value.trim() || !props.editable || busy.value) return
   busy.value = true
   error.value = ''
   try {
@@ -48,6 +59,7 @@ async function add() {
     })
     citation.value = ''
     file.value = null
+    if (fileInput.value) fileInput.value.value = ''
     await load()
   } catch (e) {
     error.value = formatSupabaseError(e)
@@ -57,8 +69,17 @@ async function add() {
 }
 
 async function remove(id: string) {
-  await deleteReference(id)
-  await load()
+  if (!props.editable || busy.value) return
+  busy.value = true
+  error.value = ''
+  try {
+    await deleteReference(id)
+    await load()
+  } catch (cause) {
+    error.value = formatSupabaseError(cause)
+  } finally {
+    busy.value = false
+  }
 }
 
 async function openReference(path: string) {
@@ -71,7 +92,7 @@ async function openReference(path: string) {
   }
 }
 
-onMounted(load)
+watch(() => props.proposalId, load, { immediate: true })
 </script>
 
 <template>
@@ -82,9 +103,9 @@ onMounted(load)
       </h3>
       <span
         class="rounded-full px-2.5 py-0.5 text-label-sm font-semibold"
-        :class="refs.length >= 5 ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-container-high text-on-surface-variant'"
+        :class="refs.length >= minCount ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-container-high text-on-surface-variant'"
       >
-        {{ refs.length }} / 5
+        {{ refs.length }}<template v-if="minCount"> / {{ minCount }}</template> referensi
       </span>
     </div>
 
@@ -114,14 +135,14 @@ onMounted(load)
             />
           </span>
           <div class="min-w-0">
-            <p class="text-body-sm text-on-surface">
+            <p class="wrap-anywhere text-body-sm text-on-surface">
               {{ r.citation_text }}
             </p>
             <a
               v-if="r.file_path"
               href="#"
               rel="noopener"
-              class="mt-1 inline-flex items-center gap-1 text-caption font-medium text-secondary hover:underline"
+              class="inline-flex min-h-11 items-center gap-1 text-body-sm font-medium text-secondary underline"
               @click.prevent="openReference(r.file_path)"
             >
               <Paperclip
@@ -133,7 +154,9 @@ onMounted(load)
         </div>
         <button
           v-if="editable"
-          class="shrink-0 rounded-lg p-1.5 text-error transition-opacity hover:bg-error-container/40 sm:opacity-0 sm:group-hover:opacity-100"
+          class="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-error hover:bg-error-container/40"
+          type="button"
+          :disabled="busy"
           aria-label="Hapus referensi"
           @click="remove(r.id)"
         >
@@ -149,24 +172,29 @@ onMounted(load)
       v-if="proposalId && editable"
       class="space-y-2.5 rounded-xl border border-outline-variant bg-surface-container-low/60 p-3"
     >
+      <label
+        for="reference-citation"
+        class="block text-body-sm font-medium text-on-surface"
+      >Sitasi jurnal</label>
       <textarea
+        id="reference-citation"
         v-model="citation"
         rows="2"
         placeholder="Tulis sitasi lengkap (Penulis, Tahun, Judul, Jurnal…)"
-        class="w-full rounded-xl border border-secondary bg-surface px-3 py-2 text-body-sm text-on-surface placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary"
+        class="w-full rounded-xl border border-secondary bg-surface px-3 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-secondary focus:ring-2 focus:ring-secondary"
       />
+      <label
+        for="reference-file"
+        class="block text-body-sm font-medium text-on-surface"
+      >Berkas PDF (opsional)</label>
       <input
+        id="reference-file"
+        ref="fileInput"
         type="file"
         accept="application/pdf"
         class="block w-full text-caption text-on-surface-variant file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-on-primary"
         @change="onFile"
       >
-      <p
-        v-if="error"
-        class="text-caption text-error"
-      >
-        {{ error }}
-      </p>
       <AppButton
         variant="ghost"
         :loading="busy"
@@ -177,6 +205,21 @@ onMounted(load)
           class="h-4 w-4"
           :stroke-width="2"
         /> Tambah Referensi
+      </AppButton>
+    </div>
+    <div
+      v-if="error"
+      class="flex flex-wrap items-center justify-between gap-2"
+      role="alert"
+    >
+      <p class="text-body-sm text-error">
+        {{ error }}
+      </p>
+      <AppButton
+        variant="ghost"
+        @click="load"
+      >
+        Muat Ulang Referensi
       </AppButton>
     </div>
   </div>

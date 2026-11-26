@@ -54,29 +54,42 @@ export function validateFormFields(
   values: ProposalFormValues,
   referenceCount: number,
 ): string | null {
-  if (!values.concentration) return 'Pilih konsentrasi penelitian terlebih dahulu.'
+  return Object.values(getFormFieldErrors(fields, values, referenceCount))[0] ?? null
+}
+
+export function getFormFieldErrors(
+  fields: FormField[],
+  values: ProposalFormValues,
+  referenceCount: number,
+): Record<string, string> {
+  const errors: Record<string, string> = {}
+  if (!values.concentration) errors['proposal-concentration'] = 'Pilih konsentrasi penelitian terlebih dahulu.'
 
   for (const field of fields) {
     if (!field.is_active) continue
+    const inputId = `proposal-field-${field.id}`
 
     if (field.field_type === 'references') {
       const min = field.min_count ?? 0
       if (field.required && min > 0 && referenceCount < min) {
-        return `${field.label} minimal ${min} item (saat ini ${referenceCount}).`
+        errors[inputId] = `${field.label} minimal ${min} item (saat ini ${referenceCount}).`
       }
       continue
     }
 
     const text = getFieldValue(field, values).trim()
-    if (field.required && !text) return `${field.label} wajib diisi.`
+    if (field.required && !text) {
+      errors[inputId] = `${field.label} wajib diisi.`
+      continue
+    }
     if (field.min_words && field.min_words > 0) {
       const count = wordCount(text)
       if (count < field.min_words) {
-        return `${field.label} minimal ${field.min_words} kata (saat ini ${count}).`
+        errors[inputId] = `${field.label} minimal ${field.min_words} kata (saat ini ${count}).`
       }
     }
   }
-  return null
+  return errors
 }
 
 export function isProposalColumnKey(key: string): key is ProposalColumnKey {

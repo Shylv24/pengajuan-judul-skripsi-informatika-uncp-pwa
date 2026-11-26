@@ -21,7 +21,6 @@ import { useAuthStore } from '@/stores/auth'
 import { buildChecklist, useEligibility } from '@/composables/useEligibility'
 import { getCurrentAcademicPeriod } from '@/lib/supabase/proposals'
 import { useShellChrome } from '@/composables/useShellChrome'
-import { listMyProposals } from '@/lib/supabase/proposals'
 import {
   getMyLatestVerificationRequest,
   requestEligibilityVerification,
@@ -40,14 +39,21 @@ import {
 import { formatDate } from '@/lib/format'
 import { formatSupabaseError } from '@/lib/supabase/errors'
 import { STUDENT_FAB_KEY } from '@/composables/studentFabContext'
+import { listLocalDrafts, type LocalDraft } from '@/lib/db'
+import { useStudentProposalsStore } from '@/stores/studentProposals'
 
 defineOptions({ name: 'StudentDashboard' })
 
 const auth = useAuthStore()
 const router = useRouter()
+const studentProposals = useStudentProposalsStore()
 const chrome = useShellChrome()
 const { result, submissionOpen, paymentRecordExists, rules, refresh } = useEligibility()
 const currentPeriodLabel = ref<string | null>(null)
+const currentPeriodId = ref<string | null>(null)
+const periodLoaded = ref(false)
+const loadError = ref('')
+const localDrafts = ref<LocalDraft[]>([])
 
 const proposals = ref<Proposal[]>([])
 const verification = ref<EligibilityVerificationRequest | null>(null)
@@ -63,7 +69,8 @@ const checklist = computed(() =>
     paymentRecordExists: paymentRecordExists.value,
   }),
 )
-const allChecksOk = computed(() => checklist.value.every((c) => c.ok))
+const allChecksOk = computed(() => result.value?.ok ??
+  (checklist.value.length > 0 && checklist.value.every((c) => c.ok)))
 const firstName = computed(() => (auth.profile?.full_name || 'Mahasiswa').split(' ')[0])
 
 const studentFab = inject(STUDENT_FAB_KEY, null)
@@ -71,6 +78,27 @@ const canCreate = computed(() => studentFab?.canCreate.value ?? false)
 const disabledHint = computed(() => studentFab?.disabledHint.value ?? '')
 const proposalsReady = computed(() => studentFab?.proposalsReady.value ?? true)
 const recent = computed(() => proposals.value.slice(0, 3))
+const localOnlyDrafts = computed(() => localDrafts.value.filter((draft) => draft.dirty || draft.conflict)
+  .filter((draft) => draft.conflict || !proposals.value.some((proposal) => proposal.client_id === draft.client_id)))
+const nextProposal = computed(() => {
+  const current = currentPeriodId.value
+  const relevant = current ? proposals.value.filter((p) => p.academic_period_id === current) : proposals.value
+  return relevant.find((p) => p.status === 'revision_required') ??
+    relevant.find((p) => ['draft', 'submitted', 'under_review', 'approved', 'completed'].includes(p.status))
+})
+const nextStep = computed(() => {
+  const local = localOnlyDrafts.value[0]
+  if (local) return { title: local.conflict ? 'Periksa salinan draf' : 'Lanjutkan draf di perangkat', detail: local.proposed_title || 'Draf tanpa judul', clientId: local.client_id }
+  const proposal = nextProposal.value
+  if (proposal) {
+    const titles: Partial<Record<Proposal['status'], string>> = {
+      draft: 'Lanjutkan draf', revision_required: 'Perbaiki pengajuan', submitted: 'Menunggu tinjauan Kaprodi',
+      under_review: 'Sedang ditinjau Kaprodi', approved: 'Menunggu penetapan pembimbing', completed: 'Judul dan pembimbing sudah ditetapkan',
+    }
+    return { title: titles[proposal.status], detail: proposal.proposed_title, clientId: proposal.client_id }
+  }
+  return { title: canCreate.value ? 'Siap mengajukan judul' : 'Periksa kelayakan pengajuan', detail: canCreate.value ? '' : disabledHint.value }
+})
 const verificationPending = computed(() => verification.value?.status === 'pending')
 const verificationRejected = computed(() => verification.value?.status === 'rejected')
 const canRequestVerification = computed(
@@ -82,29 +110,38 @@ const showWritingGuides = computed(() =>
 )
 
 async function load() {
-  if (applySharedProposals()) {
-    if (auth.userId) {
-      verification.value = await getMyLatestVerificationRequest()
-      await refresh(auth.userId, auth.profile?.nim)
-      await maybeLoadGuides()
-    }
-    return
-  }
+  const userId = auth.userId
+  if (!userId) return
   loading.value = true
-  requestSuccess.value = false
-  requestError.value = ''
+  loadError.value = ''
   try {
-    if (auth.userId) {
-      proposals.value = await listMyProposals(auth.userId)
-      verification.value = await getMyLatestVerificationRequest()
-      currentPeriodLabel.value = (await getCurrentAcademicPeriod())?.label ?? null
-      await refresh(auth.userId, auth.profile?.nim)
-      await auth.loadProfile()
-      await maybeLoadGuides()
+    await loadLocalDrafts()
+    const [period, proposalList, latestVerification] = await Promise.allSettled([
+      getCurrentAcademicPeriod(),
+      applySharedProposals() ? Promise.resolve(proposals.value) : studentProposals.load(userId),
+      getMyLatestVerificationRequest(),
+      refresh(userId, auth.profile?.nim),
+      auth.loadProfile(),
+    ])
+    if (period.status === 'fulfilled') {
+      currentPeriodLabel.value = period.value?.label ?? null
+      currentPeriodId.value = period.value?.id ?? null
+      periodLoaded.value = true
     }
+    if (proposalList.status === 'fulfilled') proposals.value = proposalList.value
+    if (latestVerification.status === 'fulfilled') verification.value = latestVerification.value
+    if (period.status === 'rejected' || proposalList.status === 'rejected') {
+      loadError.value = 'Sebagian informasi belum dapat dimuat. Periksa koneksi lalu coba lagi.'
+    }
+    await maybeLoadGuides()
   } finally {
     loading.value = false
   }
+}
+
+async function loadLocalDrafts() {
+  if (!auth.userId) return
+  localDrafts.value = (await listLocalDrafts(auth.userId).catch(() => [])).reverse()
 }
 
 async function maybeLoadGuides() {
@@ -122,7 +159,7 @@ async function maybeLoadGuides() {
 
 function applySharedProposals(): boolean {
   const shared = studentFab?.proposals.value
-  if (shared?.length) {
+  if (shared && proposalsReady.value) {
     proposals.value = shared
     loading.value = false
     return true
@@ -149,6 +186,10 @@ function openProposal(p: Proposal) {
   router.push({ name: 'proposal-form', params: { clientId: p.client_id } })
 }
 
+function startProposal() {
+  void router.push({ name: 'proposal-form', params: { clientId: crypto.randomUUID() } })
+}
+
 onMounted(load)
 
 watch(
@@ -161,6 +202,7 @@ watch(
 
 onActivated(() => {
   applySharedProposals()
+  void loadLocalDrafts()
   chrome.setChrome({ title: `Halo, ${firstName.value}` })
 })
 </script>
@@ -168,12 +210,57 @@ onActivated(() => {
 <template>
   <div class="space-y-5 lg:space-y-6">
     <section
-      v-if="proposalsReady && !canCreate && disabledHint"
-      class="rounded-xl border border-outline-variant/60 bg-surface-container-low/40 px-3 py-2.5 text-caption text-on-surface-variant lg:hidden"
+      v-if="!loading"
+      class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-outline-variant bg-surface p-4 sm:p-6"
+      aria-labelledby="student-next-step"
+    >
+      <div class="min-w-0 flex-1 basis-64">
+        <h2
+          id="student-next-step"
+          class="text-headline-lg text-primary"
+        >
+          {{ nextStep.title }}
+        </h2>
+        <p
+          v-if="nextStep.detail"
+          class="mt-1 wrap-anywhere text-body-sm text-on-surface-variant"
+        >
+          {{ nextStep.detail }}
+        </p>
+      </div>
+      <RouterLink
+        v-if="nextStep.clientId"
+        :to="{ name: 'proposal-form', params: { clientId: nextStep.clientId } }"
+        class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary"
+      >
+        Buka Pengajuan <ArrowRight
+          class="h-4 w-4"
+          aria-hidden="true"
+        />
+      </RouterLink>
+      <AppButton
+        v-else-if="canCreate"
+        @click="startProposal"
+      >
+        Mulai Pengajuan
+      </AppButton>
+    </section>
+
+    <div
+      v-if="loadError"
+      class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface p-4"
       role="status"
     >
-      {{ disabledHint }}
-    </section>
+      <p class="text-body-sm">
+        {{ loadError }}
+      </p>
+      <AppButton
+        variant="ghost"
+        @click="load"
+      >
+        Coba Lagi
+      </AppButton>
+    </div>
 
     <section class="rounded-2xl border border-secondary/25 bg-surface p-4 lg:p-5">
       <div class="mb-3 flex items-center justify-between">
@@ -199,7 +286,7 @@ onActivated(() => {
         Semester berjalan: <span class="font-medium text-on-surface">{{ currentPeriodLabel }}</span>
       </p>
       <p
-        v-else
+        v-else-if="periodLoaded"
         class="mt-3 rounded-xl bg-error-container/30 px-3 py-2 text-caption text-on-error-container"
       >
         Semester berjalan belum diatur. Hubungi admin prodi.

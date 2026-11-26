@@ -2,7 +2,6 @@
 import { computed, defineAsyncComponent, onActivated, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
-import SectionWayfinder from '@/components/SectionWayfinder.vue'
 import AdminMobileTabs from './AdminMobileTabs.vue'
 import AdminStatsOverview from './AdminStatsOverview.vue'
 
@@ -16,11 +15,9 @@ const AdminNotifications = defineAsyncComponent(() => import('./AdminNotificatio
 const AdminStudents = defineAsyncComponent(() => import('./AdminStudents.vue'))
 const AdminSupervisors = defineAsyncComponent(() => import('./AdminSupervisors.vue'))
 import {
-  adjacentAdminTab,
   getAdminTabItem,
   parseAdminTab,
   type AdminTab,
-  ADMIN_NAV_ITEMS,
 } from './adminNav'
 import { useShellChrome } from '@/composables/useShellChrome'
 import { useAdminNavStore } from '@/stores/adminNav'
@@ -39,11 +36,6 @@ const stats = ref<AdminDashboardStats | null>(null)
 const statsLoading = ref(true)
 
 const currentItem = computed(() => getAdminTabItem(tab.value))
-const tabIndex = computed(() => ADMIN_NAV_ITEMS.findIndex((item) => item.id === tab.value) + 1)
-const prevTab = computed(() => adjacentAdminTab(tab.value, -1))
-const nextTab = computed(() => adjacentAdminTab(tab.value, 1))
-const prevLabel = computed(() => (prevTab.value ? getAdminTabItem(prevTab.value).label : null))
-const nextLabel = computed(() => (nextTab.value ? getAdminTabItem(nextTab.value).label : null))
 
 function syncChrome() {
   chrome.setChrome({
@@ -74,7 +66,7 @@ async function loadStats() {
 }
 
 function syncTabToUrl(next: AdminTab) {
-  if (route.query.tab === next) return
+  if (route.name !== 'admin-dashboard' || route.query.tab === next) return
   router.replace({ query: { ...route.query, tab: next } })
 }
 
@@ -85,14 +77,6 @@ function onVerificationUpdated() {
 
 function navigateFromStats(target: AdminTab) {
   adminNav.setTab(target)
-}
-
-function goPrev() {
-  if (prevTab.value) adminNav.setTab(prevTab.value)
-}
-
-function goNext() {
-  if (nextTab.value) adminNav.setTab(nextTab.value)
 }
 
 onMounted(() => {
@@ -106,6 +90,7 @@ onMounted(() => {
 onActivated(syncChrome)
 
 watch(tab, (t) => {
+  if (route.name !== 'admin-dashboard') return
   syncTabToUrl(t)
   syncChrome()
   if (t === 'verification') void refreshPendingCount()
@@ -115,6 +100,7 @@ watch(tab, (t) => {
 watch(
   () => route.query.tab,
   (q) => {
+    if (route.name !== 'admin-dashboard') return
     const parsed = parseAdminTab(q)
     if (parsed && parsed !== tab.value) adminNav.setTab(parsed)
   },
@@ -124,17 +110,6 @@ watch(
 <template>
   <div class="mx-auto w-full max-w-6xl space-y-4 xl:max-w-7xl">
     <AdminMobileTabs :pending-count="pendingCount" />
-
-    <SectionWayfinder
-      :section="'Panel Admin'"
-      :title="currentItem.label"
-      :index="tabIndex"
-      :total="ADMIN_NAV_ITEMS.length"
-      :prev-label="prevLabel"
-      :next-label="nextLabel"
-      @prev="goPrev"
-      @next="goNext"
-    />
 
     <Transition
       name="shell-content-fade"
@@ -146,6 +121,7 @@ watch(
         :stats="stats"
         :loading="statsLoading"
         @navigate="navigateFromStats"
+        @retry="loadStats"
       />
       <AdminVerification
         v-else-if="tab === 'verification'"

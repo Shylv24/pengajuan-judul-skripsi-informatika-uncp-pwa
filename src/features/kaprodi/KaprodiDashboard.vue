@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, onActivated, onMounted, ref, watch } from 'vue'
+import { computed, onActivated, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Hourglass, CheckCheck, Inbox, Calendar } from 'lucide-vue-next'
 import NavSlidingHighlight from '@/components/NavSlidingHighlight.vue'
-import SectionWayfinder from '@/components/SectionWayfinder.vue'
+import AppButton from '@/components/AppButton.vue'
 import StatusChip from '@/components/StatusChip.vue'
 import { useShellChrome } from '@/composables/useShellChrome'
 import {
@@ -29,6 +29,8 @@ const doneCount = ref(0)
 const approvalRate = ref(0)
 const loading = ref(true)
 const showAllPeriods = ref(false)
+const error = ref('')
+let listRequest = 0
 
 const items = computed(() => (tab.value === 'queue' ? queue.value : all.value))
 
@@ -45,28 +47,36 @@ function initials(p: ProposalWithStudent): string {
 }
 
 async function load() {
+  const request = ++listRequest
   loading.value = true
+  loadingMore.value = false
+  error.value = ''
   const countOpts = { allPeriods: showAllPeriods.value }
   try {
     const [rows, queueRows, decided, approved] = await Promise.all([
-      listAllProposals({ limit: 200, offset: 0, allPeriods: showAllPeriods.value }).catch(() => []),
-      listReviewQueue({ allPeriods: showAllPeriods.value }).catch(() => []),
+      listAllProposals({ limit: 200, offset: 0, allPeriods: showAllPeriods.value }),
+      listReviewQueue({ allPeriods: showAllPeriods.value }),
       countProposalsByStatuses(['approved', 'rejected', 'completed'], countOpts).catch(() => 0),
       countProposalsByStatuses(['approved', 'completed'], countOpts).catch(() => 0),
     ])
+    if (request !== listRequest) return
     all.value = rows
     allOffset.value = rows.length
     allHasMore.value = rows.length >= 200
     queue.value = queueRows
     doneCount.value = decided
     approvalRate.value = decided > 0 ? Math.round((approved / decided) * 100) : 0
+  } catch {
+    if (request === listRequest) error.value = 'Daftar pengajuan belum dapat dimuat.'
   } finally {
-    loading.value = false
+    if (request === listRequest) loading.value = false
   }
 }
 
 async function loadMore() {
   if (loadingMore.value || !allHasMore.value) return
+  const request = listRequest
+  error.value = ''
   loadingMore.value = true
   try {
     const more = await listAllProposals({
@@ -74,19 +84,19 @@ async function loadMore() {
       offset: allOffset.value,
       allPeriods: showAllPeriods.value,
     })
+    if (request !== listRequest) return
     all.value = [...all.value, ...more]
     allOffset.value += more.length
     allHasMore.value = more.length >= 200
+  } catch {
+    if (request === listRequest) error.value = 'Pengajuan berikutnya belum dapat dimuat.'
   } finally {
-    loadingMore.value = false
+    if (request === listRequest) loadingMore.value = false
   }
 }
 function open(p: Proposal) {
   router.push({ name: 'kaprodi-review', params: { id: p.id } })
 }
-const tabTitle = computed(() => (tab.value === 'queue' ? 'Antrian' : 'Semua pengajuan'))
-const tabIndex = computed(() => (tab.value === 'queue' ? 1 : 2))
-
 function syncChrome() {
   chrome.setChrome({
     title: 'Dashboard Kaprodi',
@@ -95,7 +105,6 @@ function syncChrome() {
   })
 }
 
-onMounted(load)
 onActivated(() => {
   syncChrome()
   void load()
@@ -108,18 +117,7 @@ watch(showAllPeriods, () => {
 
 <template>
   <div class="space-y-6">
-    <SectionWayfinder
-      section="Kaprodi"
-      :title="tabTitle"
-      :index="tabIndex"
-      :total="2"
-      :prev-label="tab === 'all' ? 'Antrian' : null"
-      :next-label="tab === 'queue' ? 'Semua' : null"
-      @prev="tab = 'queue'"
-      @next="tab = 'all'"
-    />
-
-    <label class="inline-flex items-center gap-2 text-body-sm text-on-surface-variant">
+    <label class="inline-flex min-h-11 items-center gap-2 text-body-sm text-on-surface-variant">
       <input
         v-model="showAllPeriods"
         type="checkbox"
@@ -127,6 +125,21 @@ watch(showAllPeriods, () => {
       >
       Lihat semua periode (arsip)
     </label>
+    <div
+      v-if="error"
+      class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface p-4"
+      role="status"
+    >
+      <p class="text-body-sm text-error">
+        {{ error }}
+      </p>
+      <AppButton
+        variant="ghost"
+        @click="load"
+      >
+        Muat Ulang
+      </AppButton>
+    </div>
 
     <section class="grid grid-cols-2 gap-3 lg:grid-cols-3">
       <div
@@ -331,7 +344,7 @@ watch(showAllPeriods, () => {
     </div>
 
     <div
-      v-else-if="!loading"
+      v-else-if="!loading && !error"
       class="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-secondary/40 bg-surface/60 py-14 text-center"
     >
       <div

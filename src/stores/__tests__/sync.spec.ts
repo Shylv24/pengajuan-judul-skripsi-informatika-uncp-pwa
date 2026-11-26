@@ -1,26 +1,34 @@
 ﻿import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 
-const upsertMock = vi.hoisted(() => vi.fn().mockResolvedValue({}))
+const writeDraftMock = vi.hoisted(() => vi.fn())
 const listDirtyDraftsMock = vi.hoisted(() => vi.fn())
-const markSyncedMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
+const recordDraftSyncMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
+const getServerDraftMock = vi.hoisted(() => vi.fn())
+const { user } = vi.hoisted(() => ({ user: { userId: 's1' } }))
+
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => user }))
 
 vi.mock('@/lib/supabase/proposals', () => ({
-  upsertProposal: (...args: unknown[]) => upsertMock(...args),
+  writeProposalDraft: (...args: unknown[]) => writeDraftMock(...args),
+  getProposalByClientId: (...args: unknown[]) => getServerDraftMock(...args),
 }))
 
 vi.mock('@/lib/db', () => ({
   listDirtyDrafts: () => listDirtyDraftsMock(),
-  markSynced: (...args: unknown[]) => markSyncedMock(...args),
-  removeInvalidDrafts: vi.fn().mockResolvedValue(undefined),
+  getLocalDraft: async (clientId: string) => (await listDirtyDraftsMock())
+    .find((draft: { client_id: string }) => draft.client_id === clientId),
+  recordDraftSync: (...args: unknown[]) => recordDraftSyncMock(...args),
 }))
 
 const DRAFT = (n: number, overrides: Record<string, unknown> = {}) => ({
   client_id: `550e8400-e29b-41d4-a716-44665544${String(n).padStart(4, '0')}`,
   student_id: 's1',
+  academic_year_id: 'year-1',
   academic_period_id: 'period-1',
   concentration: 'rpl',
   status: 'draft',
+  dirty: true,
   updated_at: `2026-08-05T00:0${n}:00.000Z`,
   ...overrides,
 })
@@ -28,9 +36,11 @@ const DRAFT = (n: number, overrides: Record<string, unknown> = {}) => ({
 describe('sync store — batched flush', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    upsertMock.mockClear()
+    user.userId = 's1'
+    writeDraftMock.mockReset().mockResolvedValue({ id: 'proposal', updated_at: '2026-08-05T10:00:00Z' })
+    getServerDraftMock.mockReset().mockResolvedValue(null)
     listDirtyDraftsMock.mockReset()
-    markSyncedMock.mockClear()
+    recordDraftSyncMock.mockClear()
   })
 
   it('flushes more than CONCURRENCY drafts and marks each synced', async () => {
@@ -41,8 +51,8 @@ describe('sync store — batched flush', () => {
     const store = useSyncStore()
     await store.flush()
 
-    expect(upsertMock).toHaveBeenCalledTimes(9)
-    expect(markSyncedMock).toHaveBeenCalledTimes(9)
+    expect(writeDraftMock).toHaveBeenCalledTimes(9)
+    expect(recordDraftSyncMock).toHaveBeenCalledTimes(9)
   })
 
   it('replays oldest drafts first (bounded concurrency, ordered by updated_at)', async () => {
@@ -55,7 +65,7 @@ describe('sync store — batched flush', () => {
     const store = useSyncStore()
     await store.flush()
 
-    const order = upsertMock.mock.calls.map((c) => c[0]?.client_id)
+    const order = writeDraftMock.mock.calls.map((c) => c[1]?.client_id)
     expect(order).toEqual(expected)
   })
 
@@ -63,16 +73,40 @@ describe('sync store — batched flush', () => {
     const okDraft = DRAFT(1, { client_id: '550e8400-e29b-41d4-a716-44665544aaaa' })
     const badDraft = DRAFT(2, { client_id: '550e8400-e29b-41d4-a716-44665544bbbb' })
     listDirtyDraftsMock.mockResolvedValue([badDraft, okDraft])
-    upsertMock.mockRejectedValueOnce(new Error('network down'))
+    writeDraftMock.mockRejectedValueOnce(new Error('network down'))
 
     const { useSyncStore } = await import('@/stores/sync')
     const store = useSyncStore()
     await store.flush()
 
-    expect(upsertMock).toHaveBeenCalledTimes(2)
+    expect(writeDraftMock).toHaveBeenCalledTimes(2)
     // The first sorted draft (okDraft, 00:01) fails → stays dirty; the
     // second (badDraft) succeeds and is marked synced.
-    expect(markSyncedMock).toHaveBeenCalledWith(badDraft.client_id)
-    expect(markSyncedMock).not.toHaveBeenCalledWith(okDraft.client_id)
+    expect(recordDraftSyncMock.mock.calls.map(([draft]) => draft.client_id)).toEqual([badDraft.client_id])
+  })
+
+  it('preserves a stale local draft when the server no longer matches its base version', async () => {
+    const draft = { ...DRAFT(1), server_version: '2026-08-04T10:00:00Z' }
+    listDirtyDraftsMock.mockResolvedValue([draft])
+    writeDraftMock.mockResolvedValue(null)
+    getServerDraftMock.mockResolvedValue({ status: 'submitted' })
+
+    const { useSyncStore } = await import('@/stores/sync')
+    await useSyncStore().flush()
+
+    expect(writeDraftMock.mock.calls[0]?.[2]).toBe(draft.server_version)
+    expect(recordDraftSyncMock).toHaveBeenCalledWith(draft, null)
+  })
+
+  it('ignores drafts belonging to a different student and drafts open in the form', async () => {
+    const open = DRAFT(1)
+    listDirtyDraftsMock.mockResolvedValue([open, DRAFT(2, { student_id: 'another-student' })])
+
+    const { useSyncStore } = await import('@/stores/sync')
+    const sync = useSyncStore()
+    sync.openDraft(open.client_id)
+    await sync.flush()
+
+    expect(writeDraftMock).not.toHaveBeenCalled()
   })
 })

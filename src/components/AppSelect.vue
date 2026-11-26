@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineComponent, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, defineComponent, nextTick, onActivated, onBeforeUnmount, onDeactivated, ref, useId, watch } from 'vue'
 import {
   Listbox,
   ListboxButton,
@@ -19,11 +19,18 @@ const props = withDefaults(
     modelValue: string | number | null
     options: AppSelectOption[]
     label?: string
+    inputId?: string
+    describedBy?: string
+    invalid?: boolean
     placeholder?: string
     disabled?: boolean
     size?: 'sm' | 'md'
   }>(),
   {
+    label: undefined,
+    inputId: undefined,
+    describedBy: undefined,
+    invalid: false,
     placeholder: 'Pilih…',
     disabled: false,
     size: 'md',
@@ -56,6 +63,10 @@ const ListboxOpenSync = defineComponent({
 
 const anchorRef = ref<HTMLElement | null>(null)
 const panelStyle = ref<Record<string, string>>({})
+const defaultId = useId()
+const buttonId = computed(() => props.inputId ?? defaultId)
+const isActive = ref(true)
+let positioning = false
 
 const heightClass = computed(() => (props.size === 'sm' ? 'h-10' : 'h-11'))
 
@@ -72,46 +83,68 @@ function syncPanelPosition() {
   const el = anchorRef.value
   if (!el?.getBoundingClientRect) return
   const rect = el.getBoundingClientRect()
+  const viewport = window.visualViewport
+  const top = viewport?.offsetTop ?? 0
+  const bottom = top + (viewport?.height ?? window.innerHeight)
+  const above = rect.top - top - 8
+  const below = bottom - rect.bottom - 8
+  const opensAbove = below < 180 && above > below
+  const height = Math.max(0, Math.min(240, opensAbove ? above : below))
   panelStyle.value = {
-    top: `${rect.bottom + 4}px`,
+    ...(opensAbove ? { bottom: `${window.innerHeight - rect.top + 4}px` } : { top: `${rect.bottom + 4}px` }),
     left: `${rect.left}px`,
     width: `${rect.width}px`,
+    maxHeight: `${height}px`,
   }
 }
 
 function bindPositionListeners() {
   window.addEventListener('scroll', syncPanelPosition, true)
   window.addEventListener('resize', syncPanelPosition)
+  window.visualViewport?.addEventListener('resize', syncPanelPosition)
+  window.visualViewport?.addEventListener('scroll', syncPanelPosition)
 }
 
 function unbindPositionListeners() {
   window.removeEventListener('scroll', syncPanelPosition, true)
   window.removeEventListener('resize', syncPanelPosition)
+  window.visualViewport?.removeEventListener('resize', syncPanelPosition)
+  window.visualViewport?.removeEventListener('scroll', syncPanelPosition)
 }
 
 async function onListboxOpened() {
+  positioning = true
   await nextTick()
+  if (!positioning) return
   syncPanelPosition()
   bindPositionListeners()
   emit('open')
 }
 
 function onListboxClosed() {
+  positioning = false
   unbindPositionListeners()
 }
 
-onBeforeUnmount(unbindPositionListeners)
+onBeforeUnmount(onListboxClosed)
+onActivated(() => { isActive.value = true })
+onDeactivated(() => {
+  onListboxClosed()
+  isActive.value = false
+})
 </script>
 
 <template>
   <div class="space-y-1">
     <label
       v-if="label"
+      :for="buttonId"
       class="block text-label-sm text-primary"
     >
       {{ label }}
     </label>
     <Listbox
+      v-if="isActive"
       v-slot="{ open }"
       :model-value="modelValue"
       :disabled="disabled"
@@ -127,8 +160,11 @@ onBeforeUnmount(unbindPositionListeners)
         class="relative"
       >
         <ListboxButton
+          :id="buttonId"
+          :aria-describedby="describedBy"
+          :aria-invalid="invalid || undefined"
           class="flex w-full items-center justify-between gap-2 rounded-xl border border-outline-variant bg-surface px-3 text-left text-body-sm transition-all focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary disabled:cursor-not-allowed disabled:bg-surface-container-low disabled:opacity-70"
-          :class="[heightClass, isPlaceholder ? 'text-outline-variant' : 'text-on-surface']"
+          :class="[heightClass, isPlaceholder ? 'text-on-surface-variant' : 'text-on-surface', invalid && 'border-error']"
         >
           <span class="min-w-0 truncate">{{ selectedLabel }}</span>
           <ChevronDown

@@ -6,23 +6,23 @@ import { storeToRefs } from 'pinia'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore, type NotificationItem, type NotificationKind } from '@/stores/notifications'
 import { relativeTime } from '@/lib/format'
+import AppButton from '@/components/AppButton.vue'
 
 defineOptions({ name: 'NotificationsView' })
 
 const auth = useAuthStore()
 const router = useRouter()
 const notifications = useNotificationStore()
-const { items, loading, unreadCount } = storeToRefs(notifications)
+const { items, loading, error, unreadCount } = storeToRefs(notifications)
 
-const kindStyle: Record<NotificationKind, { icon: typeof Info; iconClass: string; bar: string }> = {
-  success: { icon: CheckCircle2, iconClass: 'bg-secondary-container text-on-secondary-container', bar: 'bg-success' },
+const kindStyle: Record<NotificationKind, { icon: typeof Info; iconClass: string }> = {
+  success: { icon: CheckCircle2, iconClass: 'bg-secondary-container text-on-secondary-container' },
   revision: {
     icon: FilePen,
     iconClass: 'bg-tertiary-fixed text-on-tertiary-fixed-variant',
-    bar: 'bg-tertiary-fixed-dim',
   },
-  error: { icon: XCircle, iconClass: 'bg-error-container text-error', bar: 'bg-error' },
-  info: { icon: Info, iconClass: 'bg-primary-fixed text-primary-container', bar: 'bg-primary' },
+  error: { icon: XCircle, iconClass: 'bg-error-container text-on-error-container' },
+  info: { icon: Info, iconClass: 'bg-surface-container-high text-on-surface-variant' },
 }
 
 function openNotification(n: NotificationItem) {
@@ -48,15 +48,29 @@ onActivated(onNotificationsOpen)
 
 <template>
   <div>
-    <Teleport to="#shell-header-actions">
-      <button
-        v-if="unreadCount > 0"
-        class="rounded-lg px-2.5 py-1.5 text-label-sm font-semibold text-secondary hover:bg-secondary-container/50"
-        @click="notifications.markAllRead()"
+    <AppButton
+      v-if="unreadCount > 0"
+      class="mb-3"
+      variant="ghost"
+      @click="notifications.markAllRead()"
+    >
+      Tandai Semua Dibaca
+    </AppButton>
+    <div
+      v-if="error"
+      class="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface p-4"
+      role="status"
+    >
+      <p class="text-body-sm text-on-surface-variant">
+        Notifikasi belum dapat diperbarui.
+      </p>
+      <AppButton
+        variant="ghost"
+        @click="onNotificationsOpen"
       >
-        Tandai dibaca
-      </button>
-    </Teleport>
+        Coba Lagi
+      </AppButton>
+    </div>
 
     <div
       v-if="loading && !items.length"
@@ -71,51 +85,51 @@ onActivated(onNotificationsOpen)
 
     <ul
       v-else-if="items.length"
-      class="stagger space-y-2.5"
+      class="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface"
     >
       <li
         v-for="n in items"
         :key="n.id"
-        class="relative flex cursor-pointer items-start gap-3 overflow-hidden rounded-2xl border border-secondary/20 p-4 transition-colors"
-        :class="n.read ? 'bg-surface/70' : 'bg-surface'"
-        @click="openNotification(n)"
       >
-        <span
-          class="absolute inset-y-0 left-0 w-1"
-          :class="kindStyle[n.kind].bar"
-        />
-        <span
-          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
-          :class="kindStyle[n.kind].iconClass"
+        <button
+          type="button"
+          class="flex w-full items-start gap-3 p-4 text-left hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+          @click="openNotification(n)"
         >
-          <component
-            :is="kindStyle[n.kind].icon"
-            class="h-5 w-5"
-            :stroke-width="2"
-          />
-        </span>
-        <div class="min-w-0 flex-1">
-          <div class="flex items-start justify-between gap-2">
-            <h3 class="flex items-center gap-2 text-body-md font-bold text-primary">
-              {{ n.title }}
-              <span
-                v-if="!n.read"
-                class="h-2 w-2 shrink-0 rounded-full bg-error"
-              />
-            </h3>
-            <span class="shrink-0 text-caption text-on-surface-variant">
-              {{ relativeTime(n.time) }}
+          <span
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+            :class="kindStyle[n.kind].iconClass"
+            aria-hidden="true"
+          >
+            <component
+              :is="kindStyle[n.kind].icon"
+              class="h-5 w-5"
+              :stroke-width="2"
+            />
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="flex flex-wrap items-baseline justify-between gap-x-2">
+              <span class="flex items-center gap-2 wrap-anywhere text-body-md font-semibold text-primary">
+                {{ n.title }}
+                <span
+                  v-if="!n.read"
+                  class="h-2 w-2 shrink-0 rounded-full bg-error"
+                ><span class="sr-only">Belum dibaca</span></span>
+              </span>
+              <span class="shrink-0 text-caption text-on-surface-variant">
+                {{ relativeTime(n.time) }}
+              </span>
             </span>
-          </div>
-          <p class="mt-0.5 line-clamp-3 text-body-sm text-on-surface-variant">
-            {{ n.body }}
-          </p>
-        </div>
+            <span class="mt-0.5 block wrap-anywhere text-body-sm text-on-surface-variant">
+              {{ n.body }}
+            </span>
+          </span>
+        </button>
       </li>
     </ul>
 
     <div
-      v-else
+      v-else-if="!error"
       class="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-secondary/40 bg-surface/60 py-16 text-center"
     >
       <div class="flex h-14 w-14 items-center justify-center rounded-full bg-surface-container-high text-secondary">

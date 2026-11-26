@@ -10,6 +10,7 @@ import {
   TrendingUp,
 } from 'lucide-vue-next'
 import StatusChip from '@/components/StatusChip.vue'
+import AppButton from '@/components/AppButton.vue'
 import type { AdminDashboardStats } from '@/lib/supabase/adminStats'
 import type { AdminTab } from './adminNav'
 
@@ -18,7 +19,7 @@ const props = defineProps<{
   loading: boolean
 }>()
 
-const emit = defineEmits<{ navigate: [AdminTab] }>()
+const emit = defineEmits<{ navigate: [AdminTab]; retry: [] }>()
 
 const maxTrend = computed(() =>
   Math.max(1, ...(props.stats?.monthlyTrend.map((m) => m.count) ?? [1])),
@@ -37,14 +38,13 @@ function trendBarPercent(count: number): number {
       <h2 class="text-headline-lg text-primary text-balance">
         Statistik &amp; laporan
       </h2>
-      <p class="mt-1 text-body-sm text-on-surface-variant">
-        Pantau aktivitas pengajuan dan verifikasi mahasiswa secara ringkas.
-      </p>
     </header>
 
     <div
       v-if="loading"
-      class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+      class="grid grid-cols-2 gap-3 xl:grid-cols-4"
+      aria-busy="true"
+      aria-label="Memuat statistik"
     >
       <div
         v-for="i in 4"
@@ -54,10 +54,12 @@ function trendBarPercent(count: number): number {
     </div>
 
     <template v-else-if="stats">
-      <!-- Mobile: stacked cards | Desktop: 4-col grid -->
-      <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section
+        aria-label="Status pengajuan"
+        class="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-outline-variant bg-outline-variant xl:grid-cols-4"
+      >
         <div
-          class="flex items-center justify-between rounded-xl border border-secondary/25 bg-surface p-4"
+          class="flex min-w-0 items-center justify-between gap-2 bg-surface p-3 sm:p-4"
         >
           <div>
             <p class="text-label-sm text-on-surface-variant">
@@ -67,7 +69,7 @@ function trendBarPercent(count: number): number {
               {{ stats.totalProposals }}
             </p>
           </div>
-          <span class="flex h-11 w-11 items-center justify-center rounded-full bg-surface-container">
+          <span class="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-container sm:flex">
             <FileText
               class="h-5 w-5 text-primary"
               :stroke-width="1.75"
@@ -76,7 +78,7 @@ function trendBarPercent(count: number): number {
         </div>
 
         <div
-          class="flex items-center justify-between rounded-xl border border-secondary/25 bg-surface p-4"
+          class="flex min-w-0 items-center justify-between gap-2 bg-surface p-3 sm:p-4"
         >
           <div>
             <p class="text-label-sm text-on-surface-variant">
@@ -87,7 +89,7 @@ function trendBarPercent(count: number): number {
             </p>
           </div>
           <span
-            class="flex h-11 w-11 items-center justify-center rounded-full bg-secondary-container"
+            class="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary-container sm:flex"
           >
             <CheckCircle2
               class="h-5 w-5 text-success"
@@ -97,7 +99,7 @@ function trendBarPercent(count: number): number {
         </div>
 
         <div
-          class="flex items-center justify-between rounded-xl border border-secondary/25 bg-surface p-4"
+          class="flex min-w-0 items-center justify-between gap-2 bg-surface p-3 sm:p-4"
         >
           <div>
             <p class="text-label-sm text-on-surface-variant">
@@ -107,7 +109,7 @@ function trendBarPercent(count: number): number {
               {{ stats.rejected }}
             </p>
           </div>
-          <span class="flex h-11 w-11 items-center justify-center rounded-full bg-error-container">
+          <span class="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-error-container sm:flex">
             <XCircle
               class="h-5 w-5 text-error"
               :stroke-width="1.75"
@@ -116,17 +118,17 @@ function trendBarPercent(count: number): number {
         </div>
 
         <div
-          class="flex items-center justify-between rounded-xl border border-secondary/25 bg-surface p-4"
+          class="flex min-w-0 items-center justify-between gap-2 bg-surface p-3 sm:p-4"
         >
           <div>
             <p class="text-label-sm text-on-surface-variant">
-              Menunggu review
+              Menunggu tindak lanjut
             </p>
-            <p class="mt-1 text-3xl font-bold leading-none text-tertiary-fixed-dim">
+            <p class="mt-1 text-3xl font-bold leading-none text-primary">
               {{ stats.pendingReview }}
             </p>
           </div>
-          <span class="flex h-11 w-11 items-center justify-center rounded-full bg-tertiary-fixed/40">
+          <span class="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-tertiary-container sm:flex">
             <Clock
               class="h-5 w-5 text-on-tertiary-container"
               :stroke-width="1.75"
@@ -183,13 +185,13 @@ function trendBarPercent(count: number): number {
               class="h-4 w-4"
               :stroke-width="1.75"
             />
-            <span class="text-label-sm">Tingkat ditinjau</span>
+            <span class="text-label-sm">Sudah mendapat keputusan akhir</span>
           </div>
           <p class="mt-2 text-2xl font-bold">
             {{ stats.reviewedPercent }}%
           </p>
           <p class="mt-1 text-caption opacity-80">
-            Dari {{ stats.submitted }} pengajuan terkirim
+            {{ stats.approved + stats.rejected }} dari {{ stats.submitted }} pengajuan terkirim
           </p>
         </div>
       </section>
@@ -285,7 +287,7 @@ function trendBarPercent(count: number): number {
         <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <div class="mb-1 flex justify-between text-body-sm">
-              <span>Telah ditinjau</span>
+              <span>Keputusan akhir</span>
               <span class="text-label-sm text-on-surface-variant">{{ stats.reviewedPercent }}%</span>
             </div>
             <div class="h-2.5 overflow-hidden rounded-full bg-surface-container">
@@ -297,7 +299,7 @@ function trendBarPercent(count: number): number {
           </div>
           <div>
             <div class="mb-1 flex justify-between text-body-sm">
-              <span>Menunggu antrian</span>
+              <span>Menunggu tindak lanjut</span>
               <span class="text-label-sm text-on-surface-variant">{{ stats.pendingPercent }}%</span>
             </div>
             <div class="h-2.5 overflow-hidden rounded-full bg-surface-container">
@@ -395,5 +397,20 @@ function trendBarPercent(count: number): number {
         </p>
       </section>
     </template>
+    <section
+      v-else
+      class="space-y-3 rounded-xl border border-outline-variant bg-surface p-5"
+      role="status"
+    >
+      <p class="text-body-sm text-on-surface-variant">
+        Statistik belum dapat dimuat. Periksa koneksi lalu coba lagi.
+      </p>
+      <AppButton
+        variant="ghost"
+        @click="emit('retry')"
+      >
+        Coba Lagi
+      </AppButton>
+    </section>
   </div>
 </template>

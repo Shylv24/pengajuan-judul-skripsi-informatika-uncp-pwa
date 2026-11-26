@@ -47,7 +47,7 @@ const emit = defineEmits<{ confirm: []; cancel: [] }>()
         />
       </TransitionChild>
 
-      <div class="fixed inset-0 flex items-end justify-center p-3 sm:items-center sm:p-4">
+      <div class="fixed inset-0 flex items-end justify-center overflow-y-auto p-3 sm:items-center sm:p-4">
         <TransitionChild
           as="template"
           enter="duration-250 ease-out"
@@ -58,7 +58,7 @@ const emit = defineEmits<{ confirm: []; cancel: [] }>()
           leave-to="translate-y-6 opacity-0"
         >
           <DialogPanel
-            class="w-full max-w-md rounded-2xl border border-secondary/40 bg-surface p-5 shadow-2xl"
+            class="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-outline-variant bg-surface p-5 shadow-xl"
           >
             <DialogTitle class="text-headline-md text-primary">
               {{ title }}
@@ -66,7 +66,7 @@ const emit = defineEmits<{ confirm: []; cancel: [] }>()
             <div class="mt-2 text-body-sm text-on-surface-variant">
               <slot />
             </div>
-            <div class="mt-6 flex justify-end gap-3">
+            <div class="mt-6 flex flex-wrap justify-end gap-3">
               <AppButton
                 variant="ghost"
                 :disabled="loading"

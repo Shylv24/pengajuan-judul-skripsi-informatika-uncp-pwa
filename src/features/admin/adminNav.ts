@@ -43,6 +43,11 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { id: 'supervisors', label: 'Dosen', icon: GraduationCap },
 ]
 
+export const ADMIN_NAV_GROUPS = [
+  { label: 'Operasional', ids: ['overview', 'verification', 'payments', 'students', 'supervisors'] },
+  { label: 'Pengaturan', ids: ['schedules', 'rules', 'form', 'guides', 'notifications'] },
+] as const satisfies ReadonlyArray<{ label: string; ids: readonly AdminTab[] }>
+
 const VALID_TABS = new Set<AdminTab>(ADMIN_NAV_ITEMS.map((i) => i.id))
 
 export function parseAdminTab(value: unknown): AdminTab | null {

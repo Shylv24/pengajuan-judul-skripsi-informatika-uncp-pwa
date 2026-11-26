@@ -24,6 +24,7 @@ import { decideProposal, getProposal } from '@/lib/supabase/proposals'
 import { formatSupabaseError } from '@/lib/supabase/errors'
 import { getProfile } from '@/lib/supabase/profiles'
 import { listReferences, referenceFileUrl } from '@/lib/supabase/references'
+import { listFormFields } from '@/lib/supabase/formFields'
 import {
   CONCENTRATION_LABELS,
   type Profile,
@@ -43,6 +44,8 @@ const references = ref<ProposalReference[]>([])
 const loading = ref(true)
 const busy = ref(false)
 const error = ref('')
+const loadError = ref('')
+const extraLabels = ref<Record<string, string>>({})
 
 // Decision modals
 const showApprove = ref(false)
@@ -64,17 +67,27 @@ const shellTitle = computed(() => {
   if (student.value?.full_name) return `Tinjau: ${student.value.full_name}`
   return 'Tinjau Pengajuan'
 })
+const extraAnswers = computed(() => Object.entries(proposal.value?.extra_answers ?? {})
+  .filter(([, answer]) => Boolean(answer))
+  .map(([key, answer]) => ({ key, label: extraLabels.value[key] ?? key.replaceAll('_', ' '), answer })))
 
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
     proposal.value = await getProposal(id)
     if (proposal.value) {
-      ;[student.value, references.value] = await Promise.all([
+      const [profile, docs, fields] = await Promise.all([
         getProfile(proposal.value.student_id),
         listReferences(proposal.value.id),
+        listFormFields(true).catch(() => []),
       ])
+      student.value = profile
+      references.value = docs
+      extraLabels.value = Object.fromEntries(fields.map((field) => [field.field_key, field.label]))
     }
+  } catch (cause) {
+    loadError.value = formatSupabaseError(cause)
   } finally {
     loading.value = false
   }
@@ -100,11 +113,11 @@ async function openReference(path: string) {
 }
 
 async function approve() {
-  if (!proposal.value || !auth.userId) return
+  if (!proposal.value || !auth.userId || busy.value || !editable.value) return
   busy.value = true
   error.value = ''
   try {
-    await decideProposal({
+    proposal.value = await decideProposal({
       id: proposal.value.id,
       status: 'approved',
       actorId: auth.userId,
@@ -123,12 +136,12 @@ async function approve() {
 }
 
 async function decide(status: 'revision_required' | 'rejected') {
-  if (!proposal.value || !auth.userId) return
+  if (!proposal.value || !auth.userId || busy.value || !editable.value) return
   const decisionNotes = status === 'revision_required' ? revisionNotes.value : rejectionNotes.value
   busy.value = true
   error.value = ''
   try {
-    await decideProposal({ id: proposal.value.id, status, notes: decisionNotes, actorId: auth.userId })
+    proposal.value = await decideProposal({ id: proposal.value.id, status, notes: decisionNotes, actorId: auth.userId })
     await notify(
       status === 'rejected' ? 'Pengajuan Ditolak' : 'Perlu Revisi',
       decisionNotes || 'Silakan periksa catatan Kaprodi.',
@@ -166,6 +179,29 @@ onMounted(load)
       />
     </div>
 
+    <section
+      v-else-if="loadError || !proposal"
+      class="space-y-3 rounded-xl border border-outline-variant bg-surface p-5"
+      role="status"
+    >
+      <h2 class="font-semibold text-primary">
+        {{ loadError ? 'Pengajuan belum dapat dimuat' : 'Pengajuan tidak ditemukan' }}
+      </h2>
+      <p
+        v-if="loadError"
+        class="text-body-sm text-error"
+      >
+        {{ loadError }}
+      </p>
+      <AppButton
+        v-if="loadError"
+        variant="ghost"
+        @click="load"
+      >
+        Coba Lagi
+      </AppButton>
+    </section>
+
     <div
       v-else-if="proposal"
       class="space-y-5"
@@ -185,16 +221,31 @@ onMounted(load)
         <span class="text-on-surface">Detail pengajuan</span>
       </nav>
 
-      <!-- Status row -->
-      <div class="flex items-center justify-between">
-        <span class="text-label-sm text-on-surface-variant">
-          Tanggal Pengajuan: {{ formatDate(proposal.submitted_at || proposal.created_at) }}
-        </span>
-        <StatusChip
-          :status="proposal.status"
-          size="sm"
-        />
-      </div>
+      <section
+        class="rounded-2xl border border-outline-variant bg-surface p-4 sm:p-6"
+        aria-labelledby="review-title"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-label-sm text-on-surface-variant">
+            Diajukan {{ formatDate(proposal.submitted_at || proposal.created_at) }}
+          </span>
+          <StatusChip
+            :status="proposal.status"
+            size="sm"
+          />
+        </div>
+        <h2
+          id="review-title"
+          class="mt-3 wrap-anywhere text-headline-lg text-primary"
+        >
+          {{ proposal.proposed_title }}
+        </h2>
+        <p class="mt-2 text-body-sm text-on-surface-variant">
+          {{ student?.full_name }}<template v-if="student?.nim">
+            · {{ student.nim }}
+          </template>
+        </p>
+      </section>
 
       <!-- Student identity -->
       <section class="rounded-2xl border border-secondary bg-surface p-4">
@@ -249,16 +300,6 @@ onMounted(load)
           /> Detail Proposal
         </h2>
         <div class="space-y-4">
-          <div>
-            <p class="mb-1 text-label-sm text-on-surface-variant">
-              Judul Penelitian
-            </p>
-            <p
-              class="rounded-xl border border-outline-variant bg-surface-container-low p-3 text-body-md font-semibold text-on-surface"
-            >
-              {{ proposal.proposed_title }}
-            </p>
-          </div>
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <p class="mb-1 text-label-sm text-on-surface-variant">
@@ -286,7 +327,7 @@ onMounted(load)
               Temuan Masalah
             </p>
             <div
-              class="whitespace-pre-line rounded-xl border border-outline-variant bg-surface-container-low p-3 text-body-sm leading-relaxed text-on-surface"
+              class="max-w-[72ch] whitespace-pre-line wrap-anywhere text-body-md text-on-surface"
             >
               {{ proposal.problem_statement }}
             </div>
@@ -296,19 +337,22 @@ onMounted(load)
               Usulan Solusi
             </p>
             <div
-              class="whitespace-pre-line rounded-xl border border-outline-variant bg-surface-container-low p-3 text-body-sm leading-relaxed text-on-surface"
+              class="max-w-[72ch] whitespace-pre-line wrap-anywhere text-body-md text-on-surface"
             >
               {{ proposal.proposed_solution }}
             </div>
           </div>
-          <div v-if="proposal.extra_answers?.software_plan">
-            <p class="mb-1 text-label-sm text-on-surface-variant">
-              Rencana Software/Aplikasi
+          <div
+            v-for="field in extraAnswers"
+            :key="field.key"
+          >
+            <p class="mb-1 text-label-sm text-on-surface-variant first-letter:uppercase">
+              {{ field.label }}
             </p>
             <div
-              class="whitespace-pre-line rounded-xl border border-outline-variant bg-surface-container-low p-3 text-body-sm leading-relaxed text-on-surface"
+              class="max-w-[72ch] whitespace-pre-line wrap-anywhere text-body-md text-on-surface"
             >
-              {{ proposal.extra_answers.software_plan }}
+              {{ field.answer }}
             </div>
           </div>
         </div>
@@ -440,35 +484,41 @@ onMounted(load)
 
     <template #actions>
       <div
-        v-if="editable"
-        class="flex gap-2"
+        v-if="editable && !loading && !loadError"
+        class="grid grid-cols-3 gap-2"
       >
         <AppButton
-          variant="danger"
+          variant="ghost"
+          class="px-2 text-error"
           block
+          :disabled="busy"
           @click="rejectionNotes = ''; showReject = true"
         >
           <X
-            class="h-5 w-5"
+            class="hidden h-5 w-5 sm:block"
             :stroke-width="2"
           /> Tolak
         </AppButton>
         <AppButton
-          variant="accent"
+          variant="tonal"
+          class="px-2"
           block
+          :disabled="busy"
           @click="revisionNotes = ''; showRevise = true"
         >
           <RotateCcw
-            class="h-5 w-5"
+            class="hidden h-5 w-5 sm:block"
             :stroke-width="2"
           /> Revisi
         </AppButton>
         <AppButton
+          class="px-2"
           block
+          :disabled="busy"
           @click="showApprove = true"
         >
           <Check
-            class="h-5 w-5"
+            class="hidden h-5 w-5 sm:block"
             :stroke-width="2"
           /> Setujui
         </AppButton>
@@ -512,6 +562,7 @@ onMounted(load)
     >
       <textarea
         v-model="revisionNotes"
+        aria-label="Catatan revisi"
         rows="4"
         placeholder="Catatan revisi untuk mahasiswa…"
         :class="modalInputClass"
@@ -530,6 +581,7 @@ onMounted(load)
     >
       <textarea
         v-model="rejectionNotes"
+        aria-label="Alasan penolakan"
         rows="4"
         placeholder="Alasan penolakan…"
         :class="modalInputClass"

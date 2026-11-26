@@ -64,26 +64,41 @@ export async function getProposalByClientId(clientId: string): Promise<Proposal 
   return data ? normalizeFullRow(data) : null
 }
 
-// Upsert by client_id keeps offline replays idempotent.
-export async function upsertProposal(payload: Partial<Proposal>): Promise<Proposal> {
-  const { data, error } = await supabase
-    .from('proposals')
-    .upsert(payload, { onConflict: 'client_id' })
-    .select('*')
-    .single()
+type DraftFields = Pick<Proposal, 'concentration' | 'research_theme' | 'research_location' |
+  'proposed_title' | 'problem_statement' | 'proposed_solution' | 'extra_answers'>
+
+export async function writeProposalDraft(
+  fields: DraftFields,
+  identity: Pick<Proposal, 'client_id' | 'student_id' | 'academic_year_id' | 'academic_period_id'>,
+  serverVersion?: string,
+): Promise<Proposal | null> {
+  const proposals = supabase.from('proposals')
+  const write = serverVersion
+    ? proposals.update(fields)
+      .eq('client_id', identity.client_id)
+      .eq('student_id', identity.student_id)
+      .eq('updated_at', serverVersion)
+      .in('status', ['draft', 'revision_required'])
+    : proposals.upsert({ ...fields, ...identity, status: 'draft' }, {
+      onConflict: 'client_id',
+      ignoreDuplicates: true,
+    })
+  const { data, error } = await write.select('*').maybeSingle()
   if (error) throw error
-  return normalizeFullRow(data)
+  return data?.id ? normalizeFullRow(data) : null
 }
 
-export async function submitProposal(id: string): Promise<Proposal> {
+export async function submitProposal(id: string, serverVersion: string): Promise<Proposal | null> {
   const { data, error } = await supabase
     .from('proposals')
     .update({ status: 'submitted' })
     .eq('id', id)
+    .eq('updated_at', serverVersion)
+    .in('status', ['draft', 'revision_required'])
     .select('*')
-    .single()
+    .maybeSingle()
   if (error) throw error
-  return normalizeFullRow(data)
+  return data?.id ? normalizeFullRow(data) : null
 }
 
 export async function deleteProposal(id: string): Promise<void> {

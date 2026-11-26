@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useRegisterSW } from 'virtual:pwa-register/vue'
 import { Download, RefreshCw, CheckCircle2, X, Share, Smartphone } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
@@ -7,14 +8,20 @@ import { usePwaStore } from '@/stores/pwa'
 import { snoozeInstallPrompt } from '@/lib/pwaInstall'
 
 const pwa = usePwaStore()
+const route = useRoute()
 const { canInstall, iosGuide, promptVisible } = storeToRefs(pwa)
 const showIosSteps = ref(false)
 const offlineDismissed = ref(false)
+const inTabShell = computed(() => route.meta.tabShell === true)
+const hasActionBar = computed(() => route.name === 'proposal-form' || route.name === 'kaprodi-review')
+let updateTimer: ReturnType<typeof setInterval> | undefined
+let offlineTimer: ReturnType<typeof setTimeout> | undefined
 
 const { offlineReady, needRefresh, updateServiceWorker } = useRegisterSW({
   onRegisteredSW(_swUrl, registration) {
     if (registration) {
-      window.setInterval(() => void registration.update(), 60 * 60 * 1000)
+      clearInterval(updateTimer)
+      updateTimer = setInterval(() => { void registration.update().catch(() => {}) }, 60 * 60 * 1000)
     }
   },
 })
@@ -36,21 +43,16 @@ const installBody = computed(() => {
   return 'Simpan di layar utama untuk akses cepat, notifikasi, dan mode offline.'
 })
 
-onMounted(() => {
-  if (offlineReady.value) {
-    window.setTimeout(() => {
-      offlineDismissed.value = true
-    }, 6_000)
+watch([offlineReady, inTabShell], ([ready, insideShell]) => {
+  clearTimeout(offlineTimer)
+  if (ready && insideShell && !offlineDismissed.value) {
+    offlineTimer = setTimeout(() => { offlineDismissed.value = true }, 6_000)
   }
-})
+}, { immediate: true })
 
-watch(offlineReady, (ready) => {
-  if (ready) {
-    offlineDismissed.value = false
-    window.setTimeout(() => {
-      offlineDismissed.value = true
-    }, 6_000)
-  }
+onBeforeUnmount(() => {
+  clearTimeout(offlineTimer)
+  clearInterval(updateTimer)
 })
 
 async function install() {
@@ -80,8 +82,12 @@ function reload() {
 
 <template>
   <div
-    class="pointer-events-none pwa-prompt-layer fixed inset-x-0 z-[65] flex flex-col items-center gap-2 px-3 bottom-[calc(env(safe-area-inset-bottom)+1rem)] lg:bottom-6"
-    :class="showInstallBanner ? 'max-lg:bottom-[calc(env(safe-area-inset-bottom)+5.75rem)]' : ''"
+    class="pointer-events-none pwa-prompt-layer fixed inset-x-0 z-[65] flex flex-col items-center gap-2 px-3"
+    :class="hasActionBar
+      ? 'bottom-[calc(env(safe-area-inset-bottom)+8rem)]'
+      : inTabShell
+        ? 'bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] lg:bottom-6'
+        : 'bottom-[calc(env(safe-area-inset-bottom)+1rem)] lg:bottom-6'"
   >
     <!-- Update available -->
     <Transition
@@ -232,7 +238,7 @@ function reload() {
       leave-to-class="translate-y-4 opacity-0"
     >
       <div
-        v-if="offlineReady && !needRefresh && !offlineDismissed"
+        v-if="offlineReady && inTabShell && !needRefresh && !showInstallBanner && !offlineDismissed"
         class="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl border border-secondary/40 bg-surface p-3 shadow-2xl"
         role="status"
       >

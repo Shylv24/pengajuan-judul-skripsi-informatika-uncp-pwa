@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { LayoutGrid } from 'lucide-vue-next'
 import NavSlidingHighlight from '@/components/NavSlidingHighlight.vue'
 import SidebarAccountNav from '@/components/SidebarAccountNav.vue'
-import { ADMIN_NAV_ITEMS, type AdminTab } from './adminNav'
+import { ADMIN_NAV_GROUPS, getAdminTabItem, type AdminTab } from './adminNav'
 import { useAdminNavStore } from '@/stores/adminNav'
 
 const route = useRoute()
@@ -52,35 +52,45 @@ function selectTab(id: AdminTab) {
       :active-key="route.name === 'admin-dashboard' ? tab : ''"
       class="desktop-sidebar__nav"
     >
-      <button
-        v-for="item in ADMIN_NAV_ITEMS"
-        :key="item.id"
-        type="button"
-        :data-nav-key="item.id"
-        :title="item.label"
-        class="desktop-sidebar__item"
-        :class="
-          tab === item.id && route.name === 'admin-dashboard'
-            ? 'font-semibold text-on-secondary-container'
-            : 'text-on-surface-variant hover:text-on-surface'
-        "
-        @click="selectTab(item.id)"
+      <div
+        v-for="group in ADMIN_NAV_GROUPS"
+        :key="group.label"
+        class="space-y-0.5 border-b border-outline-variant/55 pb-2 last:border-0"
       >
-        <span class="relative shrink-0">
-          <component
-            :is="item.icon"
-            class="h-5 w-5"
-            :stroke-width="tab === item.id && route.name === 'admin-dashboard' ? 2.25 : 1.75"
-          />
-          <span
-            v-if="item.id === 'verification' && pendingCount > 0"
-            class="absolute -right-1.5 -top-1.5 z-20 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-bold text-on-error"
-          >
-            {{ pendingCount > 9 ? '9+' : pendingCount }}
+        <p class="desktop-sidebar__item-label px-3 py-1 text-caption font-semibold text-on-surface-variant">
+          {{ group.label }}
+        </p>
+        <button
+          v-for="item in group.ids.map(getAdminTabItem)"
+          :key="item.id"
+          type="button"
+          :data-nav-key="item.id"
+          :title="item.label"
+          :aria-current="tab === item.id && route.name === 'admin-dashboard' ? 'page' : undefined"
+          class="desktop-sidebar__item"
+          :class="
+            tab === item.id && route.name === 'admin-dashboard'
+              ? 'font-semibold text-on-secondary-container'
+              : 'text-on-surface-variant hover:text-on-surface'
+          "
+          @click="selectTab(item.id)"
+        >
+          <span class="relative shrink-0">
+            <component
+              :is="item.icon"
+              class="h-5 w-5"
+              :stroke-width="tab === item.id && route.name === 'admin-dashboard' ? 2.25 : 1.75"
+            />
+            <span
+              v-if="item.id === 'verification' && pendingCount > 0"
+              class="absolute -right-1.5 -top-1.5 z-20 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-bold text-on-error"
+            >
+              {{ pendingCount > 9 ? '9+' : pendingCount }}
+            </span>
           </span>
-        </span>
-        <span class="desktop-sidebar__item-label">{{ item.label }}</span>
-      </button>
+          <span class="desktop-sidebar__item-label">{{ item.label }}</span>
+        </button>
+      </div>
     </NavSlidingHighlight>
 
     <div class="desktop-sidebar__footer">

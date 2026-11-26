@@ -475,12 +475,13 @@ watch(assignPeriodFilter, () => {
 
       <div
         class="inline-flex rounded-xl border border-outline-variant bg-surface-container-low p-1"
-        role="tablist"
+        role="group"
+        aria-label="Bagian dosen"
       >
         <button
           type="button"
-          role="tab"
-          class="rounded-lg px-4 py-2 text-label-sm transition-colors"
+          :aria-pressed="panel === 'penugasan'"
+          class="min-h-11 rounded-lg px-4 py-2 text-label-sm transition-colors"
           :class="
             panel === 'penugasan'
               ? 'bg-surface font-semibold text-primary shadow-sm'
@@ -492,8 +493,8 @@ watch(assignPeriodFilter, () => {
         </button>
         <button
           type="button"
-          role="tab"
-          class="rounded-lg px-4 py-2 text-label-sm transition-colors"
+          :aria-pressed="panel === 'kelola'"
+          class="min-h-11 rounded-lg px-4 py-2 text-label-sm transition-colors"
           :class="
             panel === 'kelola'
               ? 'bg-surface font-semibold text-primary shadow-sm'

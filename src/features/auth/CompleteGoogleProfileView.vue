@@ -88,6 +88,7 @@ async function onSubmit() {
 
 <template>
   <div
+    role="main"
     class="auth-screen relative flex min-h-dvh w-full flex-col justify-center overflow-x-clip px-4 py-6 sm:py-8 lg:block lg:px-0 lg:py-0"
   >
     <div
@@ -141,13 +142,13 @@ async function onSubmit() {
           </div>
 
           <div class="lg:rounded-[2rem] lg:bg-primary-container/10 lg:p-1.5 lg:shadow-[0_40px_80px_-48px_rgba(19,41,16,0.45)] lg:ring-1 lg:ring-primary-container/20 lg:dark:bg-white/5 lg:dark:ring-white/10">
-          <form
-        class="space-y-4 rounded-2xl border border-secondary/40 bg-surface p-6 shadow-xl lg:rounded-[1.625rem] lg:border-secondary/20 lg:bg-surface/95 lg:shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] lg:backdrop-blur-sm lg:dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]"
-        @submit.prevent="onSubmit"
-      >
-        <div class="rounded-xl bg-surface-container-low/70 px-3 py-2.5 text-caption text-on-surface-variant">
-          Gmail terhubung: <span class="font-semibold text-on-surface">{{ googleEmail }}</span>
-        </div>
+            <form
+              class="space-y-4 rounded-2xl border border-outline-variant bg-surface p-5 sm:p-8"
+              @submit.prevent="onSubmit"
+            >
+              <div class="rounded-xl bg-surface-container-low/70 px-3 py-2.5 text-caption text-on-surface-variant">
+                Gmail terhubung: <span class="font-semibold text-on-surface">{{ googleEmail }}</span>
+              </div>
 
         <div class="space-y-1.5">
           <label

@@ -1,10 +1,9 @@
 import Dexie, { type Table } from 'dexie'
-import type { Concentration, ProposalStatus } from './supabase/types'
+import type { Concentration, FormField, ProposalStatus } from './supabase/types'
 import { isUuid } from './uuid'
 
 // Locally-persisted proposal draft. `dirty` marks records that still need
-// to be pushed to Supabase; `client_id` is the idempotency key reused on
-// the server upsert so replays never create duplicates.
+// to be pushed to Supabase. The server version identifies the row we edited.
 export interface LocalDraft {
   client_id: string
   student_id: string
@@ -20,6 +19,10 @@ export interface LocalDraft {
   status: ProposalStatus
   dirty: boolean
   updated_at: string
+  server_version?: string
+  server_id?: string
+  conflict?: boolean
+  form_fields?: FormField[]
 }
 
 class AppDatabase extends Dexie {
@@ -50,25 +53,30 @@ export async function getLocalDraft(clientId: string): Promise<LocalDraft | unde
   return db.drafts.get(clientId)
 }
 
-export async function listDirtyDrafts(): Promise<LocalDraft[]> {
-  return db.drafts.filter((d) => d.dirty === true).toArray()
+export async function listLocalDrafts(studentId: string): Promise<LocalDraft[]> {
+  return db.drafts.where('student_id').equals(studentId).filter((draft) => isUuid(draft.client_id)).sortBy('updated_at')
 }
 
-export async function markSynced(clientId: string): Promise<void> {
-  const existing = await db.drafts.get(clientId)
-  if (existing) await db.drafts.put({ ...existing, dirty: false })
+export async function listDirtyDrafts(studentId: string): Promise<LocalDraft[]> {
+  return db.drafts.where('student_id').equals(studentId).filter((draft) => draft.dirty && !draft.conflict && isUuid(draft.client_id)).toArray()
+}
+
+export async function recordDraftSync(
+  draft: LocalDraft,
+  result: { id: string; updated_at: string } | null,
+): Promise<void> {
+  await db.drafts.where('client_id').equals(draft.client_id).modify((current) => {
+    if (current.student_id !== draft.student_id || current.server_version !== draft.server_version) return
+    if (!result) {
+      current.conflict = true
+      return
+    }
+    if (current.updated_at === draft.updated_at) current.dirty = false
+    current.server_version = result.updated_at
+    current.server_id = result.id
+  })
 }
 
 export async function deleteLocalDraft(clientId: string): Promise<void> {
   await db.drafts.delete(clientId)
-}
-
-/** Drop offline rows that can never sync (non-UUID client_id). */
-export async function removeInvalidDrafts(): Promise<number> {
-  const all = await db.drafts.toArray()
-  const invalid = all.filter((d) => !isUuid(d.client_id))
-  if (invalid.length) {
-    await db.drafts.bulkDelete(invalid.map((d) => d.client_id))
-  }
-  return invalid.length
 }

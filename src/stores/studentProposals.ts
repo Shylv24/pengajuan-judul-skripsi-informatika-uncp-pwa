@@ -11,7 +11,7 @@ export const useStudentProposalsStore = defineStore('studentProposals', () => {
   const proposals = ref<Proposal[]>([])
   const loading = ref(false)
   const loadedForUserId = ref<string | null>(null)
-  let inflight: Promise<Proposal[]> | null = null
+  let inflight: { userId: string; request: Promise<Proposal[]> } | null = null
 
   const ready = computed(() => loadedForUserId.value !== null && !loading.value)
 
@@ -21,27 +21,29 @@ export const useStudentProposalsStore = defineStore('studentProposals', () => {
       return []
     }
 
-    if (!opts?.force && loadedForUserId.value === userId && !loading.value) {
-      return proposals.value
+    if (!opts?.force && inflight?.userId === userId) return inflight.request
+    if (!opts?.force && loadedForUserId.value === userId) return proposals.value
+    if (loadedForUserId.value !== userId) {
+      loadedForUserId.value = null
+      proposals.value = []
     }
-
-    if (inflight && loadedForUserId.value === userId && !opts?.force) {
-      return inflight
-    }
-
-    loadedForUserId.value = userId
     loading.value = true
-    inflight = listMyProposals(userId)
+    const request = listMyProposals(userId)
       .then((rows) => {
-        proposals.value = rows
+        if (inflight?.request === request) {
+          proposals.value = rows
+          loadedForUserId.value = userId
+        }
         return rows
       })
       .finally(() => {
-        loading.value = false
-        inflight = null
+        if (inflight?.request === request) {
+          loading.value = false
+          inflight = null
+        }
       })
-
-    return inflight
+    inflight = { userId, request }
+    return request
   }
 
   function clear() {

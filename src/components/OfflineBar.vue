@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { WifiOff, RefreshCw, CloudUpload } from 'lucide-vue-next'
 import { useSyncStore } from '@/stores/sync'
 
 const sync = useSyncStore()
-const show = computed(() => !sync.online || sync.pendingCount > 0)
+const route = useRoute()
+const show = computed(() => route.name !== 'proposal-form' && (!sync.online || sync.pendingCount > 0))
 const message = computed(() => {
   if (!sync.online) return 'Mode offline — draf tersimpan di perangkat'
   if (sync.syncing) return 'Menyinkronkan draf…'

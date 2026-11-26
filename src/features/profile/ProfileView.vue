@@ -150,40 +150,43 @@ async function install() {
     <div class="space-y-5">
       <!-- Profile header -->
       <section
-        class="flex flex-col items-center rounded-2xl border border-secondary/30 bg-surface p-6 text-center"
+        class="flex items-center gap-4 rounded-2xl border border-outline-variant bg-surface p-4 sm:p-6"
       >
         <div
-          class="mb-3 flex h-20 w-20 items-center justify-center rounded-full bg-primary-container text-2xl font-bold text-on-primary shadow-md dark:text-on-primary-container"
+          class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary text-xl font-bold text-on-primary sm:h-16 sm:w-16"
+          aria-hidden="true"
         >
           {{ initials }}
         </div>
-        <h2 class="text-headline-md text-on-surface">
-          {{ auth.profile?.full_name || '—' }}
-        </h2>
-        <p class="text-body-sm text-on-surface-variant">
-          {{ auth.profile?.nim ? `NIM ${auth.profile.nim}` : auth.profile?.email }}
-        </p>
-        <span
-          class="mt-2 inline-flex items-center gap-1 rounded-full border border-secondary/30 bg-surface-container-high px-3 py-1 text-label-sm text-on-surface"
-        >
-          <ShieldCheck
-            class="h-3.5 w-3.5 text-secondary"
-            :stroke-width="2"
-          />
-          {{ roleLabel[navRole] }}
-        </span>
+        <div class="min-w-0">
+          <h2 class="wrap-anywhere text-headline-md text-on-surface">
+            {{ auth.profile?.full_name || '—' }}
+          </h2>
+          <p class="wrap-anywhere text-body-sm text-on-surface-variant">
+            {{ auth.profile?.nim ? `NIM ${auth.profile.nim}` : auth.profile?.email }}
+          </p>
+          <span
+            class="mt-2 inline-flex items-center gap-1 rounded-full border border-secondary/30 bg-surface-container-high px-3 py-1 text-label-sm text-on-surface"
+          >
+            <ShieldCheck
+              class="h-3.5 w-3.5 text-secondary"
+              :stroke-width="2"
+            />
+            {{ roleLabel[navRole] }}
+          </span>
+        </div>
       </section>
 
       <!-- Account details -->
       <section class="overflow-hidden rounded-2xl border border-secondary/30 bg-surface">
-        <div class="flex items-center justify-between px-4 py-3">
+        <div class="flex flex-wrap items-center justify-between gap-x-4 px-4 py-3">
           <span class="text-body-sm text-on-surface-variant">Email</span>
-          <span class="text-body-sm font-medium text-on-surface">{{ auth.profile?.email || '—' }}</span>
+          <span class="min-w-0 wrap-anywhere text-body-sm font-medium text-on-surface">{{ auth.profile?.email || '—' }}</span>
         </div>
         <template v-if="navRole === 'student'">
-          <div class="flex items-center justify-between border-t border-secondary/15 px-4 py-3">
+          <div class="flex flex-wrap items-center justify-between gap-x-4 border-t border-secondary/15 px-4 py-3">
             <span class="text-body-sm text-on-surface-variant">Gmail</span>
-            <span class="text-body-sm font-medium text-on-surface">
+            <span class="min-w-0 wrap-anywhere text-body-sm font-medium text-on-surface">
               {{ auth.profile?.google_email || 'Belum terhubung' }}
             </span>
           </div>

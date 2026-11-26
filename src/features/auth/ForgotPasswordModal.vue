@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch, nextTick, onUnmounted } from 'vue'
+import { Dialog, DialogPanel, DialogTitle } from '@headlessui/vue'
 import { KeyRound, Mail, Lock, Eye, EyeOff, X, ArrowLeft, CheckCircle2 } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -18,6 +19,7 @@ const auth = useAuthStore()
 
 const step = ref<1 | 2 | 3>(1)
 const identifier = ref('')
+const identifierInput = ref<HTMLInputElement | null>(null)
 const resolvedEmail = ref('')
 const otpDigits = ref(['', '', '', '', '', ''])
 const digitInputRefs = ref<(HTMLInputElement | null)[]>([])
@@ -170,19 +172,20 @@ async function handleSetNewPassword() {
 </script>
 
 <template>
-  <Teleport to="body">
+  <Dialog
+    :open="modelValue"
+    :initial-focus="identifierInput"
+    class="relative z-[70]"
+    @close="closeModal"
+  >
     <div
-      v-if="modelValue"
-      class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-sm animate-fade-in"
-      role="dialog"
-      aria-modal="true"
-      @click.self="closeModal"
+      class="fixed inset-0 flex items-center justify-center overflow-y-auto bg-black/60 p-3 sm:p-4"
     >
-      <div class="relative w-full max-w-md rounded-3xl border border-secondary/30 bg-surface p-6 shadow-2xl transition-all sm:p-8">
+      <DialogPanel class="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-outline-variant bg-surface p-5 shadow-xl sm:p-8">
         <!-- Close button -->
         <button
           type="button"
-          class="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
+          class="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
           aria-label="Tutup"
           @click="closeModal"
         >
@@ -194,9 +197,9 @@ async function handleSetNewPassword() {
           <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-container text-on-primary-container shadow-md">
             <KeyRound class="h-7 w-7" :stroke-width="1.75" />
           </div>
-          <h2 class="text-headline-md font-bold text-primary">
+          <DialogTitle as="h2" class="text-headline-md font-bold text-primary">
             {{ step === 1 ? 'Lupa Kata Sandi' : step === 2 ? 'Verifikasi Kode OTP' : 'Kata Sandi Baru' }}
-          </h2>
+          </DialogTitle>
           <p class="mt-1 text-body-sm text-on-surface-variant">
             <template v-if="step === 1">
               Masukkan email terdaftar Anda. Kami akan mengirimkan kode 6-digit ke email tersebut.
@@ -240,6 +243,7 @@ async function handleSetNewPassword() {
               <Mail class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-outline transition-colors group-focus-within:text-primary" :stroke-width="1.75" />
               <input
                 id="reset-identifier"
+                ref="identifierInput"
                 v-model="identifier"
                 type="email"
                 required
@@ -265,16 +269,17 @@ async function handleSetNewPassword() {
           class="space-y-5"
           @submit.prevent="handleVerifyOtp"
         >
-          <div class="flex justify-center gap-2" @paste="onDigitPaste">
+          <div class="mx-auto grid max-w-xs grid-cols-6 gap-1.5 sm:gap-2" @paste="onDigitPaste">
             <input
               v-for="(_, i) in 6"
               :key="i"
               :ref="(el) => { if (el) digitInputRefs[i] = el as HTMLInputElement }"
               v-model="otpDigits[i]"
+              :aria-label="`Digit kode ${i + 1}`"
               type="text"
               inputmode="numeric"
               maxlength="1"
-              class="h-12 w-11 rounded-xl border-2 border-secondary/35 bg-surface-container-lowest/60 text-center text-title-lg font-bold text-primary transition-all focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20"
+              class="h-12 w-full min-w-0 rounded-lg border border-secondary bg-surface px-0 text-center text-body-md font-semibold text-primary focus:border-primary focus:ring-2 focus:ring-primary/20"
               @input="onDigitInput(i, $event)"
               @keydown="onDigitKeyDown(i, $event)"
             >
@@ -364,7 +369,7 @@ async function handleSetNewPassword() {
             Simpan Kata Sandi Baru
           </AppButton>
         </form>
-      </div>
+      </DialogPanel>
     </div>
-  </Teleport>
+  </Dialog>
 </template>

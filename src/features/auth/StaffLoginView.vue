@@ -80,6 +80,7 @@ async function onSubmit() {
 
 <template>
   <div
+    role="main"
     class="auth-screen relative flex min-h-dvh w-full flex-col justify-center overflow-x-clip bg-surface-container-low px-4 py-6 sm:py-8"
   >
     <div class="relative mx-auto w-full max-w-sm">
@@ -101,7 +102,7 @@ async function onSubmit() {
       </div>
 
       <form
-        class="space-y-4 rounded-2xl border border-outline-variant/60 bg-surface p-6 shadow-lg"
+        class="space-y-4 rounded-2xl border border-outline-variant bg-surface p-5 sm:p-8"
         @submit.prevent="onSubmit"
       >
         <div class="space-y-1.5">

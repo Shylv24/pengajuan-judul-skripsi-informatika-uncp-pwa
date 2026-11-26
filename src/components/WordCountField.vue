@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import { wordCount } from '@/lib/wordCount'
 
 const props = withDefaults(
@@ -11,11 +11,20 @@ const props = withDefaults(
     placeholder?: string
     hint?: string
     disabled?: boolean
+    inputId?: string
+    describedBy?: string
+    invalid?: boolean
+    required?: boolean
   }>(),
-  { disabled: false },
+  { disabled: false, inputId: undefined, describedBy: undefined, invalid: false, required: false },
 )
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+const defaultId = useId()
+const id = computed(() => props.inputId ?? defaultId)
+const description = computed(() => [
+  `${id.value}-count`, props.hint && `${id.value}-hint`, props.describedBy,
+].filter(Boolean).join(' '))
 
 const count = computed(() => wordCount(props.modelValue))
 const met = computed(() => count.value >= props.minWords)
@@ -30,8 +39,15 @@ function onInput(e: Event) {
 <template>
   <div class="space-y-1.5">
     <div class="flex items-end justify-between">
-      <label class="text-label-sm text-primary">{{ label }}</label>
+      <label
+        :for="id"
+        class="text-label-sm text-primary"
+      >{{ label }}<span
+        v-if="required"
+        class="text-error"
+      > *</span></label>
       <span
+        :id="`${id}-count`"
         class="text-label-sm font-bold"
         :class="met ? 'text-success' : 'text-on-surface-variant'"
       >
@@ -39,12 +55,16 @@ function onInput(e: Event) {
       </span>
     </div>
     <textarea
+      :id="id"
+      :aria-describedby="description"
+      :aria-invalid="invalid || undefined"
+      :required="required"
       :value="modelValue"
       :rows="rows ?? 6"
       :placeholder="placeholder"
       :disabled="disabled"
       :readonly="disabled"
-      class="scrollbar-hide w-full rounded-xl border border-secondary bg-surface px-4 py-3 text-body-sm leading-relaxed text-on-surface transition-all focus:border-secondary focus:ring-2 focus:ring-secondary disabled:cursor-not-allowed disabled:bg-surface-container-low disabled:opacity-70"
+      class="w-full rounded-xl border border-secondary bg-surface px-4 py-3 text-body-md text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary disabled:bg-surface-container-low"
       @input="onInput"
     />
     <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-variant">
@@ -56,6 +76,7 @@ function onInput(e: Event) {
     </div>
     <p
       v-if="hint"
+      :id="`${id}-hint`"
       class="text-caption italic text-on-surface-variant"
     >
       {{ hint }}

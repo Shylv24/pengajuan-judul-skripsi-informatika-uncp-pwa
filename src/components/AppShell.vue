@@ -39,7 +39,7 @@ const hasActions = computed(() => Boolean(slots.actions))
 const hasNav = computed(() => Boolean(props.nav))
 
 const studentProposalsStore = useStudentProposalsStore()
-const { proposals: studentProposals, loading: studentProposalsLoading } =
+const { proposals: studentProposals, ready: studentProposalsReady } =
   storeToRefs(studentProposalsStore)
 const enableStudentFab = computed(() => props.nav === 'student')
 const currentPeriodId = ref<string | null>(null)
@@ -48,20 +48,25 @@ const { canCreate, disabledHint } = useStudentProposalFab(
   enableStudentFab,
   currentPeriodId,
 )
-const proposalsReady = computed(() => !studentProposalsLoading.value)
+const proposalsReady = studentProposalsReady
 
 provide(STUDENT_FAB_KEY, { canCreate, disabledHint, proposalsReady, proposals: studentProposals })
 
 watch(
   () => [auth.userId, props.nav] as const,
-  async ([userId, nav]) => {
+  async ([userId, nav], _, onCleanup) => {
+    let active = true
+    onCleanup(() => { active = false })
     if (nav !== 'student' || !userId) {
       studentProposalsStore.clear()
       currentPeriodId.value = null
       return
     }
-    currentPeriodId.value = await getCurrentAcademicPeriodId().catch(() => null)
-    await studentProposalsStore.load(userId)
+    const [period] = await Promise.all([
+      getCurrentAcademicPeriodId().catch(() => null),
+      studentProposalsStore.load(userId).catch(() => []),
+    ])
+    if (active) currentPeriodId.value = period
   },
   { immediate: true },
 )
@@ -112,8 +117,14 @@ function goBack() {
     <AdminSidebar v-if="nav === 'admin'" />
 
     <div class="flex min-w-0 flex-1 flex-col">
+      <a
+        href="#shell-main"
+        class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-70 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:text-primary"
+      >
+        Langsung ke konten
+      </a>
       <header
-        class="sticky top-0 z-30 shrink-0 border-b border-secondary/50 bg-surface shadow-sm supports-[backdrop-filter]:bg-surface/95 supports-[backdrop-filter]:backdrop-blur-md"
+        class="sticky top-0 z-30 shrink-0 border-b border-outline-variant bg-surface"
       >
         <div
           class="mx-auto flex h-16 items-center justify-between gap-3 px-4"
@@ -122,7 +133,7 @@ function goBack() {
           <div class="flex min-w-0 items-center gap-2.5">
             <button
               v-if="back"
-              class="-ml-2 flex h-10 w-10 items-center justify-center rounded-full text-primary transition-colors hover:bg-surface-variant/60 active:scale-95"
+              class="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-surface-variant/60 active:scale-95"
               aria-label="Kembali"
               @click="goBack"
             >
@@ -164,7 +175,9 @@ function goBack() {
       </header>
 
       <main
-        class="mx-auto w-full min-w-0 flex-1 overflow-x-clip py-5"
+        id="shell-main"
+        tabindex="-1"
+        class="shell-main mx-auto w-full min-w-0 flex-1 overflow-x-clip py-5"
         :class="[contentWidth, mainPadding, mainHorizontalPad]"
       >
         <slot />
@@ -172,7 +185,7 @@ function goBack() {
 
       <div
         v-if="hasActions"
-        class="shell-actions-bar fixed inset-x-0 z-40 border-t border-secondary/50 bg-surface/95 backdrop-blur-md transition-transform duration-200 motion-reduce:transition-none"
+        class="shell-actions-bar fixed inset-x-0 z-40 border-t border-outline-variant bg-surface transition-transform duration-200 motion-reduce:transition-none"
         :class="[
           hasNav
             ? isStudentShell

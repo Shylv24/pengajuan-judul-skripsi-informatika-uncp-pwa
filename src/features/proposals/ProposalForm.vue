@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { Save, Send, Info } from 'lucide-vue-next'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, toRaw, watch } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { Save, Send } from 'lucide-vue-next'
 import AppShell from '@/components/AppShell.vue'
 import AppButton from '@/components/AppButton.vue'
 import AppSelect from '@/components/AppSelect.vue'
@@ -11,19 +11,11 @@ import ConfirmModal from '@/components/ConfirmModal.vue'
 import ReferenceManager from './ReferenceManager.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useSyncStore } from '@/stores/sync'
+import { getLocalDraft, saveLocalDraft, deleteLocalDraft, recordDraftSync, type LocalDraft } from '@/lib/db'
 import {
-  getLocalDraft,
-  saveLocalDraft,
-  markSynced,
-  deleteLocalDraft,
-  type LocalDraft,
-} from '@/lib/db'
-import {
-  getCurrentAcademicPeriodId,
-  getCurrentAcademicYearId,
+  getCurrentAcademicPeriod,
   getProposalByClientId,
   submitProposal,
-  upsertProposal,
 } from '@/lib/supabase/proposals'
 import { listActiveFormFields } from '@/lib/supabase/formFields'
 import { listResearchThemes } from '@/lib/supabase/researchThemes'
@@ -32,8 +24,8 @@ import { formatSupabaseError } from '@/lib/supabase/errors'
 import { sendPushToRole } from '@/lib/supabase/notify'
 import {
   getFieldValue,
+  getFormFieldErrors,
   setFieldValue,
-  validateFormFields,
   type ProposalFormValues,
 } from '@/lib/formValidation'
 import { FALLBACK_FORM_FIELDS } from './formFieldDefaults'
@@ -45,13 +37,14 @@ import {
   type ProposalStatus,
   type ResearchTheme,
 } from '@/lib/supabase/types'
-import { wordCount, MIN_PROBLEM_WORDS, MIN_SOLUTION_WORDS } from '@/lib/wordCount'
 import { isUuid } from '@/lib/uuid'
+import { useStudentProposalsStore } from '@/stores/studentProposals'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const sync = useSyncStore()
+const studentProposals = useStudentProposalsStore()
 
 const clientId = route.params.clientId as string
 const serverId = ref<string | null>(null)
@@ -60,8 +53,18 @@ const loading = ref(true)
 const saving = ref(false)
 const submitting = ref(false)
 const message = ref('')
-const messageType = ref<'error' | 'success'>('error')
 const showSubmit = ref(false)
+const showDiscard = ref(false)
+const showErrors = ref(false)
+const errorSummary = ref<HTMLElement | null>(null)
+const draftNotice = ref('')
+const loadError = ref('')
+const revisionNotes = ref<string | null>(null)
+const recovery = ref<LocalDraft | null>(null)
+let serverVersion: string | undefined
+let saveTimer: ReturnType<typeof setTimeout> | undefined
+let hasUnsavedChanges = false
+let themeRequest = 0
 const formFields = ref<FormField[]>([])
 const referenceCount = ref(0)
 const academicYearId = ref<string | null>(null)
@@ -79,7 +82,8 @@ const form = reactive<ProposalFormValues>({
   extra_answers: {},
 })
 
-const editable = computed(() => status.value === 'draft' || status.value === 'revision_required')
+const editable = computed(() => !recovery.value && (status.value === 'draft' || status.value === 'revision_required'))
+const controlsDisabled = computed(() => !editable.value || saving.value || submitting.value)
 const concentrationOptions = Object.entries(CONCENTRATION_LABELS) as [Concentration, string][]
 const inputFields = computed(() => formFields.value.filter((f) => f.field_type !== 'references'))
 const referencesField = computed(() => formFields.value.find((f) => f.field_type === 'references'))
@@ -112,54 +116,49 @@ function customSelectOptions(field: FormField) {
   return (field.options ?? []).map((o) => ({ value: o.value, label: o.label }))
 }
 
-const canSubmit = computed(
-  () =>
-    editable.value &&
-    validateFormFields(formFields.value, form, referenceCount.value) === null,
-)
+const fieldErrors = computed(() => getFormFieldErrors(formFields.value, form, referenceCount.value))
+const visibleErrors = computed(() => showErrors.value ? fieldErrors.value : {})
+const concentrationLabel = computed(() => form.concentration ? CONCENTRATION_LABELS[form.concentration] : '')
+const recoveryText = computed(() => recovery.value ? [
+  recovery.value.concentration && CONCENTRATION_LABELS[recovery.value.concentration],
+  ...inputFields.value.map((field) => `${field.label}\n${getFieldValue(field, { ...recovery.value!, extra_answers: recovery.value!.extra_answers ?? {} })}`),
+].filter(Boolean).join('\n\n') : '')
 
 async function refreshThemes() {
-  if (!form.concentration) {
+  const request = ++themeRequest
+  const concentration = form.concentration
+  const yearId = academicYearId.value
+  if (!concentration || !yearId || !navigator.onLine) {
     themeOptions.value = []
+    themesLoading.value = false
     return
   }
   themesLoading.value = true
   try {
-    const yearId = academicYearId.value ?? (await getCurrentAcademicYearId())
-    academicYearId.value = yearId
-    if (!yearId) {
-      themeOptions.value = []
-      return
-    }
-    themeOptions.value = await listResearchThemes({
+    const options = await listResearchThemes({
       academicYearId: yearId,
-      concentration: form.concentration,
+      concentration,
       activeOnly: true,
     })
-    if (form.research_theme && !themeTitles.value.includes(form.research_theme)) {
-      // Keep legacy free-text value visible as selected option until student changes it.
-    }
+    if (request === themeRequest) themeOptions.value = options
   } catch {
-    themeOptions.value = []
+    if (request === themeRequest) themeOptions.value = []
   } finally {
-    themesLoading.value = false
+    if (request === themeRequest) themesLoading.value = false
   }
 }
 
 function onConcentrationChange() {
-  if (form.research_theme && !themeTitles.value.includes(form.research_theme)) {
-    form.research_theme = ''
-  }
-  void refreshThemes().then(() => {
-    if (form.research_theme && !themeTitles.value.includes(form.research_theme)) {
-      form.research_theme = ''
-    }
-  })
+  form.research_theme = ''
 }
 
 function hydrate(p: Proposal) {
   serverId.value = p.id
+  serverVersion = p.updated_at
   status.value = p.status
+  revisionNotes.value = p.revision_notes
+  academicYearId.value = p.academic_year_id
+  academicPeriodId.value = p.academic_period_id ?? null
   form.concentration = p.concentration
   form.proposed_title = p.proposed_title
   form.research_theme = p.research_theme
@@ -171,6 +170,10 @@ function hydrate(p: Proposal) {
 
 function hydrateLocal(d: LocalDraft) {
   status.value = d.status
+  serverId.value = d.server_id ?? null
+  serverVersion = d.server_version
+  academicYearId.value = d.academic_year_id
+  academicPeriodId.value = d.academic_period_id
   form.concentration = d.concentration
   form.proposed_title = d.proposed_title
   form.research_theme = d.research_theme
@@ -185,76 +188,66 @@ async function refreshReferenceCount() {
     referenceCount.value = 0
     return
   }
-  try {
-    referenceCount.value = (await listReferences(serverId.value)).length
-  } catch {
-    referenceCount.value = 0
-  }
+  referenceCount.value = (await listReferences(serverId.value)).length
 }
 
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
     if (!isUuid(clientId)) {
       router.replace({ name: 'proposal-form', params: { clientId: crypto.randomUUID() } })
       return
     }
 
-    const loaded = await listActiveFormFields().catch(() => [] as FormField[])
-    formFields.value = loaded.length ? loaded : FALLBACK_FORM_FIELDS
+    const stored = await getLocalDraft(clientId)
+    const local = stored?.student_id === auth.userId ? stored : undefined
+    const [loaded, server, period] = navigator.onLine ? await Promise.all([
+      listActiveFormFields().catch(() => null),
+      getProposalByClientId(clientId).catch((error: unknown) => {
+        if (!local) throw error
+        return null
+      }),
+      getCurrentAcademicPeriod().catch(() => null),
+    ]) : [null, null, null]
+    formFields.value = loaded ?? local?.form_fields ?? FALLBACK_FORM_FIELDS
 
-    const local = await getLocalDraft(clientId)
-    let server: Proposal | null = null
-    if (navigator.onLine) {
-      try {
-        server = await getProposalByClientId(clientId)
-      } catch {
-        server = null
-      }
-    }
-
-    if (server && local) {
-      const serverNewer = new Date(server.updated_at) >= new Date(local.updated_at)
-      // Read min word thresholds from loaded form fields (admin-configurable),
-      // falling back to legacy constants when fields are unavailable.
-      const problemField = formFields.value.find((f) => f.proposal_column === 'problem_statement')
-      const solutionField = formFields.value.find((f) => f.proposal_column === 'proposed_solution')
-      const minProblem = problemField?.min_words ?? MIN_PROBLEM_WORDS
-      const minSolution = solutionField?.min_words ?? MIN_SOLUTION_WORDS
-      const localIncomplete =
-        local.dirty &&
-        (wordCount(local.problem_statement) < minProblem || wordCount(local.proposed_solution) < minSolution)
-      const serverComplete =
-        wordCount(server.problem_statement) >= minProblem && wordCount(server.proposed_solution) >= minSolution
-
-      if (serverNewer || (localIncomplete && serverComplete)) {
-        hydrate(server)
-      } else {
-        hydrateLocal(local)
+    const conflict = local?.conflict || (server && local?.dirty && (
+      local.server_version !== server.updated_at || !['draft', 'revision_required'].includes(server.status)
+    ))
+    if (local && conflict) {
+      recovery.value = local
+      if (server) hydrate(server)
+      else hydrateLocal(local)
+      if (!local.conflict) await recordDraftSync(local, null)
+    } else if (local && (local.dirty || !server)) {
+      hydrateLocal(local)
+      if (server) {
         serverId.value = server.id
+        revisionNotes.value = server.revision_notes
       }
+      draftNotice.value = local.dirty ? 'Draf tersimpan di perangkat.' : 'Salinan draf dibuka dari perangkat.'
     } else if (server) {
       hydrate(server)
-    } else if (local) {
-      hydrateLocal(local)
     }
 
-    await refreshReferenceCount()
+    academicYearId.value ??= period?.academic_year_id ?? null
+    academicPeriodId.value ??= period?.id ?? null
     if (!form.concentration && auth.profile?.concentration) {
       form.concentration = auth.profile.concentration
     }
-    academicYearId.value = await getCurrentAcademicYearId().catch(() => null)
-    academicPeriodId.value = await getCurrentAcademicPeriodId().catch(() => null)
-    await refreshThemes()
+    await Promise.all([refreshReferenceCount().catch(() => {}), refreshThemes()])
+  } catch (error) {
+    loadError.value = formatSupabaseError(error)
   } finally {
     loading.value = false
   }
 }
 
-function buildLocalDraft(dirty: boolean): LocalDraft {
+function buildLocalDraft(studentId: string): LocalDraft {
   return {
     client_id: clientId,
-    student_id: auth.userId as string,
+    student_id: studentId,
     academic_year_id: academicYearId.value,
     academic_period_id: academicPeriodId.value,
     concentration: form.concentration as Concentration | null,
@@ -265,102 +258,117 @@ function buildLocalDraft(dirty: boolean): LocalDraft {
     proposed_solution: form.proposed_solution,
     extra_answers: { ...form.extra_answers },
     status: status.value,
-    dirty,
+    dirty: true,
     updated_at: new Date().toISOString(),
+    server_version: serverVersion,
+    server_id: serverId.value ?? undefined,
+    form_fields: structuredClone(toRaw(formFields.value)),
   }
 }
 
-async function saveDraft(silent = false): Promise<boolean> {
-  if (!auth.userId) return false
-  if (!editable.value) {
-    if (!silent) {
-      messageType.value = 'error'
-      message.value = 'Pengajuan yang sudah dikirim tidak dapat diubah.'
-    }
-    return false
+async function persistDraft(): Promise<LocalDraft | null> {
+  clearTimeout(saveTimer)
+  if (!auth.userId || !editable.value || !isUuid(clientId)) return null
+  const draft = buildLocalDraft(auth.userId)
+  hasUnsavedChanges = false
+  try {
+    await saveLocalDraft(draft)
+  } catch (error) {
+    hasUnsavedChanges = true
+    draftNotice.value = 'Draf gagal disimpan di perangkat. Coba Simpan Draf lagi.'
+    throw error
   }
+  draftNotice.value = 'Draf tersimpan di perangkat. Menunggu sinkronisasi.'
+  void sync.refreshPending().catch(() => {})
+  return draft
+}
+
+async function saveDraft(): Promise<Proposal | null> {
+  if (saving.value || !editable.value) return null
   saving.value = true
   message.value = ''
   try {
-    const [yearId, periodId] = await Promise.all([
-      getCurrentAcademicYearId().catch(() => null),
-      getCurrentAcademicPeriodId().catch(() => null),
-    ])
-    const draft = buildLocalDraft(true)
-    draft.academic_year_id = yearId
-    draft.academic_period_id = periodId
-    await saveLocalDraft(draft)
-    await sync.refreshPending()
+    await persistDraft()
+    if (!navigator.onLine) return null
 
-    if (!navigator.onLine) {
-      if (!silent) {
-        messageType.value = 'success'
-        message.value = 'Draf tersimpan di perangkat (offline).'
+    if (!academicPeriodId.value || !academicYearId.value) {
+      const period = await getCurrentAcademicPeriod()
+      if (!period) throw new Error('Semester berjalan belum diatur. Hubungi admin prodi.')
+      academicYearId.value = period.academic_year_id
+      academicPeriodId.value = period.id
+      await persistDraft()
+    }
+    if (!form.concentration) throw new Error('Pilih konsentrasi untuk menyinkronkan draf.')
+
+    const saved = await sync.syncDraft(clientId)
+    if (!saved) {
+      const local = await getLocalDraft(clientId)
+      if (local?.conflict) {
+        recovery.value = local
+        const latest = await getProposalByClientId(clientId)
+        if (latest) hydrate(latest)
+      } else {
+        throw new Error('Draf belum tersinkron. Coba Simpan Draf lagi.')
       }
-      return true
+      return null
     }
-
-    if (!periodId) throw new Error('Semester berjalan belum diatur. Hubungi admin prodi.')
-    if (!yearId) throw new Error('Tahun akademik tidak ditemukan. Hubungi admin prodi.')
-    if (!form.concentration) throw new Error('Pilih konsentrasi penelitian terlebih dahulu.')
-
-    const saved = await upsertProposal({
-      client_id: clientId,
-      student_id: auth.userId,
-      academic_year_id: yearId,
-      academic_period_id: periodId,
-      concentration: form.concentration as Concentration,
-      research_theme: form.research_theme,
-      research_location: form.research_location,
-      proposed_title: form.proposed_title,
-      problem_statement: form.problem_statement,
-      proposed_solution: form.proposed_solution,
-      extra_answers: { ...form.extra_answers },
-      status: status.value === 'revision_required' ? 'revision_required' : 'draft',
-    })
     serverId.value = saved.id
-    await markSynced(clientId)
-    await sync.refreshPending()
-    await refreshReferenceCount()
-
-    if (!silent) {
-      messageType.value = 'success'
-      message.value = 'Draf tersimpan.'
-    }
-    return true
-  } catch (e) {
-    messageType.value = 'error'
-    message.value = formatSupabaseError(e)
-    return false
+    serverVersion = saved.updated_at
+    draftNotice.value = 'Draf tersinkron.'
+    void sync.refreshPending().catch(() => {})
+    await refreshReferenceCount().catch(() => {})
+    return saved
+  } catch (error) {
+    message.value = formatSupabaseError(error)
+    return null
   } finally {
     saving.value = false
   }
 }
 
-async function doSubmit() {
-  showSubmit.value = false
-  if (!navigator.onLine) {
-    messageType.value = 'error'
-    message.value = 'Pengiriman memerlukan koneksi internet.'
-    return
-  }
-  await refreshReferenceCount()
-  const validationError = validateFormFields(formFields.value, form, referenceCount.value)
-  if (validationError) {
-    messageType.value = 'error'
-    message.value = validationError
-    return
-  }
+async function focusErrors() {
+  showErrors.value = true
+  await nextTick()
+  errorSummary.value?.focus()
+}
 
+async function reviewSubmission() {
+  if (controlsDisabled.value || !sync.online) return
+  if (Object.keys(fieldErrors.value).length) {
+    await focusErrors()
+  } else {
+    showSubmit.value = true
+  }
+}
+
+async function doSubmit() {
+  if (controlsDisabled.value) return
   submitting.value = true
+  showSubmit.value = false
   message.value = ''
   try {
-    const ok = await saveDraft(true)
-    if (!ok || !serverId.value) throw new Error('Gagal menyimpan sebelum mengirim.')
-    const submitted = await submitProposal(serverId.value)
+    if (!navigator.onLine) throw new Error('Pengiriman memerlukan koneksi internet.')
+    await refreshReferenceCount()
+    if (Object.keys(fieldErrors.value).length) {
+      await focusErrors()
+      return
+    }
+    const saved = await saveDraft()
+    if (!saved) return
+    const submitted = await submitProposal(saved.id, saved.updated_at)
+    if (!submitted) {
+      const local = await getLocalDraft(clientId)
+      if (local) {
+        await recordDraftSync(local, null)
+        recovery.value = local
+      }
+      const latest = await getProposalByClientId(clientId)
+      if (latest) hydrate(latest)
+      return
+    }
     status.value = submitted.status
-    await deleteLocalDraft(clientId)
-    await sync.refreshPending()
+    void deleteLocalDraft(clientId).then(sync.refreshPending).catch(() => {})
+    if (auth.userId) void studentProposals.load(auth.userId, { force: true }).catch(() => {})
     try {
       await sendPushToRole({
         role: 'kaprodi',
@@ -368,14 +376,13 @@ async function doSubmit() {
         body: `"${submitted.proposed_title || 'Judul skripsi'}" menunggu tinjauan.`,
         url: '/kaprodi',
         event: 'proposal_submitted',
-        proposalId: serverId.value,
+        proposalId: submitted.id,
       })
     } catch {
       // Ignore push failures.
     }
     router.push({ name: 'student-dashboard' })
   } catch (e) {
-    messageType.value = 'error'
     message.value = formatSupabaseError(e)
   } finally {
     submitting.value = false
@@ -391,16 +398,68 @@ function onFieldInput(field: FormField, value: string) {
 }
 
 const inputClass =
-  'h-12 w-full rounded-xl border border-secondary bg-surface px-4 text-body-sm text-on-surface transition-all placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary disabled:cursor-not-allowed disabled:bg-surface-container-low disabled:opacity-70'
+  'h-12 w-full rounded-xl border border-secondary bg-surface px-4 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-secondary focus:ring-2 focus:ring-secondary disabled:bg-surface-container-low'
 
-watch(
-  () => form.concentration,
-  () => {
-    void refreshThemes()
-  },
-)
+function focusField(event: MouseEvent) {
+  const link = event.currentTarget as HTMLAnchorElement
+  const field = document.getElementById(decodeURIComponent(link.hash.slice(1)))
+  field?.focus()
+  field?.scrollIntoView({ block: 'center' })
+}
 
-onMounted(load)
+async function discardRecovery() {
+  try {
+    const latest = await getProposalByClientId(clientId)
+    if (!latest) throw new Error('Versi server belum dapat dibuka. Salinan draf masih tersimpan.')
+    await deleteLocalDraft(clientId)
+    recovery.value = null
+    draftNotice.value = ''
+    hydrate(latest)
+    void sync.refreshPending().catch(() => {})
+  } catch (error) {
+    message.value = formatSupabaseError(error)
+  } finally {
+    showDiscard.value = false
+  }
+}
+
+watch([() => form.concentration, academicYearId, () => sync.online], () => {
+  if (!loading.value) void refreshThemes()
+})
+
+watch(() => sync.online, async (online) => {
+  if (online && !loading.value && !controlsDisabled.value && form.concentration) {
+    const local = await getLocalDraft(clientId).catch(() => null)
+    if (local?.dirty || hasUnsavedChanges) await saveDraft()
+  }
+})
+
+watch(form, () => {
+  if (loading.value || controlsDisabled.value) return
+  hasUnsavedChanges = true
+  draftNotice.value = 'Menyimpan draf di perangkat…'
+  clearTimeout(saveTimer)
+  saveTimer = setTimeout(() => { void persistDraft().catch(() => {}) }, 500)
+}, { flush: 'sync' })
+
+onBeforeRouteLeave(async () => {
+  if (submitting.value && editable.value) return false
+  if (!hasUnsavedChanges) return true
+  try {
+    await persistDraft()
+    return true
+  } catch {
+    return false
+  }
+})
+onMounted(async () => {
+  sync.openDraft(clientId)
+  await load()
+})
+onBeforeUnmount(() => {
+  clearTimeout(saveTimer)
+  sync.closeDraft(clientId)
+})
 </script>
 
 <template>
@@ -421,198 +480,351 @@ onMounted(load)
       />
     </div>
 
+    <section
+      v-else-if="loadError"
+      class="rounded-xl border border-outline-variant bg-surface p-5"
+      role="alert"
+    >
+      <p class="font-semibold text-on-surface">
+        Formulir belum dapat dibuka
+      </p>
+      <p class="mt-1 text-body-sm text-error">
+        {{ loadError }}
+      </p>
+      <AppButton
+        class="mt-4"
+        variant="ghost"
+        @click="load"
+      >
+        Coba Lagi
+      </AppButton>
+    </section>
+
     <form
       v-else
-      class="space-y-5"
-      @submit.prevent
+      class="space-y-6"
+      novalidate
+      @submit.prevent="reviewSubmission"
     >
-      <div class="flex items-center justify-between">
-        <StatusChip :status="status" />
-        <span
-          v-if="!editable"
-          class="text-caption text-on-surface-variant"
-        >Hanya dapat dilihat</span>
-      </div>
+      <header class="rounded-2xl border border-outline-variant bg-surface p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-headline-md text-primary">
+            Isi Pengajuan
+          </h2>
+          <StatusChip :status="status" />
+        </div>
+        <p class="mt-2 text-body-sm text-on-surface-variant">
+          {{ editable ? 'Kolom bertanda * wajib diisi.' : 'Pengajuan ini hanya dapat dilihat.' }}
+        </p>
+        <nav
+          class="mt-3 flex flex-wrap gap-x-4 border-t border-outline-variant/60 pt-2"
+          aria-label="Bagian formulir"
+        >
+          <a
+            href="#proposal-concentration"
+            class="inline-flex min-h-11 items-center text-body-sm font-semibold text-primary underline underline-offset-4"
+            @click.prevent="focusField"
+          >Isi proposal</a>
+          <a
+            v-if="referencesField"
+            :href="`#proposal-field-${referencesField.id}`"
+            class="inline-flex min-h-11 items-center text-body-sm font-semibold text-primary underline underline-offset-4"
+            @click.prevent="focusField"
+          >Referensi<span v-if="referenceCount"> ({{ referenceCount }})</span></a>
+        </nav>
+      </header>
 
       <section
-        class="flex items-start gap-3 rounded-xl border border-secondary bg-surface-container-low p-4"
+        v-if="recovery"
+        class="space-y-3 rounded-xl border border-outline-variant bg-surface p-4"
+        role="status"
       >
-        <Info
-          class="mt-0.5 h-5 w-5 shrink-0 text-secondary"
-          :stroke-width="2"
-        />
-        <div>
-          <p class="text-label-sm uppercase tracking-wider text-on-surface-variant">
-            Informasi Form
+        <h2 class="font-semibold text-primary">
+          Salinan draf perlu diperiksa
+        </h2>
+        <p class="text-body-sm text-on-surface-variant">
+          Versi pengajuan di server berubah. Salinan perangkat masih tersedia di sini.
+        </p>
+        <details>
+          <summary class="min-h-11 cursor-pointer py-2 font-medium text-primary">
+            Lihat dan salin isi draf lokal
+          </summary>
+          <pre class="whitespace-pre-wrap wrap-anywhere rounded-xl bg-surface-container-low p-3 font-sans text-body-sm">{{ recoveryText }}</pre>
+        </details>
+        <AppButton
+          variant="ghost"
+          :disabled="!sync.online"
+          @click="showDiscard = true"
+        >
+          Gunakan Versi Server
+        </AppButton>
+      </section>
+
+      <section
+        v-if="status === 'revision_required'"
+        class="rounded-xl bg-tertiary-fixed px-4 py-3 text-body-sm text-on-tertiary-fixed"
+      >
+        <h2 class="font-semibold">
+          Kaprodi meminta revisi
+        </h2>
+        <p
+          v-if="revisionNotes"
+          class="mt-1 whitespace-pre-wrap wrap-anywhere"
+        >
+          {{ revisionNotes }}
+        </p>
+      </section>
+
+      <section
+        v-if="showErrors && Object.keys(visibleErrors).length"
+        ref="errorSummary"
+        tabindex="-1"
+        class="scroll-mt-24 space-y-2 rounded-xl border border-error bg-error-container p-4 text-on-error-container"
+        aria-labelledby="proposal-errors-title"
+      >
+        <h2
+          id="proposal-errors-title"
+          class="font-semibold"
+        >
+          Lengkapi pengajuan
+        </h2>
+        <ul class="list-disc space-y-2 pl-5 text-body-sm">
+          <li
+            v-for="(error, id) in visibleErrors"
+            :key="id"
+          >
+            <a
+              :href="`#${id}`"
+              class="underline underline-offset-4"
+              @click.prevent="focusField"
+            >{{ error }}</a>
+          </li>
+        </ul>
+      </section>
+
+      <p
+        v-if="message"
+        class="rounded-xl bg-error-container px-4 py-3 text-body-sm text-on-error-container"
+        role="alert"
+      >
+        {{ message }}
+      </p>
+
+      <section class="space-y-6 rounded-2xl border border-outline-variant bg-surface p-4 sm:p-6">
+        <div class="space-y-1.5">
+          <label
+            for="proposal-concentration"
+            class="flex items-center gap-1 text-label-sm text-primary"
+          >
+            Konsentrasi Penelitian <span class="text-error">*</span>
+          </label>
+          <AppSelect
+            v-model="form.concentration"
+            input-id="proposal-concentration"
+            :invalid="Boolean(visibleErrors['proposal-concentration'])"
+            :described-by="visibleErrors['proposal-concentration'] ? 'proposal-concentration-error' : undefined"
+            :options="concentrationSelectOptions"
+            placeholder="Pilih konsentrasi"
+            :disabled="controlsDisabled"
+            @update:model-value="onConcentrationChange"
+          />
+          <p
+            v-if="visibleErrors['proposal-concentration']"
+            id="proposal-concentration-error"
+            class="text-body-sm text-error"
+          >
+            {{ visibleErrors['proposal-concentration'] }}
           </p>
-          <p class="mt-0.5 text-body-sm text-on-surface">
-            Pastikan data sesuai pedoman penulisan skripsi. Kolom bertanda
-            <span class="text-error">*</span> wajib diisi.
+        </div>
+
+        <div
+          v-for="field in inputFields"
+          :key="field.id"
+        >
+          <WordCountField
+            v-if="field.field_type === 'long_text' && field.min_words"
+            :model-value="fieldModel(field)"
+            :label="field.label"
+            :input-id="`proposal-field-${field.id}`"
+            :required="field.required"
+            :invalid="Boolean(visibleErrors[`proposal-field-${field.id}`])"
+            :described-by="visibleErrors[`proposal-field-${field.id}`] ? `proposal-field-${field.id}-error` : undefined"
+            :min-words="field.min_words"
+            :rows="field.field_key === 'problem_statement' ? 10 : 8"
+            :disabled="controlsDisabled"
+            :hint="field.help_text || undefined"
+            @update:model-value="onFieldInput(field, $event)"
+          />
+
+          <div
+            v-else-if="field.field_type === 'long_text'"
+            class="space-y-1.5"
+          >
+            <label
+              :for="`proposal-field-${field.id}`"
+              class="flex items-center gap-1 text-label-sm text-primary"
+            >
+              {{ field.label }}
+              <span
+                v-if="field.required"
+                class="text-error"
+              >*</span>
+            </label>
+            <textarea
+              :id="`proposal-field-${field.id}`"
+              :aria-invalid="Boolean(visibleErrors[`proposal-field-${field.id}`]) || undefined"
+              :aria-describedby="[field.help_text && `proposal-field-${field.id}-hint`, visibleErrors[`proposal-field-${field.id}`] && `proposal-field-${field.id}-error`].filter(Boolean).join(' ') || undefined"
+              :required="field.required"
+              :value="fieldModel(field)"
+              :disabled="controlsDisabled"
+              rows="6"
+              class="w-full rounded-xl border border-secondary bg-surface px-4 py-3 text-body-md leading-relaxed text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary disabled:bg-surface-container-low"
+              @input="onFieldInput(field, ($event.target as HTMLTextAreaElement).value)"
+            />
+            <p
+              v-if="field.help_text"
+              :id="`proposal-field-${field.id}-hint`"
+              class="text-body-sm text-on-surface-variant"
+            >
+              {{ field.help_text }}
+            </p>
+          </div>
+
+          <div
+            v-else-if="field.field_type === 'theme_select'"
+            class="space-y-1.5"
+          >
+            <label
+              :for="`proposal-field-${field.id}`"
+              class="flex items-center gap-1 text-label-sm text-primary"
+            >
+              {{ field.label }}
+              <span
+                v-if="field.required"
+                class="text-error"
+              >*</span>
+            </label>
+            <AppSelect
+              :input-id="`proposal-field-${field.id}`"
+              :invalid="Boolean(visibleErrors[`proposal-field-${field.id}`])"
+              :described-by="visibleErrors[`proposal-field-${field.id}`] ? `proposal-field-${field.id}-hint proposal-field-${field.id}-error` : `proposal-field-${field.id}-hint`"
+              :model-value="fieldModel(field) || null"
+              :options="themeSelectOptions"
+              :placeholder="themeSelectPlaceholder"
+              :disabled="controlsDisabled || !form.concentration || themesLoading"
+              @update:model-value="onFieldInput(field, String($event ?? ''))"
+            />
+            <p
+              :id="`proposal-field-${field.id}-hint`"
+              class="text-body-sm text-on-surface-variant"
+            >
+              {{ field.help_text || 'Berdasarkan edaran tema skripsi prodi untuk konsentrasi Anda.' }}
+            </p>
+            <p
+              v-if="sync.online && form.concentration && !themesLoading && themeOptions.length === 0"
+              class="text-caption text-error"
+            >
+              Belum ada tema aktif untuk konsentrasi ini. Hubungi admin prodi.
+            </p>
+          </div>
+
+          <div
+            v-else-if="field.field_type === 'short_text'"
+            class="space-y-1.5"
+          >
+            <label
+              :for="`proposal-field-${field.id}`"
+              class="flex items-center gap-1 text-label-sm text-primary"
+            >
+              {{ field.label }}
+              <span
+                v-if="field.required"
+                class="text-error"
+              >*</span>
+            </label>
+            <textarea
+              v-if="field.field_key === 'proposed_title'"
+              :id="`proposal-field-${field.id}`"
+              :aria-invalid="Boolean(visibleErrors[`proposal-field-${field.id}`]) || undefined"
+              :aria-describedby="[field.help_text && `proposal-field-${field.id}-hint`, visibleErrors[`proposal-field-${field.id}`] && `proposal-field-${field.id}-error`].filter(Boolean).join(' ') || undefined"
+              :required="field.required"
+              :value="fieldModel(field)"
+              :disabled="controlsDisabled"
+              rows="3"
+              class="w-full rounded-xl border border-secondary bg-surface px-4 py-3 text-body-md text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary disabled:bg-surface-container-low"
+              @input="onFieldInput(field, ($event.target as HTMLTextAreaElement).value)"
+            />
+            <input
+              v-else
+              :id="`proposal-field-${field.id}`"
+              :aria-invalid="Boolean(visibleErrors[`proposal-field-${field.id}`]) || undefined"
+              :aria-describedby="[field.help_text && `proposal-field-${field.id}-hint`, visibleErrors[`proposal-field-${field.id}`] && `proposal-field-${field.id}-error`].filter(Boolean).join(' ') || undefined"
+              :required="field.required"
+              :value="fieldModel(field)"
+              :disabled="controlsDisabled"
+              type="text"
+              :class="inputClass"
+              @input="onFieldInput(field, ($event.target as HTMLInputElement).value)"
+            >
+            <p
+              v-if="field.help_text"
+              :id="`proposal-field-${field.id}-hint`"
+              class="text-body-sm text-on-surface-variant"
+            >
+              {{ field.help_text }}
+            </p>
+          </div>
+
+          <div
+            v-else-if="field.field_type === 'select'"
+            class="space-y-1.5"
+          >
+            <label
+              :for="`proposal-field-${field.id}`"
+              class="flex items-center gap-1 text-label-sm text-primary"
+            >
+              {{ field.label }}
+              <span
+                v-if="field.required"
+                class="text-error"
+              >*</span>
+            </label>
+            <AppSelect
+              :input-id="`proposal-field-${field.id}`"
+              :invalid="Boolean(visibleErrors[`proposal-field-${field.id}`])"
+              :described-by="visibleErrors[`proposal-field-${field.id}`] ? `proposal-field-${field.id}-error` : undefined"
+              :model-value="fieldModel(field) || null"
+              :options="customSelectOptions(field)"
+              placeholder="Pilih…"
+              :disabled="controlsDisabled"
+              @update:model-value="onFieldInput(field, String($event ?? ''))"
+            />
+          </div>
+          <p
+            v-if="visibleErrors[`proposal-field-${field.id}`]"
+            :id="`proposal-field-${field.id}-error`"
+            class="mt-1 text-body-sm text-error"
+          >
+            {{ visibleErrors[`proposal-field-${field.id}`] }}
           </p>
         </div>
       </section>
 
-      <div
-        v-if="status === 'revision_required'"
-        class="rounded-xl bg-tertiary-fixed-dim/25 px-4 py-3 text-body-sm text-on-tertiary-fixed-variant"
-      >
-        Kaprodi meminta revisi. Perbaiki lalu kirim ulang.
-      </div>
-
-      <div class="space-y-1.5">
-        <label class="flex items-center gap-1 text-label-sm text-primary">
-          Konsentrasi Penelitian <span class="text-error">*</span>
-        </label>
-        <AppSelect
-          v-model="form.concentration"
-          :options="concentrationSelectOptions"
-          placeholder="Pilih konsentrasi"
-          :disabled="!editable"
-          @update:model-value="onConcentrationChange"
-        />
-      </div>
-
-      <template
-        v-for="field in inputFields"
-        :key="field.id"
-      >
-        <WordCountField
-          v-if="field.field_type === 'long_text' && field.min_words"
-          :model-value="fieldModel(field)"
-          :label="field.label"
-          :min-words="field.min_words"
-          :rows="field.field_key === 'problem_statement' ? 10 : 8"
-          :disabled="!editable"
-          :placeholder="field.help_text || undefined"
-          :hint="field.help_text || undefined"
-          @update:model-value="onFieldInput(field, $event)"
-        />
-
-        <div
-          v-else-if="field.field_type === 'long_text'"
-          class="space-y-1.5"
-        >
-          <label class="flex items-center gap-1 text-label-sm text-primary">
-            {{ field.label }}
-            <span
-              v-if="field.required"
-              class="text-error"
-            >*</span>
-          </label>
-          <textarea
-            :value="fieldModel(field)"
-            :disabled="!editable"
-            rows="6"
-            :placeholder="field.help_text || undefined"
-            class="scrollbar-hide w-full rounded-xl border border-secondary bg-surface px-4 py-3 text-body-sm leading-relaxed text-on-surface transition-all focus:border-secondary focus:ring-2 focus:ring-secondary disabled:cursor-not-allowed disabled:bg-surface-container-low disabled:opacity-70"
-            @input="onFieldInput(field, ($event.target as HTMLTextAreaElement).value)"
-          />
-          <p
-            v-if="field.help_text"
-            class="text-caption italic text-on-surface-variant"
-          >
-            {{ field.help_text }}
-          </p>
-        </div>
-
-        <div
-          v-else-if="field.field_type === 'theme_select'"
-          class="space-y-1.5"
-        >
-          <label class="flex items-center gap-1 text-label-sm text-primary">
-            {{ field.label }}
-            <span
-              v-if="field.required"
-              class="text-error"
-            >*</span>
-          </label>
-          <AppSelect
-            :model-value="fieldModel(field) || null"
-            :options="themeSelectOptions"
-            :placeholder="themeSelectPlaceholder"
-            :disabled="!editable || !form.concentration || themesLoading"
-            @update:model-value="onFieldInput(field, String($event ?? ''))"
-          />
-          <p class="text-caption text-on-surface-variant">
-            {{ field.help_text || 'Berdasarkan edaran tema skripsi prodi untuk konsentrasi Anda.' }}
-          </p>
-          <p
-            v-if="form.concentration && !themesLoading && themeOptions.length === 0"
-            class="text-caption text-error"
-          >
-            Belum ada tema aktif untuk konsentrasi ini. Hubungi admin prodi.
-          </p>
-        </div>
-
-        <div
-          v-else-if="field.field_type === 'short_text'"
-          class="space-y-1.5"
-        >
-          <label class="flex items-center gap-1 text-label-sm text-primary">
-            {{ field.label }}
-            <span
-              v-if="field.required"
-              class="text-error"
-            >*</span>
-          </label>
-          <textarea
-            v-if="field.field_key === 'proposed_title'"
-            :value="fieldModel(field)"
-            :disabled="!editable"
-            rows="3"
-            :placeholder="field.help_text || undefined"
-            class="w-full rounded-xl border border-secondary bg-surface px-4 py-3 text-body-md text-on-surface transition-all placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary disabled:cursor-not-allowed disabled:bg-surface-container-low disabled:opacity-70"
-            @input="onFieldInput(field, ($event.target as HTMLTextAreaElement).value)"
-          />
-          <input
-            v-else
-            :value="fieldModel(field)"
-            :disabled="!editable"
-            type="text"
-            :placeholder="field.help_text || undefined"
-            :class="inputClass"
-            @input="onFieldInput(field, ($event.target as HTMLInputElement).value)"
-          >
-          <p
-            v-if="field.help_text"
-            class="text-caption italic text-on-surface-variant"
-          >
-            {{ field.help_text }}
-          </p>
-        </div>
-
-        <div
-          v-else-if="field.field_type === 'select'"
-          class="space-y-1.5"
-        >
-          <label class="flex items-center gap-1 text-label-sm text-primary">
-            {{ field.label }}
-            <span
-              v-if="field.required"
-              class="text-error"
-            >*</span>
-          </label>
-          <AppSelect
-            :model-value="fieldModel(field) || null"
-            :options="customSelectOptions(field)"
-            placeholder="Pilih…"
-            :disabled="!editable"
-            @update:model-value="onFieldInput(field, String($event ?? ''))"
-          />
-        </div>
-      </template>
-
-      <div
+      <section
         v-if="referencesField"
-        class="border-t border-secondary/20 pt-5"
+        class="rounded-2xl border border-outline-variant bg-surface p-4 sm:p-6"
       >
-        <p class="mb-2 text-label-sm text-primary">
+        <h2
+          :id="`proposal-field-${referencesField.id}`"
+          tabindex="-1"
+          class="mb-2 text-headline-md text-primary"
+        >
           {{ referencesField.label }}
           <span
             v-if="referencesField.required"
             class="text-error"
           >*</span>
-        </p>
+        </h2>
         <p
           v-if="referencesField.help_text"
           class="mb-3 text-caption text-on-surface-variant"
@@ -621,55 +833,59 @@ onMounted(load)
         </p>
         <ReferenceManager
           :proposal-id="serverId"
-          :editable="editable"
-          @updated="refreshReferenceCount"
+          :min-count="referencesField.min_count ?? 0"
+          :editable="!controlsDisabled && sync.online"
+          @updated="referenceCount = $event"
         />
-      </div>
-
-      <p
-        v-if="message"
-        class="rounded-xl px-4 py-3 text-body-sm"
-        :class="
-          messageType === 'error'
-            ? 'bg-error-container text-on-error-container'
-            : 'bg-secondary-container text-on-secondary-container'
-        "
-        role="status"
-      >
-        {{ message }}
-      </p>
+        <p
+          v-if="visibleErrors[`proposal-field-${referencesField.id}`]"
+          class="mt-2 text-body-sm text-error"
+        >
+          {{ visibleErrors[`proposal-field-${referencesField.id}`] }}
+        </p>
+      </section>
     </form>
 
     <template #actions>
       <div
-        v-if="editable"
-        class="flex gap-3"
+        v-if="editable && !loading && !loadError"
+        class="space-y-2"
       >
-        <AppButton
-          variant="ghost"
-          block
-          :loading="saving"
-          @click="saveDraft(false)"
+        <p
+          v-if="draftNotice || !sync.online"
+          class="text-caption text-on-surface-variant"
+          role="status"
         >
-          <Save
-            class="h-5 w-5"
-            :stroke-width="1.75"
-          /> Simpan Draf
-        </AppButton>
-        <AppButton
-          block
-          :disabled="!canSubmit"
-          :loading="submitting"
-          @click="showSubmit = true"
-        >
-          <Send
-            class="h-5 w-5"
-            :stroke-width="1.75"
-          /> Kirim
-        </AppButton>
+          {{ draftNotice }}{{ !sync.online ? ' Pengiriman memerlukan koneksi internet.' : '' }}
+        </p>
+        <div class="flex gap-3">
+          <AppButton
+            variant="ghost"
+            block
+            :loading="saving"
+            :disabled="submitting"
+            @click="saveDraft"
+          >
+            <Save
+              class="h-5 w-5"
+              :stroke-width="1.75"
+            /> Simpan Draf
+          </AppButton>
+          <AppButton
+            block
+            :disabled="saving || !sync.online"
+            :loading="submitting"
+            @click="reviewSubmission"
+          >
+            <Send
+              class="h-5 w-5"
+              :stroke-width="1.75"
+            /> Periksa &amp; Kirim
+          </AppButton>
+        </div>
       </div>
       <AppButton
-        v-else
+        v-else-if="!loading && !loadError"
         variant="ghost"
         block
         @click="router.push({ name: 'student-dashboard' })"
@@ -680,14 +896,47 @@ onMounted(load)
 
     <ConfirmModal
       :open="showSubmit"
-      title="Kirim Pengajuan?"
-      confirm-label="Ya, Kirim"
+      title="Periksa Pengajuan"
+      confirm-label="Kirim Pengajuan"
+      cancel-label="Kembali Mengedit"
       :loading="submitting"
       @confirm="doSubmit"
       @cancel="showSubmit = false"
     >
-      Setelah dikirim, pengajuan tidak dapat diubah sampai Kaprodi memberi keputusan. Pastikan data
-      sudah benar.
+      <dl class="mb-4 space-y-2">
+        <div>
+          <dt class="font-semibold text-on-surface">
+            Judul
+          </dt><dd class="wrap-anywhere">
+            {{ form.proposed_title }}
+          </dd>
+        </div>
+        <div>
+          <dt class="font-semibold text-on-surface">
+            Konsentrasi
+          </dt><dd>{{ concentrationLabel }}</dd>
+        </div>
+        <div>
+          <dt class="font-semibold text-on-surface">
+            Tema
+          </dt><dd>{{ form.research_theme || '—' }}</dd>
+        </div>
+        <div>
+          <dt class="font-semibold text-on-surface">
+            Referensi
+          </dt><dd>{{ referenceCount }} item</dd>
+        </div>
+      </dl>
+      Pengajuan dapat diedit kembali jika Kaprodi meminta revisi.
+    </ConfirmModal>
+    <ConfirmModal
+      :open="showDiscard"
+      title="Gunakan Versi Server?"
+      confirm-label="Gunakan Versi Server"
+      @confirm="discardRecovery"
+      @cancel="showDiscard = false"
+    >
+      Salin dahulu isi draf yang masih diperlukan. Salinan di perangkat akan dihapus.
     </ConfirmModal>
   </AppShell>
 </template>

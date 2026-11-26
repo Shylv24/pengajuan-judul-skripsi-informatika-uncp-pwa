@@ -200,23 +200,29 @@ function periodLabelForStudent(studentId: string): string {
   return periods.value.find((p) => p.id === periodFilter.value)?.label ?? '—'
 }
 
+let assignmentsRequest = 0
+let studentsRequest = 0
+
 async function loadAssignments() {
+  const request = ++assignmentsRequest
+  const filter = periodFilter.value
   try {
     let periodId: string | null | undefined
-    if (periodFilter.value === 'current') {
+    if (filter === 'current') {
       periodId = await getCurrentAcademicPeriodId()
-    } else if (periodFilter.value !== 'all') {
-      periodId = periodFilter.value
+    } else if (filter !== 'all') {
+      periodId = filter
     }
 
     const [proposals, supervisors] = await Promise.all([
       listApprovedForAssignment({
         limit: 500,
-        allPeriods: periodFilter.value === 'all',
-        periodId: periodFilter.value === 'all' ? undefined : periodId,
+        allPeriods: filter === 'all',
+        periodId,
       }),
       listSupervisors(false),
     ])
+    if (request !== assignmentsRequest) return
     const names = new Map<string, string>()
     for (const s of supervisors) names.set(s.id, s.full_name)
     supervisorNames.value = names
@@ -240,32 +246,33 @@ async function loadAssignments() {
 }
 
 async function load(q = '') {
+  const request = ++studentsRequest
+  const filter = periodFilter.value
   loading.value = true
   loadError.value = ''
   try {
     let periodId: string | null | undefined
-    if (periodFilter.value === 'current') {
+    if (filter === 'current') {
       periodId = await getCurrentAcademicPeriodId()
-    } else if (periodFilter.value !== 'all') {
-      periodId = periodFilter.value
+    } else if (filter !== 'all') {
+      periodId = filter
     }
 
-    students.value = await searchStudents(q, {
+    const rows = await searchStudents(q, {
       limit: 100,
-      periodId: periodFilter.value === 'all' ? undefined : periodId,
+      periodId,
     })
-    if (!q) totalHint.value = students.value.length
-
-    if (students.value.length) {
-      periodLabels.value = await getStudentPeriodLabels(students.value.map((s) => s.id))
-    } else {
-      periodLabels.value = new Map()
-    }
+    const labels = rows.length ? await getStudentPeriodLabels(rows.map((s) => s.id)) : new Map()
+    if (request !== studentsRequest) return
+    students.value = rows
+    periodLabels.value = labels
+    if (!q) totalHint.value = rows.length
   } catch (e) {
+    if (request !== studentsRequest) return
     loadError.value = formatSupabaseError(e)
     students.value = []
   } finally {
-    loading.value = false
+    if (request === studentsRequest) loading.value = false
   }
 }
 
@@ -323,8 +330,9 @@ onUnmounted(() => {
         <input
           v-model="query"
           type="search"
-          placeholder="Cari nama, NIM, telepon, email, atau angkatan…"
-          class="h-10 w-full rounded-xl border border-outline-variant bg-surface pl-10 pr-3 text-body-sm focus:border-secondary focus:ring-2 focus:ring-secondary"
+          aria-label="Cari mahasiswa"
+          placeholder="Cari nama, NIM, email, atau angkatan"
+          class="h-11 w-full rounded-xl border border-outline-variant bg-surface pl-10 pr-3 text-body-md placeholder:text-on-surface-variant focus:border-secondary focus:ring-2 focus:ring-secondary"
         >
       </div>
     </div>

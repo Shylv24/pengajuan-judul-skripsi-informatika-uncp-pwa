@@ -47,6 +47,7 @@ const classes = computed(() => {
     :type="type"
     :class="classes"
     :disabled="disabled || loading"
+    :aria-busy="loading || undefined"
   >
     <span
       v-if="loading"

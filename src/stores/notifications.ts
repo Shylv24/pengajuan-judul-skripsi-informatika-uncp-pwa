@@ -100,8 +100,10 @@ function studentNotification(p: Proposal): NotificationItem | null {
 export const useNotificationStore = defineStore('notifications', () => {
   const items = ref<NotificationItem[]>([])
   const loading = ref(false)
+  const error = ref(false)
   const readIds = ref<Set<string>>(loadReadIds())
   const currentUserId = ref<string | null>(null)
+  let refreshRequest = 0
 
   const unreadCount = computed(() => items.value.filter((n) => !n.read).length)
 
@@ -115,9 +117,13 @@ export const useNotificationStore = defineStore('notifications', () => {
   }
 
   async function refresh(role: UserRole | null, userId: string | null) {
+    const request = ++refreshRequest
+    if (currentUserId.value !== userId) items.value = []
     currentUserId.value = userId
+    error.value = false
     if (!role || !userId) {
       items.value = []
+      loading.value = false
       return
     }
     loading.value = true
@@ -127,8 +133,8 @@ export const useNotificationStore = defineStore('notifications', () => {
         const studentProposals = useStudentProposalsStore()
         const [proposals, announcements, announcementReads] = await Promise.all([
           studentProposals.load(userId),
-          listMyAnnouncements().catch(() => []),
-          listMyAnnouncementReadIds().catch(() => new Set<string>()),
+          listMyAnnouncements(),
+          listMyAnnouncementReadIds(),
         ])
 
         const fromProposals = proposals
@@ -161,8 +167,8 @@ export const useNotificationStore = defineStore('notifications', () => {
         }))
       } else if (role === 'admin') {
         const [pendingVerif, awaitingAssign] = await Promise.all([
-          listPendingVerificationRequests().catch(() => []),
-          listApprovedNeedingSupervisors().catch(() => []),
+          listPendingVerificationRequests(),
+          listApprovedNeedingSupervisors(),
         ])
 
         const fromVerif: NotificationItem[] = pendingVerif.map((r) => ({
@@ -192,11 +198,12 @@ export const useNotificationStore = defineStore('notifications', () => {
 
         built = [...fromVerif, ...fromAssign]
       }
-      items.value = applyLocalReadState(built)
+      if (request === refreshRequest) items.value = applyLocalReadState(built)
     } catch (err) {
+      if (request === refreshRequest) error.value = true
       console.warn('Notification refresh failed:', err)
     } finally {
-      loading.value = false
+      if (request === refreshRequest) loading.value = false
     }
   }
 
@@ -204,7 +211,7 @@ export const useNotificationStore = defineStore('notifications', () => {
     const announcementIds: string[] = []
     for (const n of items.value) {
       readIds.value.add(n.id)
-      if (n.announcementId) announcementIds.push(n.announcementId)
+      if (!n.read && n.announcementId) announcementIds.push(n.announcementId)
     }
     persistReadIds(readIds.value)
     items.value = items.value.map((n) => ({ ...n, read: true }))
@@ -225,5 +232,5 @@ export const useNotificationStore = defineStore('notifications', () => {
     }
   }
 
-  return { items, loading, unreadCount, refresh, markAllRead, markRead }
+  return { items, loading, error, unreadCount, refresh, markAllRead, markRead }
 })

@@ -1,45 +1,96 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { listDirtyDrafts, markSynced, removeInvalidDrafts, type LocalDraft } from '@/lib/db'
+import { getLocalDraft, listDirtyDrafts, recordDraftSync, type LocalDraft } from '@/lib/db'
 import { formatSupabaseError } from '@/lib/supabase/errors'
-import { upsertProposal } from '@/lib/supabase/proposals'
+import { getProposalByClientId, writeProposalDraft } from '@/lib/supabase/proposals'
+import type { Proposal } from '@/lib/supabase/types'
 import { isUuid } from '@/lib/uuid'
+import { useAuthStore } from './auth'
 
 export const useSyncStore = defineStore('sync', () => {
   const online = ref(navigator.onLine)
   const syncing = ref(false)
   const pendingCount = ref(0)
+  const auth = useAuthStore()
+  const writes = new Map<string, Promise<Proposal | null>>()
+  const openDrafts = new Set<string>()
 
   async function refreshPending() {
-    await removeInvalidDrafts()
-    pendingCount.value = (await listDirtyDrafts()).length
+    const studentId = auth.userId
+    const pending = studentId ? await listDirtyDrafts(studentId) : []
+    if (auth.userId === studentId) pendingCount.value = pending.length
   }
 
-  function draftToPayload(d: LocalDraft) {
-    return {
-      client_id: d.client_id,
-      student_id: d.student_id,
-      academic_year_id: d.academic_year_id ?? undefined,
-      academic_period_id: d.academic_period_id ?? undefined,
-      concentration: d.concentration ?? undefined,
-      research_theme: d.research_theme,
-      research_location: d.research_location,
-      proposed_title: d.proposed_title,
-      problem_statement: d.problem_statement,
-      proposed_solution: d.proposed_solution,
-      extra_answers: d.extra_answers ?? {},
-      status: d.status,
+  async function writeDraft(draft: LocalDraft): Promise<Proposal | null> {
+    if (draft.student_id !== auth.userId || !isUuid(draft.client_id)) return null
+    if (draft.conflict || !online.value) return null
+    if (!draft.dirty) return getProposalByClientId(draft.client_id)
+    const { academic_year_id, academic_period_id, concentration } = draft
+    if (!academic_year_id || !academic_period_id || !concentration) return null
+
+    const fields = {
+      concentration,
+      research_theme: draft.research_theme,
+      research_location: draft.research_location,
+      proposed_title: draft.proposed_title,
+      problem_statement: draft.problem_statement,
+      proposed_solution: draft.proposed_solution,
+      extra_answers: draft.extra_answers ?? {},
+    }
+    const identity = {
+      client_id: draft.client_id,
+      student_id: draft.student_id,
+      academic_year_id,
+      academic_period_id,
+    }
+    let saved = await writeProposalDraft(fields, identity, draft.server_version)
+    if (!saved) {
+      const current = await getProposalByClientId(draft.client_id)
+      // A retry after a lost response can find the intended content already persisted.
+      const { extra_answers, ...coreFields } = fields
+      if (current && ['draft', 'revision_required'].includes(current.status) &&
+        current.student_id === identity.student_id && current.academic_period_id === academic_period_id &&
+        Object.entries(coreFields).every(([key, value]) => current[key as keyof typeof coreFields] === value)) {
+        const actualAnswers = current.extra_answers ?? {}
+        const expectedAnswers = Object.entries(extra_answers)
+        if (Object.keys(actualAnswers).length === expectedAnswers.length &&
+          expectedAnswers.every(([key, value]) => actualAnswers[key] === value)) saved = current
+      }
+    }
+    await recordDraftSync(draft, saved)
+    return saved
+  }
+
+  async function syncDraft(clientId: string): Promise<Proposal | null> {
+    const precedingWrite = writes.get(clientId)
+    const write = (async () => {
+      await precedingWrite?.catch(() => null)
+      const latest = await getLocalDraft(clientId)
+      return latest ? writeDraft(latest) : null
+    })()
+    writes.set(clientId, write)
+    try {
+      return await write
+    } finally {
+      if (writes.get(clientId) === write) writes.delete(clientId)
     }
   }
 
-  // Flush all dirty local drafts to Supabase. Idempotent via client_id upsert.
-  // Replays run with bounded concurrency (oldest first) so a large offline
-  // backlog flushes in a few roundtrips instead of N serial requests.
+  function openDraft(clientId: string) {
+    openDrafts.add(clientId)
+  }
+
+  function closeDraft(clientId: string) {
+    openDrafts.delete(clientId)
+    if (online.value) void flush()
+  }
+
   async function flush() {
-    if (!online.value || syncing.value) return
+    const studentId = auth.userId
+    if (!online.value || syncing.value || !studentId) return
     syncing.value = true
     try {
-      const dirty = await listDirtyDrafts()
+      const dirty = await listDirtyDrafts(studentId)
       dirty.sort((a, b) => String(a.updated_at ?? '').localeCompare(String(b.updated_at ?? '')))
       const CONCURRENCY = 4
       let cursor = 0
@@ -48,12 +99,9 @@ export const useSyncStore = defineStore('sync', () => {
         cursor += CONCURRENCY
         await Promise.allSettled(
           batch.map(async (draft) => {
-            if (!isUuid(draft.client_id)) return
-            // Only sync drafts bound to the current academic period (otherwise skip).
-            if (!draft.academic_period_id || !draft.concentration) return
+            if (openDrafts.has(draft.client_id)) return
             try {
-              await upsertProposal(draftToPayload(draft))
-              await markSynced(draft.client_id)
+              await syncDraft(draft.client_id)
             } catch (err) {
               // Leave dirty for the next attempt (e.g. transient network).
               console.warn('Sync failed for draft', draft.client_id, formatSupabaseError(err))
@@ -61,9 +109,11 @@ export const useSyncStore = defineStore('sync', () => {
           }),
         )
       }
+    } catch (error) {
+      console.warn('Draft queue could not be read:', formatSupabaseError(error))
     } finally {
       syncing.value = false
-      await refreshPending()
+      await refreshPending().catch(() => {})
     }
   }
 
@@ -72,5 +122,5 @@ export const useSyncStore = defineStore('sync', () => {
     if (value) void flush()
   }
 
-  return { online, syncing, pendingCount, refreshPending, flush, setOnline }
+  return { online, syncing, pendingCount, refreshPending, syncDraft, openDraft, closeDraft, flush, setOnline }
 })
