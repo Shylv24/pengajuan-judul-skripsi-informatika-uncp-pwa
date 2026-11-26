@@ -1,8 +1,22 @@
-# Screenshoot Antarmuka — Pengajuan Judul Skripsi
+# Tangkapan Layar Portal Pengajuan Judul Skripsi
 
-Dokumentasi visual ini memuat tampilan desktop dan mobile untuk seluruh halaman utama layanan pengajuan judul skripsi. Gambar disusun per peran, menggunakan data contoh, dan diberi nama sesuai urutan penggunaan.
+## Tampilan terbaru
 
-## Struktur
+Pratinjau 26 November 2026 diambil dari build lokal dengan data uji fiktif pada lebar 1440 px dan 390 px. Lima tampilan ini mencakup perubahan utama pada login, dashboard, formulir, tinjauan Kaprodi, dan navigasi Admin.
+
+| Tampilan | Desktop | Mobile |
+| --- | --- | --- |
+| Login mahasiswa | [1440 px](terbaru/login-1440.png) | [390 px](terbaru/login-390.png) |
+| Dashboard mahasiswa | [1440 px](terbaru/mahasiswa-1440.png) | [390 px](terbaru/mahasiswa-390.png) |
+| Formulir pengajuan | [1440 px](terbaru/formulir-1440.png) | [390 px](terbaru/formulir-390.png) |
+| Tinjauan Kaprodi | [1440 px](terbaru/kaprodi-1440.png) | [390 px](terbaru/kaprodi-390.png) |
+| Ringkasan Admin | [1440 px](terbaru/admin-1440.png) | [390 px](terbaru/admin-390.png) |
+
+## Arsip 25 November 2026
+
+Arsip memuat 27 tampilan desktop dan mobile sebelum modernisasi UI. Gambar disusun per peran dan menggunakan data contoh. Spesifikasi serta manifest di bawah berlaku untuk arsip ini.
+
+### Struktur
 
 | Folder | Isi | Dokumentasi |
 | :--- | :--- | :--- |
@@ -15,7 +29,7 @@ Dokumentasi visual ini memuat tampilan desktop dan mobile untuk seluruh halaman 
 
 Setiap halaman memiliki satu berkas gambar gabungan desktop + mobile. Nama berkas menggunakan urutan dua digit, nama halaman, dan peran, misalnya `01-dashboard-mahasiswa.png`.
 
-## Spesifikasi gambar
+### Spesifikasi gambar
 
 - Tampilan desktop: **1440×900 px**; tampilan mobile: **390×844 px**.
 - Gambar hanya mengambil area yang terlihat pada ukuran layar standar, bukan seluruh halaman.
@@ -24,7 +38,7 @@ Setiap halaman memiliki satu berkas gambar gabungan desktop + mobile. Nama berka
 - Bagian halaman yang berada di luar layar tidak disertakan; fitur tersebut dijelaskan pada dokumentasi role dan akan ditunjukkan melalui demo langsung.
 - Tata letak gabungan menggunakan desktop di kiri dan mobile di kanan agar mudah disisipkan pada dokumen Word atau PDF.
 
-## Catatan data
+### Catatan data
 
 Seluruh tampilan menggunakan data demonstrasi dengan nama, NIM, surel, dan judul fiktif. Tidak ada data mahasiswa, dosen, atau pembayaran dari lingkungan produksi yang ditampilkan.
 

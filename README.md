@@ -15,7 +15,7 @@
 
 ---
 
-## 📑 Daftar Isi
+## Daftar Isi
 
 - [✨ Fitur Utama](#fitur-utama)
 - [🏗️ Arsitektur](#arsitektur)
@@ -38,18 +38,18 @@
 
 ---
 
-## ✨ Fitur Utama
+## Fitur Utama
 
 | 👤   | Untuk               | Kemampuan                                                                                                                                                                                                                                                 |
 | ---- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🎓   | **Mahasiswa** | Dashboard kelayakan responsif, formulir pengajuan, daftar & pelacakan status, **draft offline**, cetak **Lampiran cetak berstandar resmi (Times New Roman & Kop 3-kolom)**, lihat panduan penulisan |
+| 🎓   | **Mahasiswa** | Dashboard kelayakan dan langkah berikutnya, formulir dengan simpan otomatis, pemeriksaan sebelum kirim, pemulihan draf luring, dan cetak Lampiran 1 dan 2 |
 | 📋   | **Kaprodi**   | Antrian review, **approve / revisi / tolak** judul — satu klik + tercatat di log audit, cetak form |
 | ⚙️ | **Admin**     | Jadwal, kelayakan (Kriteria), verifikasi, mahasiswa, dosen, statistik, form fields, notifikasi, **import pembayaran CSV (Drag & Drop)**, **unggah panduan PDF (Drag & Drop)** |
 | 🔔   | **Semua**     | Notifikasi in-app + Web Push, profil & ganti kata sandi (verifikasi OTP email), PWA install prompt, sinkronisasi offline, **mode tampilan Terang / Gelap / Sistem** (di Profil) |
 
 ---
 
-## 🏗️ Arsitektur
+## Arsitektur
 
 ```mermaid
 flowchart LR
@@ -63,7 +63,7 @@ flowchart LR
     subgraph SUP["☁️ Supabase"]
         A["Auth — NIM + Google OAuth"]
         DB[("PostgreSQL + RLS")]
-        ST["Storage — referensi & panduan"]
+        ST["Storage — referensi privat dan panduan"]
         EF["Edge Functions — push notify"]
     end
 
@@ -73,7 +73,7 @@ flowchart LR
     PWA <-->|"HTTPS"| A
     PWA <-->|"HTTPS"| DB
     PWA --> ST
-    DB --> EF
+    PWA --> EF
     EF -->|"Web Push"| PWA
 ```
 
@@ -81,25 +81,25 @@ flowchart LR
 
 ---
 
-## 🧭 Alur Pengajuan
+## Alur Pengajuan
 
 ```mermaid
 stateDiagram-v2
     direction LR
     [*] --> draft: "Mengisi formulir (draft offline)"
     draft --> submitted: "Submit — lolos kelayakan + hari pengajuan"
-    submitted --> under_review: "Masuk antrian Kaprodi"
-    under_review --> approved: "✅ Setujui judul"
-    under_review --> revision_required: "🔁 Minta revisi"
-    under_review --> rejected: "❌ Tolak"
-    revision_required --> draft: "Edit ulang — record yang sama"
+    submitted --> approved: "Kaprodi setujui judul"
+    submitted --> revision_required: "Kaprodi minta revisi"
+    submitted --> rejected: "Kaprodi tolak judul"
+    revision_required --> submitted: "Mahasiswa kirim revisi pada pengajuan yang sama"
     approved --> completed: "Admin tetapkan Pembimbing I & II"
+    completed --> approved: "Admin kosongkan salah satu pembimbing"
     rejected --> [*]
 ```
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 | Lapisan                             | Pilihan                                                              |                                     |
 | ----------------------------------- | -------------------------------------------------------------------- | ----------------------------------- |
@@ -115,7 +115,7 @@ stateDiagram-v2
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
 ```bash
 git clone https://github.com/Shylv24/My-Web-Skripsi-PWA.git
@@ -129,7 +129,7 @@ bun run dev                     # http://localhost:5173
 
 ---
 
-## 🧰 Prasyarat
+## Prasyarat
 
 | Kebutuhan                              | Versi  | Catatan                       |
 | -------------------------------------- | ------ | ----------------------------- |
@@ -141,7 +141,7 @@ bun run dev                     # http://localhost:5173
 
 ---
 
-## 🛠️ Setup Langkah Demi Langkah
+## Setup Langkah Demi Langkah
 
 > Panduan **dari nol** — berlaku untuk perangkat baru, server baru, atau akun baru. Setiap langkah berdiri sendiri; lewati yang tidak berlaku.
 
@@ -185,23 +185,19 @@ Opsional:
 
 > ⚠️ `.env.local` jangan pernah di-commit — sudah di `.gitignore`.
 
-### 4️⃣ Terapkan skema database (35 migrasi)
+### 4️⃣ Terapkan skema database (36 migrasi)
 
 **Cara A — Supabase CLI (disarankan):**
 
 ```bash
-bunx supabase login            # sekali saja
-bunx supabase link --project-ref <PROJECT_REF>   # dari URL dashboard
-bunx supabase db push          # terapkan 0001–0035
+bunx supabase@3.2.0 login
+bunx supabase@3.2.0 link --project-ref PROJECT_REF
+bunx supabase@3.2.0 db push --remote --dry-run
+bunx supabase@3.2.0 db push --remote
+bunx supabase@3.2.0 migration list --remote
 ```
 
-**Cara B — SQL Editor (tanpa CLI):** tempel isi `supabase/migrations/*.sql` secara **berurutan** (0001 → 0035) di **Supabase Dashboard → SQL Editor**, jalankan satu per satu.
-
-Migrasi otomatis membuat: tabel + RLS, aturan kelayakan default, jadwal hari pengajuan, RPC statistik/pencarian/import, **bucket Storage `guides`**, dan normalisasi aturan boolean.
-
-```bash
-bunx supabase migration list   # verifikasi: semua "Applied" ✓
-```
+Ganti `PROJECT_REF` dengan referensi proyek di Supabase Dashboard. Periksa target dan daftar migrasi dari dry run sebelum menerapkan perubahan. Riwayat remote harus mencakup versi `0001` sampai `0036`. Untuk pemasangan baru, periksa juga hak akses tabel Data API. [Panduan deploy](docs/DEPLOY.md#3-supabase-database)
 
 ### 5️⃣ Buat akun staf (Admin & Kaprodi)
 
@@ -222,22 +218,9 @@ Menu interaktif → **Tambah Admin / Kaprodi** → nama, email, password. CLI me
 
 **Google OAuth (opsional):** Dashboard → **Providers → Google** → aktifkan → buat OAuth Client ID di [Google Cloud Console](https://console.cloud.google.com) (Authorized redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`) → tempel Client ID & Secret.
 
-### 7️⃣ Web Push (opsional)
+### 7️⃣ Deploy Edge Functions dan siapkan Web Push
 
-```bash
-npx web-push generate-vapid-keys
-```
-
-- **Public key** → `.env.local` (`VITE_VAPID_PUBLIC_KEY=`) dan Vercel (langkah 10)
-- **Private key** → secret Edge Function:
-
-```bash
-bunx supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:admin@uncp.ac.id
-bunx supabase functions deploy push-notify
-bunx supabase functions deploy notification-dispatch
-```
-
-> 💡 Ada skrip bantu: `bun run setup:push` — generate kunci + mencetak langkah deploy.
+Deploy fungsi pengumuman dan pembersihan akun sementara sesuai [panduan Edge Functions](docs/DEPLOY.md#edge-functions). Untuk mengaktifkan Web Push, simpan kunci publik di `VITE_VAPID_PUBLIC_KEY` dan pasangan kunci di Supabase Edge Function Secrets. `bun run setup:push` dapat membuat pasangan kunci untuk instalasi baru.
 
 ### 8️⃣ Jalankan di lokal
 
@@ -265,7 +248,7 @@ bun run preview    # http://localhost:4173
 
 ---
 
-## 🔄 Skenario Migrasi
+## Skenario Migrasi
 
 > Pindah device / server / akun tanpa pusing — pilih sesuai situasi:
 
@@ -277,7 +260,7 @@ flowchart TD
     A --> A1["Clone + bun install"]
     A1 --> A2["Salin nilai .env.local lama"]
     A2 --> DONE["✅ Selesai — DB & produksi tak terpengaruh"]
-    B --> B1["db push — migrasi 0001–0035"]
+    B --> B1["db push --remote · migrasi 0001–0036"]
     B1 --> B2["Auth: Site URL + Redirect + Google OAuth"]
     B2 --> B3["superadmin: buat ulang akun staf"]
     B3 --> B4["Secrets VAPID/cron + deploy Edge Functions"]
@@ -298,11 +281,11 @@ flowchart TD
 **B. 🆕 Project Supabase baru (pindah server / akun / DB):**
 
 1. Buat project baru → salin `Project URL` + `anon key` ke `.env.local` dan Vercel.
-2. `bunx supabase link --project-ref <REF_BARU>` → `bunx supabase db push` (langkah 4).
+2. Tautkan CLI ke proyek baru dan jalankan dry run serta migrasi sesuai langkah 4.
 3. Konfigurasi Auth: Site URL, Redirect URLs, Google OAuth (langkah 6).
 4. Buat ulang akun staf via `bun run superadmin` (langkah 5) — data auth tidak ikut pindah.
 5. Deploy ulang Edge Functions + set secrets VAPID / `NOTIFICATION_CRON_SECRET` (langkah 7).
-6. **(Opsional) Migrasi data:** export tabel `public.*` (profiles, proposals, dll.) → import **setelah** migrasi SQL; hapus baris `auth.users`/`profiles` yang bentrok. Untuk data besar: [Supabase Migration Tool](https://supabase.com/docs/guides/platform/migrate) atau `pg_dump`.
+6. Untuk memindahkan data lama, uji prosedur pemulihan di staging dengan mempertahankan relasi akun, profil, pengajuan, dan berkas Storage. [Panduan migrasi Supabase](https://supabase.com/docs/guides/platform/migrate)
 
 **C. 🌐 Project Vercel baru (pindah akun / ganti nama project):**
 
@@ -319,15 +302,15 @@ flowchart TD
 
 ---
 
-## 🗄️ Database (Supabase)
+## Database (Supabase)
 
-Skema & RLS di `supabase/migrations/0001–0035` — penerapan: **langkah 4** di atas. Seed mengisi aturan kelayakan default (SKS ≥ 130, semester ≥ 7, PDK lulus, registrasi aktif, `use_payment_import` aktif) dan jadwal hari pengajuan contoh.
+Skema dan RLS tercatat di [36 migrasi Supabase](supabase/migrations/). Migrasi `0036` memperketat akses RPC dan transisi status, serta membuat bucket PDF `references` privat. Pemilik pengajuan dan staf menggunakan tautan bertanda tangan yang berlaku 10 menit. Panduan penulisan disimpan terpisah di bucket publik `guides`.
 
 **Mengelola akun staf:** `bun run superadmin` — tambah/hapus Admin & Kaprodi, maintenance mode, `[8]` integritas akun (ghost/mismatch), `[9]` reset total dengan frasa konfirmasi.
 
 ---
 
-## 🔐 Autentikasi
+## Autentikasi
 
 | Peran                  | Cara masuk                            | Catatan                                                             |
 | ---------------------- | ------------------------------------- | ------------------------------------------------------------------- |
@@ -343,7 +326,7 @@ Setelah login, `/beranda` mengarahkan ke dashboard sesuai role.
 
 ---
 
-## 🧭 Rute Utama
+## Rute Utama
 
 | Path                              | Peran        | Fungsi                                                                                                                                           |
 | --------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -353,16 +336,17 @@ Setelah login, `/beranda` mengarahkan ke dashboard sesuai role.
 | `/mahasiswa`                    | 🎓           | Beranda & status kelayakan                                                                                                                       |
 | `/mahasiswa/pengajuan`          | 🎓           | Daftar pengajuan                                                                                                                                 |
 | `/mahasiswa/proposal/:clientId` | 🎓           | Formulir pengajuan (mode fokus)                                                                                                                  |
-| `/kaprodi`                      | 🧑‍💼       | Antrian review                                                                                                                                   |
+| `/kaprodi`                      | Kaprodi | Antrean peninjauan judul |
+| `/kaprodi/proposal/:id`          | Kaprodi | Tinjau, setujui, minta revisi, atau tolak judul |
 | `/admin`                        | ⚙️         | Panel pengaturan (`?tab=` — `payments` Pembayaran, `guides` Panduan, `rules` Kriteria, `form` Formulir, `notifications` Notifikasi) |
 | `/notifikasi`                   | Semua (auth) | Pusat notifikasi                                                                                                                                 |
 | `/profil`                       | Semua (auth) | Profil & pengaturan akun                                                                                                                         |
-| `/lampiran-1/:id`               | Auth         | Cetak Lampiran 1 (setelah diajukan)                                                                                                              |
-| `/lampiran/:id`                 | Auth         | Cetak Lampiran 2 — Form Judul (setelah disetujui)                                                                                               |
+| `/lampiran-1/:id`               | Mahasiswa, Kaprodi | Cetak Lampiran 1 untuk pengajuan yang dapat diakses |
+| `/lampiran/:id`                 | Mahasiswa, Kaprodi | Form Judul untuk pengajuan yang disetujui. Tautan cetak di daftar mahasiswa muncul setelah kedua pembimbing ditetapkan. |
 
 ---
 
-## ⚙️ Perintah
+## Perintah
 
 | Perintah               | Fungsi                                     |
 | ---------------------- | ------------------------------------------ |
@@ -380,7 +364,7 @@ Setelah login, `/beranda` mengarahkan ke dashboard sesuai role.
 
 ---
 
-## 📁 Struktur Proyek
+## Struktur Proyek
 
 ```
 src/
@@ -402,7 +386,7 @@ src/
 │   └── pwaInstall.ts   # logika snooze & deteksi platform install
 └── router/             # Vue Router + role guards
 supabase/
-├── migrations/         # skema + RLS + indeks/RPC (0001–0035)
+├── migrations/         # skema + RLS + indeks/RPC (0001–0036)
 └── functions/          # Edge Functions (push-notify, notification-dispatch, push-diag, delete-ghost-user)
 docs/                   # dokumen pendukung (DEPLOY, REVIEW, diagrams/, prompts/, THESIS-CONTEXT)
 scripts/                # smoke test, e2e, provisioning agent
@@ -410,18 +394,19 @@ scripts/                # smoke test, e2e, provisioning agent
 
 **Navigasi desktop:** sidebar sticky in-flow (rail ~76px → 240px saat hover, **mendorong** konten) untuk mahasiswa / Kaprodi / admin; Notifikasi · Profil · Keluar di footer (`SidebarAccountNav`). Header atas sticky — hanya judul.
 
-**Skala data staf:** statistik admin via RPC `admin_dashboard_stats(p_period_id)`; daftar proposal/mahasiswa memakai select kolom lean + pagination. Setelah pull migration baru, jalankan `bunx supabase db push`.
+**Skala data staf:** statistik Admin menggunakan RPC `admin_dashboard_stats(p_period_id)`. Daftar pengajuan dan mahasiswa memuat kolom yang dibutuhkan dengan paginasi. Di ponsel, pemilih **Bagian Admin** membuka tab yang sama dengan parameter `?tab=`.
 
 **Notifikasi in-app:** membuka `/notifikasi` menandai semua item terbaca sehingga badge merah hilang.
 
 ---
 
-## 📱 PWA & Offline
+## PWA & Offline
 
 ### 📝 Draft offline
 
-- Draft proposal tersimpan di IndexedDB (Dexie) — anti-hilang saat sinyal putus di tengah menulis.
-- Sinkronisasi via event `online` / `visibilitychange` (semua browser, termasuk iOS). Background Sync **tidak** didaftarkan (lihat [`ARCHITECTURE.md`](ARCHITECTURE.md) §6 ADR-02).
+- Draf tersimpan di IndexedDB (Dexie) setelah jeda mengetik atau ketika pengguna keluar dari formulir. Bilah aksi menunjukkan status penyimpanan dan sinkronisasi.
+- Sinkronisasi memakai `client_id` yang sama dan memeriksa versi server sebelum memperbarui draf. Jika versi server berubah, aplikasi menampilkan versi server dan menyediakan salinan lokal untuk disalin kembali.
+- **Periksa & Kirim** membutuhkan koneksi. Sinkronisasi latar depan mengikuti peristiwa `online` dan `visibilitychange`. [Arsitektur sinkronisasi](ARCHITECTURE.md#2-system-topology--data-flow)
 
 ### ⬇️ Instalasi aplikasi
 
@@ -445,7 +430,7 @@ Saat Service Worker mendeteksi build baru, banner **Versi baru tersedia** muncul
 
 ---
 
-## 🧪 Pengujian
+## Pengujian
 
 ```bash
 bun run typecheck && bun run lint && bun run test
@@ -453,7 +438,9 @@ bun run typecheck && bun run lint && bun run test
 
 Unit test mencakup: kelayakan (`useEligibility`), validasi NIM, word count, logika PWA install (`pwaInstall.spec.ts`), import pembayaran (`payments.spec.ts`), panduan (`writingGuides.spec.ts`).
 
-> **Windows:** `bun run test` kadang gagal (`EUNKNOWN, uv_spawn` atau `EPERM` temp-dir — worker tinypool di Bun+Windows). Gunakan `bunx vitest run --no-file-parallelism` (28 file / 126 test) atau `bun run test:smoke`. Jika `bun run build` gagal di langkah service worker Workbox (`EPERM`), arahkan `TEMP`/`TMP` ke folder yang writable — build lalu menghasilkan `dist/sw.js` (68 entri precache).
+> **Windows:** Jika Vitest gagal membuat worker, jalankan `bunx vitest run --no-file-parallelism`. Jika Workbox gagal dengan `EPERM`, arahkan `TEMP` dan `TMP` ke folder yang dapat ditulis lalu ulangi build.
+
+Audit 26 November 2026 mencatat 129 tes Vitest, 216 kombinasi Chromium dengan data uji lokal, dan Lighthouse mobile halaman login 99 untuk performa serta 100 untuk aksesibilitas. Uji Supabase staging dan perangkat fisik Android/iOS masih terbuka. [Hasil audit](docs/REVIEW.md#14-modernisasi-ui-dan-audit-frontend-2026-11-26)
 
 E2E manual (butuh `.env.local`):
 
@@ -464,13 +451,13 @@ bun run scripts/e2e-nim-verification-flow.ts
 
 ---
 
-## 🚀 Deploy (Vercel)
+## Deploy (Vercel)
 
 Ringkas: import repo ke Vercel, set variabel lingkungan `VITE_*`, update Supabase Auth Redirect URL, dan push ke branch `main`. Pengaturan build & SPA rewrite dapat dilihat pada [`vercel.json`](vercel.json) atau panduan lengkap di [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ---
 
-## 📚 Dokumentasi
+## Dokumentasi
 
 Dokumen kontrak utama ada di root; dokumen pendukung di `docs/`:
 
@@ -483,11 +470,12 @@ Dokumen kontrak utama ada di root; dokumen pendukung di `docs/`:
 | ✅ [`TASKS.md`](TASKS.md) | Status eksekusi, handoff sesi, lessons learned |
 | 📦 [`docs/DEPLOY.md`](docs/DEPLOY.md) | Runbook deploy & operasional Vercel/Supabase |
 | 🔍 [`docs/REVIEW.md`](docs/REVIEW.md) | Log audit & remediasi (evidence) |
+| [Tangkapan layar portal](docs/screenshoot/README.md) | Pratinjau frontend terbaru dan arsip 27 tampilan berdasarkan peran |
 | 🗺️ [`docs/diagrams/`](docs/diagrams/) | Diagram PlantUML/Mermaid (use case, aktivitas, sequence, class) |
 | 📐 [`docs/prompts/`](docs/prompts/) | Prompt generator AGENTS/ARCHITECTURE/PRD/DESIGN/TASKS/SKILL |
 | 🎓 [`docs/THESIS-CONTEXT.md`](docs/THESIS-CONTEXT.md) | Konteks akademik — abstrak, rumusan masalah, tujuan, glosarium |
 
 ---
-## 📜 Lisensi
+## Lisensi
 
 Proyek skripsi — penggunaan akademik.

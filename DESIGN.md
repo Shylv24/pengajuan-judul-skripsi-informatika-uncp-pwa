@@ -8,14 +8,14 @@ omitted: []
 # DESIGN.md — UNCP Skripsi Proposal Visual System
 
 > **UI Stack:** Vue 3 `<script setup>` + Tailwind CSS v4 (`@theme` tokens) + Lucide icons · **Theme Polarity:** Adaptive dual-theme, **light by default** (`light` / `dark` / `system`)
-> **Validation:** `npx @google/design.md lint DESIGN.md` · **Token source of truth:** `src/style.css` (`@theme` + `html.dark { --color-* }`)
+> **Validation:** `bunx @google/design.md lint DESIGN.md` · **Token source of truth:** `src/style.css` (`@theme` + `html.dark { --color-* }`)
 > **Connected Contracts:** [`AGENTS.md`](AGENTS.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`PRD.md`](PRD.md) · [`TASKS.md`](TASKS.md)
 
 ## Overview
 
 **Brand personality:** *Formal Academic Utility* — calm, precise, trustworthy. This is an administrative tool for a university program, not a startup landing page. No decorative gradients, no purple/indigo AI defaults, no emoji, no full-page gold.
 
-**Aesthetic direction:** warm cream paper (`#FFFADE`) as the page, white cards separated by 1 px olive-tinted borders, deep olive ink for text and primary actions, and a single amber accent reserved for revision/highlight moments. The palette derives from Color Hunt `#FFBF00 #FFF78D #467235 #283F24` and is implemented as Material-3-inspired CSS variables.
+**Aesthetic direction:** warm ivory (`#FAF8EE`) as the page, white surfaces separated by 1 px olive-tinted borders, deep olive for primary actions, and amber for states that need attention. The palette derives from Color Hunt `#FFBF00 #FFF78D #467235 #283F24` and is implemented as CSS variables.
 
 **Information density & ergonomics:** mobile-first for students on unstable connections. Touch targets ≥ 44 px, primary action within thumb reach, long-text fields at `line-height: 1.6` with live word counts. Desktop is a secondary, staff-heavy surface: sticky headers, a hover-expanding sidebar rail, and scannable tables.
 
@@ -25,7 +25,7 @@ omitted: []
 
 ```yaml
 colors:
-  background: "#FFFADE"
+  background: "#FAF8EE"
   on-background: "#1E1C00"
   surface: "#FFFFFF"
   on-surface: "#1E1C00"
@@ -74,7 +74,7 @@ Dark mode re-themes through token overrides, not `dark:` duplication:
 
 | Token pair | Light | Dark |
 | :--- | :--- | :--- |
-| `background` / `on-background` | `#FFFADE` / `#1E1C00` | `#161510` / `#EDE9DB` |
+| `background` / `on-background` | `#FAF8EE` / `#1E1C00` | `#161510` / `#EDE9DB` |
 | `surface` / `on-surface` | `#FFFFFF` / `#1E1C00` | `#201F19` / `#ECE8DA` |
 | `surface-container-lowest` → `highest` | white → `#EEE67E` | `#13120D` → `#4B483E` |
 | `primary` / `on-primary` | `#132910` / `#FFFFFF` | `#AED0A1` / `#13270E` |
@@ -230,7 +230,7 @@ States: `default` (token fill), `hover` (surface/border shift, not a new hue), `
 
 - Native `<select>` is forbidden in app forms; use `AppSelect` (Headless UI Listbox + Teleport). The wrapper button holds the `ref` (not the ListboxButton), the dropdown is teleported to `body` (z-index `100`) and repositions on scroll/resize, long options truncate with a `title` tooltip, and the label is a real `<label>` element.
 - Inputs: `h-11`/`h-12`, `rounded-xl`, border `secondary` or `outline-variant`; errors show below the field in `text-error`, plus `aria-describedby`.
-- Word-count fields show a live `x / min` counter, validate on blur, and block submit client-side while the database enforces the same minimum.
+- Word-count fields show a live `x / min` counter. When students select **Periksa & Kirim**, focus moves to a summary with links to incomplete fields and their inline errors. The confirmation shows the title, concentration, theme, and reference count.
 - Password managers: `autocomplete="username"` on NIM, `current-password` / `new-password` on password fields; never `autocomplete="off"`.
 - Drag-and-drop upload zones must be `<div role="button" tabindex="0">` (not `<label>`) with `pointer-events-none` children; the hidden file input is triggered programmatically.
 - Mobile keyboard: `useMobileKeyboard` adds `keyboard-open` to `<html>` and hides bottom chrome so focused fields stay visible.
@@ -241,23 +241,26 @@ States: `default` (token fill), `hover` (surface/border shift, not a new hue), `
 - `StatusChip`: Draft (`bg-surface-container text-on-surface-variant`), Sedang Ditinjau (`bg-secondary-container text-on-secondary-container`), Revisi (`bg-tertiary-fixed-dim text-on-tertiary-fixed`), Disetujui (`bg-success text-on-success`), Ditolak (`bg-error text-on-error`). Pills are `rounded-full`.
 - `EligibilityChecklist`: grid 2×2 on mobile / 4 columns at `sm+` for the compact form, and a vertical list variant for detail; failing rows use `border-error/30 bg-error-container/40`, passing rows use `bg-secondary-container`.
 - Dense admin tables: horizontally scrollable with `scrollbar-hide`, sortable headers, truncation with tooltip; mobile fallback is a compact tap-to-edit list.
-- Dashboard trend chart: fixed-height track (`h-44`); bars size by percentage of that track, never nested percentage heights in auto-height columns.
+- The student dashboard starts with the next available action. Admin metrics use a compact grid and keep counts visible alongside percentages. The trend chart uses a fixed-height track (`h-44`).
 
 ### Navigation
 
 `NavSlidingHighlight` + `data-nav-key` on the interactive element; the active item changes text color/weight only, while the floating indicator supplies the background. Student mobile: 5-column grid with a 56 px center FAB (`bg-primary`, `ring-surface`, raised `-mt-5`); tapping it while ineligible shows a toast explaining why. Desktop: sticky in-flow rail `76px → 240px` on hover/focus-within, labels fade in, content is pushed. Account actions (Notifikasi / Profil / Keluar) live in the sidebar footer (`SidebarAccountNav`), never in the header.
 
+Admin uses two groups, **Operasional** and **Pengaturan**, in the desktop sidebar and a labeled **Bagian Admin** selector on mobile. Both resolve to the same `?tab=` values. The main shell includes a keyboard skip link with focus clearance around fixed navigation and action bars.
+
 ### PWA, Offline & Feedback
 
 - `PwaPrompt` priority: update available → install → ready offline. Update wins; install is snoozable (3 days "Nanti", 7 days dismiss) and iOS shows Share-sheet steps. Banner sits above the bottom nav on mobile.
 - `OfflineBar`: slim amber bar — "Mode offline — draft tersimpan di perangkat" — non-blocking, dismissible only by reconnect.
+- The proposal action bar reports local saving and sync progress. When the server version changes, the form shows the server data and exposes the local copy for recovery.
 - Toasts appear above the bottom nav, never over the action bar. Destructive confirmations require a typed phrase: UI uses `HAPUS PANDUAN <title>` for writing guides; the CLI safeguard phrases (`HAPUS PROPOSAL`, full reset) are **CLI-only** and never appear in the app UI.
 - Empty states always include a CTA; loading uses skeletons for cards/tables, not blank space.
 
 ### Lampiran (Print) & Auth Surfaces
 
 - Lampiran print sheets: Times New Roman inline style, black text, justified paragraphs, `grid-cols-[6rem_1fr_6rem]` letterhead (logo/text/logo) to prevent overlap, bordered assessment boxes, `break-inside-avoid` on signature blocks. Sheets stay white in dark mode.
-- Auth desktop (`lg+`): split-screen with a brand panel (static point texture, amber accent word, 3-step spine, one small pulse) and a double-bezel form card. Entrance motion is desktop-only, `transform/opacity` only, ≤ 0.6 s, LCP headline static. No large `blur-3xl` blobs, no infinite drift loops — mobile auth is a plain centered card.
+- Auth desktop (`lg+`) uses a lightweight brand panel and a solid form surface. Mobile uses a solid centered card and readable, persistently labeled fields. Follow the reduced-motion preference for desktop entrance transitions.
 
 ### Motion
 

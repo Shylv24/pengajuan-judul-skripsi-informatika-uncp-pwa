@@ -2,7 +2,7 @@
 
 > **System Type:** Mobile-first, offline-capable PWA — Vue 3 SPA over Supabase BaaS (PostgreSQL + RLS, Auth, Storage, Deno Edge Functions), shipped as static assets on Vercel.
 > **Connected Contracts:** [`AGENTS.md`](AGENTS.md) · [`PRD.md`](PRD.md) · [`DESIGN.md`](DESIGN.md) · [`TASKS.md`](TASKS.md)
-> **Last verified against code:** `main` @ `cebbdc8` (2026-11-23).
+> **Last verified against code:** 2026-11-26.
 
 ## 1. Bird's-Eye View
 
@@ -27,7 +27,7 @@ Inputs: student proposal drafts and reference PDFs, Kaprodi decisions, admin con
 
 ### Primary Execution Flows
 
-1. **Draft → submit (student):** `ProposalForm` → `buildLocalDraft` + `db.ts` (Dexie) → `upsertProposal` (`lib/supabase/proposals.ts`) → `enforce_proposal_rules` trigger + RLS → `push-notify` Edge Function → Kaprodi queue. Replay runs from `useOfflineSync` on `online` / `visibilitychange`, keyed by the client-generated `client_id`.
+1. **Draft → submit (student):** `ProposalForm` saves to Dexie and uses the sync store to write by `client_id`. The first write can insert a draft. Subsequent writes and submission require the expected server version and an editable status. PostgreSQL enforces eligibility and status via triggers and RLS, then the client notifies Kaprodi after a successful submission. Replay runs from `useOfflineSync` on `online` / `visibilitychange`. A changed server version leaves the local draft available for recovery.
 2. **Decision (Kaprodi):** `KaprodiDashboard` → `ReviewDetail` → `decideProposal` → `decide_proposal` RPC (status change + `approval_logs` in one transaction) → push to the student.
 3. **Assignment (Admin):** `AdminSupervisors` → `assignProposalSupervisors` → `assign_proposal_supervisors` RPC; when both `supervisor_1_id` and `supervisor_2_id` are set, status becomes `completed`.
 4. **Eligibility & registration source:** `AdminVerification` / `AdminPayments` → `import_payments` RPC upserts `payment_records`, flips `is_registered_current_semester`, and auto-approves pending verification requests when `check_student_eligibility` returns `ok`.
@@ -48,7 +48,7 @@ src/
 │   └── *.ts      # Dexie drafts, proposal access, word count, push, install, formatting
 └── router/       # Routes + role / Google-onboarding guards
 supabase/
-├── migrations/   # Schema, RLS, RPCs, triggers, seeds (0001–0035)
+├── migrations/   # Schema, RLS, RPCs, triggers, seeds (0001–0036)
 └── functions/    # push-notify, notification-dispatch, push-diag, delete-ghost-user
 public/           # push-sw.js, icons, PWA assets
 scripts/          # Smoke / E2E / Superadmin CLI (never bundled)
@@ -62,7 +62,7 @@ scripts/          # Smoke / E2E / Superadmin CLI (never bundled)
 
 ### `src/lib/supabase/` — Data access and domain services
 
-- **Key Searchable Symbols:** `supabase` (client), `isSupabaseConfigured`, `listMyProposals`, `upsertProposal`, `submitProposal`, `decideProposal`, `assignProposalSupervisors`, `checkEligibility`, `requestEligibilityVerification`, `reviewVerificationRequest`, `parsePaymentCsv`, `importPayments`, `listWritingGuides`, `createWritingGuide`, `searchStudents`, `listSupervisorsWithLoad`, `fetchAdminDashboardStats`, `loadAdminDashboardStats`, `getCurrentAcademicPeriod`, `setCurrentPeriod`, `getNimRegistrationInfo`, `deleteGhostAccount`, `classifyGoogleAuthMode`.
+- **Key Searchable Symbols:** `supabase` (client), `isSupabaseConfigured`, `listMyProposals`, `writeProposalDraft`, `submitProposal`, `decideProposal`, `assignProposalSupervisors`, `checkEligibility`, `requestEligibilityVerification`, `reviewVerificationRequest`, `parsePaymentCsv`, `importPayments`, `listWritingGuides`, `createWritingGuide`, `searchStudents`, `listSupervisorsWithLoad`, `fetchAdminDashboardStats`, `loadAdminDashboardStats`, `getCurrentAcademicPeriod`, `setCurrentPeriod`, `getNimRegistrationInfo`, `deleteGhostAccount`, `classifyGoogleAuthMode`.
 - **Boundary:** Exposes typed async functions to stores/composables/views. It owns table names, RPC names, and row normalization (`normalizeFullRow`); no UI shape leaks into raw Supabase rows.
 - **Invariant:** No `service_role` key, no `auth.admin` call, and no cross-role data fetch that bypasses RLS. RPC results are validated (`data?.id`) before normalization; errors are normalized in `errors.ts`, never swallowed.
 
@@ -93,13 +93,14 @@ scripts/          # Smoke / E2E / Superadmin CLI (never bundled)
 ### `supabase/migrations/` — Schema, RLS, and domain logic
 
 - **Key Searchable Symbols:** `profiles`, `academic_periods`, `academic_years`, `eligibility_rules`, `submission_schedules`, `supervisors`, `proposals`, `form_fields`, `research_themes`, `proposal_references`, `approval_logs`, `eligibility_verification_requests`, `payment_records`, `payment_imports`, `writing_guides`, `announcements`, `announcement_reads`, `notification_rules`, `notification_rule_runs`, `notification_rule_deliveries`, `push_subscriptions`, `identity_mismatch_log`; RPCs `check_student_eligibility`, `decide_proposal`, `assign_proposal_supervisors`, `import_payments`, `admin_dashboard_stats`, `supervisor_load_stats`, `search_students`, `set_current_academic_period`, `get_nim_registration_info`, `list_google_identity_issues`, `resolve_google_identity`; helpers `is_admin`, `is_kaprodi`, `is_staff`, `my_role`, `current_academic_period_id`, `is_submission_day_open`, `word_count`.
-- **Boundary:** Applied in order by `supabase db push`; append-only once shipped.
+- **Boundary:** Apply migrations to the linked hosted project with `bunx supabase@3.2.0 db push --remote`. Migrations are append-only after deployment. [Deployment runbook](docs/DEPLOY.md#3-supabase-database)
 - **Invariant:** Every table has RLS enabled. One permissive policy per action per role group, with OR-ed conditions (never duplicate overlapping policies). Internal `SECURITY DEFINER` functions are executable only by `authenticated`; only `check_nim_available` and `get_nim_registration_info` are anon-callable. Role escalation is service-role-only.
 
 ### `supabase/functions/` — Deno edge functions
 
 - **Key Searchable Symbols:** `push-notify`, `notification-dispatch`, `push-diag`, `delete-ghost-user`.
 - **Boundary:** Server-side only; may hold `service_role` and VAPID private keys. Clients invoke them with a user JWT.
+- **Storage and dispatch:** The private `references` bucket uses proposal-scoped policies with ten-minute signed URLs. The public `guides` bucket serves writing guides. Scheduled dispatch validates `x-cron-secret`, while manual dispatch verifies an Admin JWT.
 - **Invariant:** Fan-out is chunked (~40 recipients); missing VAPID config degrades gracefully to in-app notifications; no client may use these functions to read another user's data.
 
 ### `public/`, `scripts/`, `docs/`

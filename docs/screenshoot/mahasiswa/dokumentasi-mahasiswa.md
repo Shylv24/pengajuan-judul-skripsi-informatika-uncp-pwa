@@ -1,5 +1,7 @@
 # Dokumentasi Antarmuka — Role Mahasiswa
 
+Arsip antarmuka per 25 November 2026. [Tampilan terbaru](../README.md#tampilan-terbaru)
+
 Dokumentasi ini menjelaskan halaman-halaman yang digunakan mahasiswa mulai dari memantau kelayakan, mengajukan judul, memantau proses, hingga mencetak lampiran. Seluruh gambar menggunakan data contoh dengan identitas mahasiswa fiktif. Gambar memperlihatkan bagian utama pada ukuran layar standar; bagian halaman yang tidak terlihat dijelaskan dalam uraian.
 
 ## 01 — Halaman Utama Mahasiswa

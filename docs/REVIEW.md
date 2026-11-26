@@ -510,3 +510,21 @@ Temuan yang ditutup:
 - **Tahap 3:** core Chromium PASS (13/13 + supplement); residual B-05 draft/idempotency, B-06 repeated-listener, dan on-device UAT.
 - **Advisor:** 58 WARN / 0 ERROR tetap baseline; `NV-13` kini Kaprodi-only (jika Admin butuh override, perlu keputusan produk + migrasi baru).
 - **Audit artifacts:** `STAGE3-E2E.md`, `stage3-artifacts/`, `STAGE2-RESULTS.md`, `NEEDS-VALIDATION.md`, `REMEDIATION-PLAN.md` di `C:\Users\Agung Prasetyo\security-audit-skill\My-Web-Skripsi-PWA\run-1\`.
+
+## 14. Modernisasi UI dan audit frontend (2026-11-26)
+
+Audit mengikuti 27 tampilan pada manifest dokumentasi visual. Chromium memeriksa tema terang dan gelap pada lebar 320, 390, 768, serta 1440 px. Browser menggunakan build lokal dan fixture data fiktif. Uji luring menggunakan Workbox dan IndexedDB browser dengan respons profil yang meniru hasil cache Workbox.
+
+| Dampak | Skenario | Perbaikan |
+| --- | --- | --- |
+| Tinggi | Buka dashboard mahasiswa ketika daftar pengajuan sudah ada di cache. Pesan periode kosong dapat muncul meskipun semester aktif tersedia. | Muat periode secara independen. Gunakan pesan tersendiri saat data gagal dimuat. |
+| Tinggi | Edit draf luring ketika tab atau perangkat lain sudah mengubah pengajuan di server. | Simpan versi server terakhir yang diedit. Saat konflik, tampilkan versi server dan sediakan salinan draf lokal. |
+| Tinggi | Konfirmasi pengiriman dua kali saat pemeriksaan referensi masih berlangsung. | Ambil kunci sebelum permintaan pertama dan kirim jika versi dan status draf masih sesuai. |
+| Sedang | Periksa formulir yang belum lengkap, atau buka daftar pilihan saat ruang layar sempit. | Tautkan kesalahan ke kolom terkait, hubungkan label dengan input, dan sesuaikan posisi daftar dengan ruang yang tersedia. |
+| Sedang | Admin mengubah minimum referensi atau pengguna membuka formulir yang baru mendapat ID server. | Penghitung mengikuti konfigurasi aktif. Daftar dimuat kembali ketika ID pengajuan berubah. |
+| Sedang | Pindah dari tab saat daftar pilihan terbuka atau terima banner saat navigasi bawah aktif. | Tutup daftar dan lepaskan listener saat deaktif. Tempatkan banner di atas navigasi atau aksi formulir. |
+| Sedang | Gunakan keyboard untuk memilih notifikasi atau baca teks petunjuk pada tema terang. | Notifikasi menggunakan kontrol yang dapat difokuskan. Teks pendukung menggunakan token dengan kontras lebih tinggi. |
+
+Matriks rute lulus pada 216 kombinasi. Pemeriksaan mencakup halaman kosong, pengalihan yang tak terduga, overflow dokumen, serta exception JavaScript. Lighthouse mobile pada halaman login mencatat 99 untuk performa dan 100 untuk aksesibilitas. Pengujian dengan Supabase staging, penyedia OAuth/OTP, Web Push aktual, serta perangkat fisik Android dan iOS masih terbuka untuk verifikasi rilis.
+
+Alur fixture yang lulus mencakup validasi formulir, pemulihan draf setelah muat ulang luring, pengiriman ganda, konflik versi, navigasi Admin, persetujuan Kaprodi, penetapan pembimbing, Lampiran 2, fokus keyboard pada pemulihan kata sandi, dan pratinjau CSV. Lampiran 1 dan 2 dicetak dari Chromium dalam tema gelap dan judul pengajuan demo terdeteksi di kedua PDF.

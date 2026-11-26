@@ -1,5 +1,7 @@
 # Dokumentasi Antarmuka — Halaman Umum
 
+Arsip antarmuka per 25 November 2026. [Tampilan terbaru](../README.md#tampilan-terbaru)
+
 Dokumentasi ini menjelaskan halaman akses awal yang digunakan sebelum pengguna masuk ke ruang kerja sesuai perannya. Gambar yang ditampilkan menggunakan data contoh agar tidak memuat informasi pribadi pengguna sebenarnya. Gambar memperlihatkan bagian utama pada ukuran layar standar; bagian halaman yang tidak terlihat dijelaskan dalam uraian.
 
 ## 01 — Halaman Masuk Mahasiswa

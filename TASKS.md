@@ -1,15 +1,20 @@
 # TASKS.md — UNCP Skripsi Proposal PWA Execution & Session Memory
 
-> **Active Milestone:** v1.0 title-submission PWA · **Last Updated:** `2026-11-25`
+> **Active Milestone:** v1.0 title-submission PWA · **Last Updated:** `2026-11-26`
 > **Contract Links:** [`AGENTS.md`](AGENTS.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`PRD.md`](PRD.md) · [`DESIGN.md`](DESIGN.md)
 
 ## 1. 🔄 Session State & Handoff
 
-- **Current Active Task:** `Task 6.2 — On-device UAT sign-off` + `Task 6.7c — offline-draft/idempotency + repeated-listener stress` (Stage 3 Chromium core is done).
-- **Session Status:** `Stage 3 browser/E2E PASS on Chromium; role-based screenshot documentation complete; on-device UAT + B-05/B-06 residuals pending`.
-- **Active Worktree / Branch:** `main` — security + Stage 3 evidence committed/pushed; screenshot docs committed locally; UAT residual pending.
-- **Last Completed Task:** `Role-based screenshot documentation` (2026-11-25: 27 halaman desktop+mobile, 4 dokumen role, `manifest.json`); prior Stage 3 browser/E2E (2026-11-24: `e2e` 13/13 PASS + Playwright offline/print/PWA/expiry supplement; dummy prefix `e2e-mwu5mb66`, cleanup 0 residue); prior Stage 2 security remediation (`8a2767e`, `32cb178`).
+- **Current Active Task:** `Task 6.2 — On-device UAT sign-off` and staging verification for the updated frontend.
+- **Session Status:** Frontend modernization implemented locally. Chromium fixtures cover the 27 baseline views and the B-05 draft regressions. A repeated keep-alive dropdown regression test covers B-06 listener cleanup.
+- **2026-11-26 orientation:** Reviewed the project contracts and traced draft saving, online submission, Kaprodi decisions, and Admin supervisor assignment through the Vue and SQL implementation. `TASKS.md` was the only file edited. Typecheck passed and lint reported 0 errors and 647 warnings. Tasks 6.2 and 6.7c are still open.
+- **2026-11-26 Git and documentation check:** GitHub `main` pointed to `dbb2adb`. Local `main` was two screenshot documentation commits ahead at `efac315`. README, deployment instructions, architecture map, and PRD migration history stop at `0035`. The PRD also predates the `0036` staff guard and current push authorization. Its offline conflict rule still needs the B-05 check. Follow up on these documentation differences alongside the open release checks.
+- **Active Worktree / Branch:** `main` includes the frontend modernization and updated setup, deployment, and design documentation.
+- **Last Completed Task:** Frontend modernization, browser audit with local fixtures, and project documentation sync (2026-11-26). [Visual documentation](docs/screenshoot/README.md) has five current views on desktop and mobile and retains the 25 November baseline.
 - **Recently Modified Files:**
+  - `src/features/proposals/`, `src/stores/sync.ts`, and `src/lib/db.ts` — student next action, autosave, duplicate submission guard, and recovery for conflicting drafts.
+  - `src/components/`, `src/features/admin/`, `src/features/kaprodi/`, and auth/profile/notifications views — navigation, keyboard access, and presentation.
+  - `DESIGN.md`, `PRD.md`, `ARCHITECTURE.md`, and `docs/REVIEW.md` — updated UX and sync behavior with audit findings.
   - `supabase/migrations/0036_security_hardening.sql` — signup role, proposal state machine, RPC boundaries, RLS, private references bucket, payment import fix.
   - `supabase/functions/push-diag/index.ts`, `supabase/functions/push-notify/index.ts` — admin/caller/target authorization.
   - `src/lib/supabase/references.ts`, `src/features/proposals/ReferenceManager.vue`, `src/features/kaprodi/ReviewDetail.vue` — signed reference URLs.
@@ -18,14 +23,15 @@
   - `AGENTS.md`, `ARCHITECTURE.md`, `PRD.md`, `DESIGN.md` — five-file contract (earlier).
 - **Verification (2026-11-24):** `scripts/verify-security-and-rules.ts` → **46/46 PASS** on production dummy data (cleanup 0 residue; 3 existing admins unchanged); `bun run typecheck` → clean; focused ESLint → 0 errors; `bunx vitest run --no-file-parallelism` → **28 files / 126 tests passed**; `bun run build` → PASS (`dist/sw.js`, 68 precache entries); `dist` scan → no `service_role`/VAPID private strings; migration `0036` applied; both Edge functions deployed; `https://pengajuskripsiuncp.vercel.app` returns 200 and serves the local production build.
 - **Stage 3 (2026-11-24):** `e2e@0.24.0` + `@e2e-dev/web` → **13/13 PASS** (3 session setup + 10 browser tests) on `http://127.0.0.1:4173`; Playwright supplement → mobile 390/desktop 1280 no overflow + sticky header, offline reload (`online=false`, dashboard + banner), real print PDF (white/Times/3-column/border 0), PWA prompt + snooze + auth suppression, expired session → `/login?redirect=/mahasiswa`. Evidence: `STAGE3-E2E.md`, `stage3-artifacts/`.
+- **Frontend verification (2026-11-26):** 129 Vitest tests passed across 28 files. Typecheck and Workbox build passed. ESLint reported 0 errors and 314 warnings. Chromium passed 216 route, theme, and viewport combinations plus the targeted draft, review, assignment, print, recovery focus, and CSV preview checks. Mobile login Lighthouse scored 99 for Performance and 100 for Accessibility. Local browser evidence is in `.frontend-qa.local/`.
 - **Active Blockers / Pending Human Decisions:**
   - `OQ-01` — on-device UAT (Android Chrome + installed iOS PWA) still the release gate.
-  - Stage 3 residual: B-05 offline draft save/reload, double-submit idempotency, stale draft conflict; B-06 repeated TabShell listener stress.
+  - Run the updated frontend with Supabase staging for OAuth, OTP, real Web Push, and data-writing workflow verification.
   - Advisor baseline 58 WARN / 0 ERROR remains.
-- **Known defect (found during screenshot pass, not fixed):** `StudentDashboard.load()` early-returns when proposal data is already in the shared store, so `currentPeriodLabel` can stay null and show “Semester berjalan belum diatur.” Screenshots use the normal load path; add a regression test when fixing.
+- **Fixed during modernization:** the student dashboard loads the current academic period independently of the cached proposal list. The browser fixture asserts the semester label after the student submits and returns to the dashboard.
 - **Compaction Rule:** after completing 1–2 tasks (or at 50–60% context), commit a clean checkpoint, update this block, and start a fresh session with the Resume Prompt below.
 - **Next Immediate Step (Resume Prompt):**
-  > *"Read `AGENTS.md` and `TASKS.md`. Execute **Task 6.2** (on-device UAT) and **Task 6.7c** (offline draft/idempotency + repeated-listener stress). Do not change the Kaprodi-only decision rule without a product decision."*
+  > *"Read `AGENTS.md` and `TASKS.md`. Run **Task 6.2** on Android Chrome and an installed iOS PWA, and repeat the data-writing workflow against Supabase staging."*
 
 ## 2. 📊 Milestone Overview
 
@@ -118,6 +124,7 @@
   - **Verify:** `e2e` **13/13 PASS**; Playwright supplement passes (mobile/desktop/dark, offline reload, print PDF, prompt/snooze, expired redirect); cleanup 0 residue.
 - [ ] **Task 6.7c: Stage 3 residuals** `[HITL]`
   - **Action:** offline draft save/reload, idempotent double-submit, stale local draft conflict, repeated TabShell listener stress; on-device Android/iOS UAT.
+  - **Progress (2026-11-26):** Chromium fixture tests passed local draft reload, single submission after two clicks, and conflict recovery. The Vitest keep-alive test passed repeated dropdown listener cleanup. Staging and physical-device checks remain open.
   - **Refs:** `STAGE3-E2E.md` §4; `NEEDS-VALIDATION.md` §C.
 - [x] **Task 6.7d: Role-based screenshot documentation** `[AFK]`
   - **Files:** `docs/screenshoot/**`

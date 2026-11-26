@@ -1,6 +1,6 @@
 # PRD.md — UNCP Skripsi Proposal PWA
 
-> **Milestone:** v1.0 (thesis proposal submission) · **Doc Status:** `Implemented` · **Last Synced:** `2026-11-23`
+> **Milestone:** v1.0 (thesis proposal submission) · **Doc Status:** `Implemented` · **Last Synced:** `2026-11-26`
 > **Connected Contracts:** [`AGENTS.md`](AGENTS.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`DESIGN.md`](DESIGN.md) · [`TASKS.md`](TASKS.md)
 > **Status legend:** `Draft` · `Approved` · `Implemented` (code shipped) · `Verified` (targeted test or production evidence exists).
 
@@ -13,7 +13,7 @@
   - **Kaprodi:** reviews asynchronously; needs a queue, the full proposal context, and one-click approve/revise/reject **for titles only**.
   - **Admin Prodi:** runs schedules, eligibility, student data, supervisors, payments, forms, announcements, and writing guides.
 - **Success Metrics (definition of done):**
-  - A student can submit from a mid-range Android phone and an installed iOS PWA; Lighthouse mobile Performance ≥ 80 (92–94 across the 2026-08-05/13 audits; desktop 99–100 reported by those commits); installability evidenced by the manifest + a 68-entry (~3.3 MB) service-worker precache (the Lighthouse PWA category was removed in v12+).
+  - A student can submit from a mid-range Android phone and an installed iOS PWA. Target Lighthouse mobile Performance ≥ 80. The November 2026 login audit measured 99, and the build generated the manifest and 67 Workbox precache entries. Physical-device acceptance remains open under OQ-01.
   - Every rule that can block or approve a proposal is enforced server-side (RLS/RPC), not just in the UI.
   - Zero lost drafts when connectivity drops mid-edit.
   - Every Kaprodi decision is auditable in `approval_logs`.
@@ -47,7 +47,7 @@
 
 ## 3. Core User Flows
 
-1. **Student submits a proposal:** `/beranda` → eligibility checklist (`useEligibility`) → `ProposalForm` auto-saves to Dexie → online upsert as `draft` → references (≥ 5) and PDF uploads → submit gate (eligibility + open submission day + one active pipeline for the current period) → `submitted` → Kaprodi push → status visible in `ProposalListView`.
+1. **Student submits a proposal:** `/beranda` → eligibility checklist → `ProposalForm` autosaves to Dexie → online draft sync → configured citations and optional PDFs → **Periksa & Kirim** → server validates eligibility, schedule, and the current period → Kaprodi receives the submission in the review queue.
 2. **Kaprodi reviews:** `/kaprodi` queue (Antrian / Semua) → `ReviewDetail` → **Setujui** / **Revisi** / **Tolak** → `decide_proposal` RPC writes the status and `approval_logs` atomically → push to the student.
 3. **Admin completes the pipeline:** verification queue and/or payment CSV import fixes registration → rule checklist passes → after approval, Admin assigns Pembimbing I & II → proposal becomes `completed` → student can print Lampiran 2 and sees writing guides.
 4. **Password recovery:** login → "Lupa kata sandi" → OTP email (6 digits) → verify → set a new password; changing a password from the profile also requires OTP.
@@ -166,20 +166,21 @@
 - **Validation & Constraints:** Minimums come from `form_fields.min_words`, not hard-coded literals.
 
 #### `REQ-PROP-03`: Journal references with PDF uploads `(P0)` `Implemented`
-- **Description:** A proposal requires at least five citations, each optionally backed by a PDF in Storage.
+- **Description:** `form_fields.min_count` sets the minimum when the references field is required. The seed sets five citations. Each citation may include a PDF.
 - **Acceptance Criteria:**
-  - **GIVEN** a draft with fewer than five references
+  - **GIVEN** a draft that falls below the configured minimum
   - **WHEN** submission is attempted
   - **THEN** submission is blocked with the reference requirement
-  - **AND** uploaded PDFs are accessible only to the owner and reviewers per Storage policy.
+  - **AND** the owner and staff can open uploaded PDFs in the private `references` bucket using a signed URL with a ten-minute expiry.
 
 #### `REQ-PROP-04`: Offline-first drafts with idempotent replay `(P0)` `Verified`
-- **Description:** Drafts are written to Dexie immediately and replayed when connectivity returns.
+- **Description:** Drafts are saved to Dexie after a short typing pause and before leaving the form. Pending drafts replay when connectivity returns.
 - **Acceptance Criteria:**
   - **GIVEN** a student edits offline
   - **WHEN** the connection returns or the tab becomes visible
   - **THEN** the queued draft replays once, keyed by `client_id`
-  - **AND** replay never creates a duplicate proposal row.
+  - **AND** replay uses the same `client_id` and only updates a row that still matches the server version last edited by the student.
+  - **AND** when a competing change is found, the server version is shown and the local copy remains available for recovery.
 - **Validation & Constraints:** No Background Sync registration; sync batches are bounded (concurrency 4).
 
 #### `REQ-PROP-05`: Submission gates `(P0)` `Implemented`
@@ -192,7 +193,7 @@
   - **AND** a new proposal is rejected when the period already contains an `approved`/`completed` title ("Anda sudah memiliki judul yang disetujui pada semester ini").
 
 #### `REQ-PROP-06`: Constrained status transitions `(P0)` `Implemented`
-- **Description:** Only these transitions are legal: `draft→submitted→under_review→{approved|revision_required|rejected}`, `revision_required→draft`, `approved→completed` (after both supervisors are assigned).
+- **Description:** A student submits from `draft` or `revision_required`. The database also permits `revision_required→draft`. Kaprodi decides from `submitted` or `under_review` using `decide_proposal`. Admin moves `approved→completed` by setting both supervisors and returns `completed→approved` by clearing either assignment.
 - **Acceptance Criteria:**
   - **GIVEN** a proposal in `approved`
   - **WHEN** an actor attempts an illegal transition
@@ -224,7 +225,7 @@
   - **WHEN** Kaprodi decides
   - **THEN** status and `approval_logs` commit together
   - **AND** the student receives a push/in-app notification
-  - **AND** revision and rejection notes are independent fields.
+  - **AND** the decision note is stored in `revision_notes` for revision or rejection, with the action and note recorded in `approval_logs`.
 
 #### `REQ-REV-03`: Kaprodi cannot change non-decision fields `(P0)` `Implemented`
 - **Description:** The staff update guard restricts Kaprodi updates: content fields and supervisor ids are immutable for Kaprodi; only the decision set may change.
@@ -233,7 +234,7 @@
   - **WHEN** an update targets content fields (`problem_statement`, `proposed_solution`, `proposed_title`, `concentration`, `research_theme`, `research_location`, `extra_answers`, ids/timestamps) or either supervisor
   - **THEN** the database raises `Staf hanya dapat mengubah kolom keputusan pada proposal` or `Kaprodi tidak dapat menetapkan pembimbing`
   - **AND** the sanctioned decision path remains `decide_proposal` (atomic update + `approval_logs`).
-- **Validation & Constraints:** `submission_stage` is a legacy column; the current guard does not block it explicitly, but no Kaprodi UI writes it.
+- **Validation & Constraints:** Migration `0036` blocks direct staff updates to `submission_stage` and the decision or assignment columns. Kaprodi uses `decide_proposal` and Admin uses `assign_proposal_supervisors`.
 
 ### 4.5 Admin Operations
 
@@ -462,7 +463,7 @@ identity_mismatch_log (user_id, attempted_email, reason, created_at)
 
 | Function | Trigger | Side effect | Auth |
 | :--- | :--- | :--- | :--- |
-| `push-notify` | status change or in-app trigger | Web Push per `user_id` or role, chunked | any authenticated JWT; `role=student`/`role=admin` broadcasts are admin-only; `role=kaprodi` and `user_id` are callable by any authenticated user (submit/review flows; abuse surface tracked in `TASKS.md` §5) |
+| `push-notify` | status change or in-app trigger | Web Push per `user_id` or role, chunked | Admin can target roles and users. Kaprodi can target individual students. Student requests can notify Kaprodi for a server-verified submission belonging to the caller. |
 | `notification-dispatch` | cron or admin action | announcements + scheduled rules, deduped | admin / cron secret |
 | `push-diag` | admin diagnostics | reports subscription health | admin |
 | `delete-ghost-user` | "Batal" on the unregistered-account popup | deletes an OAuth ghost with no NIM/proposal | user JWT (own account) |
@@ -503,6 +504,7 @@ identity_mismatch_log (user_id, attempted_email, reason, created_at)
 | `0032`–`0033_google_only_registration` | Google-only attempt, reverted; NIM option restored. |
 | `0034_nfr_hardening` | Revoke anon EXECUTE on internal functions; merge overlapping RLS policies. |
 | `0035_finish_rls_merges` | Remaining policy merges (rules, announcements, guides, form fields, themes). |
+| [`0036_security_hardening`](supabase/migrations/0036_security_hardening.sql) | Public signup role, proposal transitions, RPC authorization, reference edit lock, private PDF Storage, and payment import correction. |
 
 ## 6. Edge Cases & Failure Modes
 
@@ -511,7 +513,7 @@ identity_mismatch_log (user_id, attempted_email, reason, created_at)
 | Duplicate submit / double click | rapid retry or replay | `client_id` uniqueness prevents a second row; disable while pending | button loading state, no duplicate card | `REQ-PROP-04` |
 | Second approved title in a period | insert while an `approved`/`completed` proposal already exists for that period | database exception rejects the insert; no partial row | blocking message with the exact copy | `REQ-PROP-05` |
 | Supervisor cleared on `completed` | admin removes supervisor I or II | status regresses to `approved` and an audit row is written | cards and stats show `approved`, not completed | `REQ-ADM-03` |
-| Offline conflict | local draft older than server row | server row wins unless local is newer and still `draft`; never resurrect a submitted row | sync status, no silent overwrite | `REQ-PROP-04` |
+| Offline conflict | server version differs from the one in the local draft, or the proposal is no longer editable | keep the server version and retain the local copy for recovery | show both versions with an explicit choice to use the server version | `REQ-PROP-04` |
 | Stale session / expired JWT | token expiry mid-action | refresh or redirect to login with `redirect` preserved | "Sesi berakhir" message | `REQ-AUTH-01` |
 | RLS denial | crafted client request | `42501`/policy error mapped to a safe message | generic permission error, no SQL detail | `REQ-REV-03` |
 | No current academic period | admin has not set `is_current` | eligibility and submission blocked; admin dashboard warns | explicit "Semester berjalan belum diatur" | `REQ-ELIG-04` |
@@ -525,7 +527,7 @@ identity_mismatch_log (user_id, attempted_email, reason, created_at)
 
 ## 7. Non-Functional Requirements
 
-- **Performance:** Lighthouse mobile Performance ≥ 80 (92 recorded 2026-08-13; 94 in `scripts/audit-results/lighthouse-mobile.json`); desktop 99–100 reported by the auth commits; FCP < 1.8s on 4G; initial JS (gzip) < 200 KB. The Lighthouse PWA category no longer exists (v12+); installability is evidenced by the manifest and a 68-entry (~3.3 MB) service-worker precache.
+- **Performance:** Lighthouse mobile Performance ≥ 80, FCP < 1.8s on 4G, and initial JS (gzip) < 200 KB. The 26 November 2026 login audit measured Performance 99 and Accessibility 100 in Chromium. The production build generated 67 Workbox precache entries. [Audit evidence](docs/REVIEW.md#14-modernisasi-ui-dan-audit-frontend-2026-11-26)
 - **Offline durability:** zero data loss on connection drop during edit; drafts always readable locally.
 - **Security:** RLS on every table; no anon writes to proposals; no `service_role` in the client; secrets only in `.env.local` / Supabase secrets; RLS baseline 58 advisor warnings (audit 2026-08-12).
 - **Accessibility:** WCAG 2.1 AA for forms, modals, focus rings, and contrast; keyboard-operable selects; `prefers-reduced-motion` respected.
