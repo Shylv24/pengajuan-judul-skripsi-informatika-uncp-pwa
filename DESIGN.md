@@ -263,7 +263,7 @@ Admin uses two groups, **Operasional** and **Pengaturan**, in the desktop sideba
 
 ### Student Login and Registration
 
-- The student routes share a book-cover introduction with the headline “Ruang pengajuan judul skripsi.” Georgia sets the cover and form headings, while labels and controls use the portal sans serif.
+- The student login, registration and Google profile completion routes share a book-cover introduction with the headline “Ruang pengajuan judul skripsi.” Georgia sets the cover and form headings, while labels and controls use the portal sans serif.
 - At 1024 px the olive cover and bordered form sit side by side. An inline open-book illustration with an amber bookmark anchors the cover. Smaller screens stack the compact cover above the form.
 - Contour lines move once for 1.5 seconds as the splash closes. Field focus and desktop cover hover shift the background, and the book leaves lift slightly. Reduced motion keeps the illustration and contours still.
 - The form keeps its 44 px touch targets. Focus highlights the active field label and icon, and registration gives inline feedback when the password meets the minimum length.

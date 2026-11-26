@@ -1,18 +1,21 @@
 # TASKS.md — UNCP Skripsi Proposal PWA Execution & Session Memory
 
-> **Active Milestone:** v1.0 title-submission PWA · **Last Updated:** `2026-11-26`
+> **Active Milestone:** v1.0 title-submission PWA · **Last Updated:** `2026-11-27`
 > **Contract Links:** [`AGENTS.md`](AGENTS.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`PRD.md`](PRD.md) · [`DESIGN.md`](DESIGN.md)
 
 ## 1. 🔄 Session State & Handoff
 
 - **Current Active Task:** `Task 6.2 — On-device UAT sign-off` and staging verification for the updated frontend.
-- **Session Status:** Student login and registration redesign verified locally. On-device UAT and live staging verification remain open.
+- **Session Status:** Cross-role UX audit completed locally. The five P1 findings are prioritized in [REVIEW §15](docs/REVIEW.md#15-audit-pengalaman-pengguna-mahasiswa-kaprodi-dan-admin-2026-11-27). On-device UAT and live staging verification remain open.
 - **Book cover verification (2026-11-26):** Both student auth pages passed the 20 Chromium layout combinations and local fixture flows. Mobile Lighthouse measured Performance 99 and Accessibility 100 on each page. Typecheck, production build, the focused login test and lint passed with 314 existing lint warnings. Updated screenshots are in `docs/screenshoot/terbaru/`.
 - **2026-11-26 orientation:** Reviewed the project contracts and traced draft saving, online submission, Kaprodi decisions, and Admin supervisor assignment through the Vue and SQL implementation. `TASKS.md` was the only file edited. Typecheck passed and lint reported 0 errors and 647 warnings. Tasks 6.2 and 6.7c are still open.
 - **2026-11-26 Git and documentation check:** GitHub `main` pointed to `dbb2adb`. Local `main` was two screenshot documentation commits ahead at `efac315`. README, deployment instructions, architecture map, and PRD migration history stop at `0035`. The PRD also predates the `0036` staff guard and current push authorization. Its offline conflict rule still needs the B-05 check. Follow up on these documentation differences alongside the open release checks.
 - **Active Worktree / Branch:** `main` includes the frontend modernization and updated setup, deployment, and design documentation.
-- **Last Completed Task:** Student login and registration redesign (2026-11-26). Both pages use an illustrated book cover, responsive contour motion, editorial headings and interactive field focus. Registration gives password length feedback.
+- **Last Completed Task:** Cross-role UX audit (2026-11-27). Chromium covered 270 route, viewport, and theme combinations. Local evidence is in `.frontend-qa.local/ux-evidence/`.
 - **Recently Modified Files:**
+  - `docs/REVIEW.md` — cross-role UX findings, copy proposals, reproduction steps, and acceptance criteria.
+  - `docs/screenshoot/umum/04-lengkapi-profil-umum.png` — refreshed desktop and mobile profile completion screenshot using simulated data.
+  - `src/features/auth/CompleteGoogleProfileView.vue` — aligned Google profile completion with the student authentication layout.
   - `docs/screenshoot/terbaru/` and `docs/screenshoot/README.md` — updated login and registration screenshots, including combined 300 DPI desktop and mobile views.
   - `src/components/auth/StudentAuthLayout.vue`, `src/features/auth/LoginView.vue`, and `src/features/auth/RegisterView.vue` — shared student auth layout, form accessibility, and registration confirmation.
   - `src/features/auth/__tests__/LoginView.spec.ts` — ensures the email recovery field starts empty even if the student entered a NIM on the login form.
