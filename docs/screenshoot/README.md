@@ -2,15 +2,18 @@
 
 ## Tampilan terbaru
 
-Pratinjau 26 November 2026 diambil dari build lokal dengan data uji fiktif pada lebar 1440 px dan 390 px. Lima tampilan ini mencakup perubahan utama pada login, dashboard, formulir, tinjauan Kaprodi, dan navigasi Admin.
+Pratinjau 26 November 2026 diambil dari build lokal dengan data uji fiktif pada lebar 1440 px dan 390 px. Enam tampilan ini mencakup halaman masuk dan daftar terbaru, dashboard, formulir, tinjauan Kaprodi, dan navigasi Admin.
 
 | Tampilan | Desktop | Mobile |
 | --- | --- | --- |
 | Login mahasiswa | [1440 px](terbaru/login-1440.png) | [390 px](terbaru/login-390.png) |
+| Daftar mahasiswa | [1440 px](terbaru/register-1440.png) | [390 px](terbaru/register-390.png) |
 | Dashboard mahasiswa | [1440 px](terbaru/mahasiswa-1440.png) | [390 px](terbaru/mahasiswa-390.png) |
 | Formulir pengajuan | [1440 px](terbaru/formulir-1440.png) | [390 px](terbaru/formulir-390.png) |
 | Tinjauan Kaprodi | [1440 px](terbaru/kaprodi-1440.png) | [390 px](terbaru/kaprodi-390.png) |
 | Ringkasan Admin | [1440 px](terbaru/admin-1440.png) | [390 px](terbaru/admin-390.png) |
+
+Versi gabungan desktop dan mobile tersedia untuk [Masuk mahasiswa](terbaru/login-desktop-mobile.png) dan [Daftar mahasiswa](terbaru/register-desktop-mobile.png). Kedua gambar menggunakan kanvas 3980 × 2152 px dan 300 DPI, dengan viewport desktop 1440 × 900 px dan mobile 390 × 844 px. Bagian formulir di luar viewport dapat dilihat pada gambar mobile terpisah.
 
 ## Arsip 25 November 2026
 

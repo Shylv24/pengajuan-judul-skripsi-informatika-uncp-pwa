@@ -143,7 +143,7 @@ spacing:
 ## Elevation & Depth
 
 - **Surface hierarchy, not shadow stacks:** `background` → `surface` → `surface-container-low` → `surface-container`, separated by `1px` borders (`border-secondary/25`, `border-outline-variant`). Content cards do **not** use `shadow-sm`.
-- **Student auth:** the form occupies a flat `surface` with a thin rule below its heading. Shadows give depth to the illustrated proposal sheets on desktop.
+- **Student auth:** the desktop form uses a bordered paper surface beside an illustrated book cover.
 - **Modal/drawer:** backdrop `bg-black/40` (light) / `dark:bg-black/60`, panel on `surface` with border, focus trapped, `Esc` closes.
 - **Z-index scale (no `z-[9999]`):** `base 0` · nav indicator `1` (inside `isolate`) · nav items/content `10` · notification badge `20` · sticky header `30` · action bar / bottom nav `40` · offline bar `60` · PWA prompt `65` · modal `70` · select dropdown / teleport `100`.
 - **Print:** sheets render flat white with black borders; elevation and shadows are removed in print CSS.
@@ -263,10 +263,10 @@ Admin uses two groups, **Operasional** and **Pengaturan**, in the desktop sideba
 
 ### Student Login and Registration
 
-- `StudentAuthLayout` shares the campus identity, headline “Judul skripsi, dari draf hingga keputusan.”, and tagline across `/login` and `/register`. Each screen has one action heading and a form up to 460 px wide.
-- Desktop uses a 56:44 split at 1024 px and above. The olive panel pairs the headline with two decorative proposal sheets and an amber example review status. The illustration uses HTML and CSS with existing color tokens and Lucide icons.
-- Below 1024 px, the introduction and form stack in one column. Interactive controls retain visible labels and 44 px touch targets. The page scrolls normally when the virtual keyboard opens.
-- The front sheet settles as the review marker appears. Only the desktop illustration animates after the splash begins fading. The sequence runs once for 650 ms, using transform and opacity. Reduced motion displays the cover in its resting state.
+- The student routes share a book-cover introduction with the headline “Ruang pengajuan judul skripsi.” Georgia sets the cover and form headings, while labels and controls use the portal sans serif.
+- At 1024 px the olive cover and bordered form sit side by side. An inline open-book illustration with an amber bookmark anchors the cover. Smaller screens stack the compact cover above the form.
+- Contour lines move once for 1.5 seconds as the splash closes. Field focus and desktop cover hover shift the background, and the book leaves lift slightly. Reduced motion keeps the illustration and contours still.
+- The form keeps its 44 px touch targets. Focus highlights the active field label and icon, and registration gives inline feedback when the password meets the minimum length.
 
 ### Motion
 

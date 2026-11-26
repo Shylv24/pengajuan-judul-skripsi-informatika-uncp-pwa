@@ -7,11 +7,13 @@
 
 - **Current Active Task:** `Task 6.2 — On-device UAT sign-off` and staging verification for the updated frontend.
 - **Session Status:** Student login and registration redesign verified locally. On-device UAT and live staging verification remain open.
+- **Book cover verification (2026-11-26):** Both student auth pages passed the 20 Chromium layout combinations and local fixture flows. Mobile Lighthouse measured Performance 99 and Accessibility 100 on each page. Typecheck, production build, the focused login test and lint passed with 314 existing lint warnings. Updated screenshots are in `docs/screenshoot/terbaru/`.
 - **2026-11-26 orientation:** Reviewed the project contracts and traced draft saving, online submission, Kaprodi decisions, and Admin supervisor assignment through the Vue and SQL implementation. `TASKS.md` was the only file edited. Typecheck passed and lint reported 0 errors and 647 warnings. Tasks 6.2 and 6.7c are still open.
 - **2026-11-26 Git and documentation check:** GitHub `main` pointed to `dbb2adb`. Local `main` was two screenshot documentation commits ahead at `efac315`. README, deployment instructions, architecture map, and PRD migration history stop at `0035`. The PRD also predates the `0036` staff guard and current push authorization. Its offline conflict rule still needs the B-05 check. Follow up on these documentation differences alongside the open release checks.
 - **Active Worktree / Branch:** `main` includes the frontend modernization and updated setup, deployment, and design documentation.
-- **Last Completed Task:** Student login and registration redesign (2026-11-26). Both pages share the Lembar Pengajuan layout, responsive introduction, and desktop-only 650 ms entrance with reduced-motion support.
+- **Last Completed Task:** Student login and registration redesign (2026-11-26). Both pages use an illustrated book cover, responsive contour motion, editorial headings and interactive field focus. Registration gives password length feedback.
 - **Recently Modified Files:**
+  - `docs/screenshoot/terbaru/` and `docs/screenshoot/README.md` — updated login and registration screenshots, including combined 300 DPI desktop and mobile views.
   - `src/components/auth/StudentAuthLayout.vue`, `src/features/auth/LoginView.vue`, and `src/features/auth/RegisterView.vue` — shared student auth layout, form accessibility, and registration confirmation.
   - `src/features/auth/__tests__/LoginView.spec.ts` — ensures the email recovery field starts empty even if the student entered a NIM on the login form.
   - `src/features/proposals/`, `src/stores/sync.ts`, and `src/lib/db.ts` — student next action, autosave, duplicate submission guard, and recovery for conflicting drafts.

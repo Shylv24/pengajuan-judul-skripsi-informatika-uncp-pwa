@@ -196,6 +196,7 @@ async function onGhostCancel() {
             id="name"
             v-model="fullName"
             name="full_name"
+            autocomplete="name"
             type="text"
             required
             class="block h-12 w-full rounded-xl border border-outline bg-surface-container-lowest pl-11 pr-3 text-base text-on-surface placeholder:text-on-surface-variant transition-all duration-200 focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/50"
@@ -281,6 +282,7 @@ async function onGhostCancel() {
             id="password"
             v-model="password"
             name="password"
+            aria-describedby="password-length"
             :type="showPassword ? 'text' : 'password'"
             required
             autocomplete="new-password"
@@ -310,6 +312,13 @@ async function onGhostCancel() {
             />
           </button>
         </div>
+        <p
+          id="password-length"
+          class="text-caption text-on-surface-variant"
+          aria-live="polite"
+        >
+          {{ password.length >= 8 ? 'Panjang kata sandi sudah cukup.' : 'Gunakan minimal 8 karakter.' }}
+        </p>
       </div>
 
       <div class="space-y-1.5">
