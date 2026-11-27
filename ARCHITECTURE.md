@@ -10,7 +10,7 @@ This system digitizes the thesis-title proposal flow (*Lampiran 1 & 2*) for Info
 
 The architectural style is a layered SPA over a BaaS monolith — **thin client, fat RLS**. Views and Pinia stores own presentation and optimistic state; every rule that matters (word counts, eligibility, submission windows, status transitions, role escalation, supervisor assignment) is enforced in PostgreSQL through RLS policies, triggers, and `SECURITY DEFINER` RPCs. The client is treated as hostile; the database is the domain. Offline drafts live in IndexedDB and are replayed idempotently through page-lifecycle events, because iOS has no Background Sync.
 
-Inputs: student proposal drafts and reference PDFs, Kaprodi decisions, admin configuration (periods, rules, fields, schedules, supervisors, payment CSVs, guides). Outputs: a status-tracked proposal pipeline, printable Lampiran 1/2 sheets, and Web Push/in-app notifications.
+Student drafts include written citations and verified public PDF links. Kaprodi reviews proposals with archive title comparisons. Admin manages periods, rules, fields, schedules, supervisors, payments, and guides. The PWA tracks proposal status, prints Lampiran 1 and 2, and sends Web Push and in-app notifications.
 
 ## 2. System Topology & Data Flow
 
@@ -33,6 +33,8 @@ Inputs: student proposal drafts and reference PDFs, Kaprodi decisions, admin con
 4. **Eligibility & registration source:** `AdminVerification` / `AdminPayments` → `import_payments` RPC upserts `payment_records`, flips `is_registered_current_semester`, and auto-approves pending verification requests when `check_student_eligibility` returns `ok`.
 5. **Identity:** `LoginView` / `StaffLoginView` → `stores/auth.ts` → `googleAuth.ts` / `nimAuth.ts` → `profiles` + `auth.identities`; triggers self-heal `google_email`, and `delete-ghost-user` removes an OAuth ghost that never completed onboarding.
 6. **Notifications:** `notify.ts` / `pushSubscriptions.ts` record device subscriptions; `push-notify` fans out to `user_id` or `role`; `notification-dispatch` handles announcements and scheduled rules; `NotificationsView` always works as the in-app fallback.
+7. **Title comparison** uses a shared results component in `ReviewDetail` and the Admin assignment dialog. `get_proposal_title_similarity` checks the caller and target status, then ranks approved and completed titles using PostgreSQL trigram and term-overlap scores. The proposal table supplies the archive and two partial indexes support candidate selection.
+8. **Reference verification** uses `verify-reference-pdf` to authenticate the student, check a public PDF, and record the timestamp through a service-role RPC. Reference writes and the submission transition serialize on the proposal row. The submission trigger checks verification age when the references field is active.
 
 ## 3. Code Map
 
@@ -48,7 +50,7 @@ src/
 │   └── *.ts      # Dexie drafts, proposal access, word count, push, install, formatting
 └── router/       # Routes + role / Google-onboarding guards
 supabase/
-├── migrations/   # Schema, RLS, RPCs, triggers, seeds (0001–0036)
+├── migrations/   # Schema, RLS, RPCs, triggers, seeds (0001–0038)
 └── functions/    # push-notify, notification-dispatch, push-diag, delete-ghost-user
 public/           # push-sw.js, icons, PWA assets
 scripts/          # Smoke / E2E / Superadmin CLI (never bundled)
@@ -98,9 +100,10 @@ scripts/          # Smoke / E2E / Superadmin CLI (never bundled)
 
 ### `supabase/functions/` — Deno edge functions
 
-- **Key Searchable Symbols:** `push-notify`, `notification-dispatch`, `push-diag`, `delete-ghost-user`.
+- **Key Searchable Symbols:** `push-notify`, `notification-dispatch`, `push-diag`, `delete-ghost-user`, `verify-reference-pdf`.
 - **Boundary:** Server-side only; may hold `service_role` and VAPID private keys. Clients invoke them with a user JWT.
-- **Storage and dispatch:** The private `references` bucket uses proposal-scoped policies with ten-minute signed URLs. The public `guides` bucket serves writing guides. Scheduled dispatch validates `x-cron-secret`, while manual dispatch verifies an Admin JWT.
+- **Storage and dispatch:** The private `references` bucket retains signed reads for legacy PDF uploads. The public `guides` bucket serves writing guides. Scheduled dispatch validates `x-cron-secret`, while manual dispatch verifies an Admin JWT.
+- **PDF egress** resolves and checks every HTTPS destination before opening a TLS connection to the validated address. The verifier reads a bounded PDF prefix and records successful checks. `proposal_internal` holds helper functions and a per-student request counter outside the exposed API schemas.
 - **Invariant:** Fan-out is chunked (~40 recipients); missing VAPID config degrades gracefully to in-app notifications; no client may use these functions to read another user's data.
 
 ### `public/`, `scripts/`, `docs/`

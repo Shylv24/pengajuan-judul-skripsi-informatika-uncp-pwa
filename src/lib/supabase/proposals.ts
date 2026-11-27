@@ -1,6 +1,6 @@
 import { supabase } from './client'
 import { getCurrentAcademicPeriodId } from './academicPeriods'
-import type { ApprovalLog, Proposal, ProposalStatus } from './types'
+import type { ApprovalLog, Proposal, ProposalStatus, ProposalTitleSimilarity } from './types'
 
 /** List/dashboard columns — excludes long text blobs (problem/solution/extra). */
 export const PROPOSAL_LIST_COLUMNS =
@@ -52,6 +52,15 @@ export async function getProposal(id: string): Promise<Proposal | null> {
   const { data, error } = await supabase.from('proposals').select('*').eq('id', id).maybeSingle()
   if (error) throw error
   return data ? normalizeFullRow(data) : null
+}
+
+export async function getProposalTitleSimilarity(id: string): Promise<ProposalTitleSimilarity> {
+  const { data, error } = await supabase.rpc('get_proposal_title_similarity', { p_proposal_id: id })
+  if (error) throw error
+  if (!Array.isArray(data?.matches) || typeof data.archive_count !== 'number') {
+    throw new Error('Hasil pemeriksaan kemiripan belum tersedia.')
+  }
+  return data as ProposalTitleSimilarity
 }
 
 export async function getProposalByClientId(clientId: string): Promise<Proposal | null> {

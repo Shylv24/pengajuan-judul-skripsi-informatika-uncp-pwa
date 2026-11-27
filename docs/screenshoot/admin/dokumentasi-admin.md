@@ -1,6 +1,6 @@
 # Dokumentasi Antarmuka — Role Admin
 
-Arsip antarmuka per 25 November 2026. [Tampilan terbaru](../README.md#tampilan-terbaru)
+Tangkapan layar diperbarui pada 27 November 2026 menggunakan data simulasi. [Daftar tampilan](../README.md)
 
 Dokumentasi ini menjelaskan halaman pengelolaan yang digunakan admin program studi untuk memantau, memverifikasi, dan mengatur layanan pengajuan judul skripsi. Gambar menggunakan data contoh dengan identitas mahasiswa dan dosen fiktif. Gambar memperlihatkan bagian utama pada ukuran layar standar; bagian halaman yang tidak terlihat dijelaskan dalam uraian.
 
@@ -68,7 +68,7 @@ Halaman ini digunakan untuk mengelola data dosen pembimbing dan menetapkan pembi
 
 ![Pusat Pemberitahuan](./11-pusat-notifikasi-admin.png)
 
-Halaman ini menghimpun pemberitahuan yang berkaitan dengan tugas admin, seperti permintaan verifikasi kelayakan dan penugasan pembimbing. Setiap pemberitahuan menampilkan judul, ringkasan, waktu, dan penanda belum dibaca. Admin dapat membuka pesan untuk melihat rincian atau menandai seluruh pemberitahuan sebagai sudah dibaca. Halaman ini membantu admin memantau pekerjaan yang masih menunggu tindak lanjut.
+Halaman ini menghimpun pemberitahuan yang berkaitan dengan tugas admin, seperti permintaan verifikasi kelayakan dan penugasan pembimbing. Setiap pemberitahuan menampilkan judul, ringkasan, dan waktu. Membuka halaman menandai pemberitahuan yang dimuat sebagai sudah dibaca. Admin dapat membuka pesan yang memiliki tautan untuk melihat halaman terkait.
 
 ## 12 — Profil
 

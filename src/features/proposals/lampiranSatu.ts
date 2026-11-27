@@ -103,7 +103,7 @@ export function buildLampiranSatuData(input: {
     references: input.references
       .slice()
       .sort((a, b) => a.sort_order - b.sort_order)
-      .map((r) => r.citation_text),
+      .map((r) => r.document_url ?? r.citation_text),
     kaprodiName: input.kaprodiName ?? 'Vicky Bin Djusmin, S.Kom., M.Kom.',
     kaprodiNidn: input.kaprodiNidn ?? '0927119004',
   }

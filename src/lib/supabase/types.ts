@@ -218,7 +218,27 @@ export interface ProposalReference {
   citation_text: string
   sort_order: number
   file_path: string | null
+  document_url: string | null
+  document_verified_at: string | null
   created_at: string
+}
+
+export interface ProposalTitleMatch {
+  proposal_id: string
+  title: string
+  period_label: string | null
+  score: number
+  reason: 'exact' | 'shared_terms' | 'spelling'
+  matched_terms: string[]
+  location: string | null
+  location_relation: 'same' | 'different' | 'unknown'
+}
+
+export interface ProposalTitleSimilarity {
+  archive_count: number
+  checked_at: string
+  title_missing: boolean
+  matches: ProposalTitleMatch[]
 }
 
 export interface ApprovalLog {

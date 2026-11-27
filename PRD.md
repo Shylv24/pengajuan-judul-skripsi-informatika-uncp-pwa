@@ -47,8 +47,8 @@
 
 ## 3. Core User Flows
 
-1. **Student submits a proposal:** `/beranda` → eligibility checklist → `ProposalForm` autosaves to Dexie → online draft sync → configured citations and optional PDFs → **Periksa & Kirim** → server validates eligibility, schedule, and the current period → Kaprodi receives the submission in the review queue.
-2. **Kaprodi reviews:** `/kaprodi` queue (Antrian / Semua) → `ReviewDetail` → **Setujui** / **Revisi** / **Tolak** → `decide_proposal` RPC writes the status and `approval_logs` atomically → push to the student.
+1. **Student submits a proposal:** `/beranda` → eligibility checklist → `ProposalForm` autosaves to Dexie → online draft sync → written citations or verified public PDF links → **Periksa & Kirim** → server validates the submission gates → Kaprodi receives the submission in the review queue.
+2. **Kaprodi reviews:** `/kaprodi` queue (Antrian / Semua) → `ReviewDetail` loads title similarity against the proposal archive → **Setujui** / **Revisi** / **Tolak** → `decide_proposal` records the decision and `approval_logs` atomically → push to the student.
 3. **Admin completes the pipeline:** verification queue and/or payment CSV import fixes registration → rule checklist passes → after approval, Admin assigns Pembimbing I & II → proposal becomes `completed` → student can print Lampiran 2 and sees writing guides.
 4. **Password recovery:** login → "Lupa kata sandi" → OTP email (6 digits) → verify → set a new password; changing a password from the profile also requires OTP.
 
@@ -165,13 +165,12 @@
   - **AND** a crafted direct write is rejected by the database (`enforce_proposal_rules` / `word_count`).
 - **Validation & Constraints:** Minimums come from `form_fields.min_words`, not hard-coded literals.
 
-#### `REQ-PROP-03`: Journal references with PDF uploads `(P0)` `Implemented`
-- **Description:** `form_fields.min_count` sets the minimum when the references field is required. The seed sets five citations. Each citation may include a PDF.
-- **Acceptance Criteria:**
-  - **GIVEN** a draft that falls below the configured minimum
-  - **WHEN** submission is attempted
-  - **THEN** submission is blocked with the reference requirement
-  - **AND** the owner and staff can open uploaded PDFs in the private `references` bucket using a signed URL with a ten-minute expiry.
+#### `REQ-PROP-03` Written citations and verified PDF links `(P0)` `Implemented`
+
+- Each new reference is a written citation or a public HTTPS PDF link. A standalone URL uses the PDF checker. The `form_fields` configuration sets the minimum when references are required.
+- A PDF link is saved after the server receives a successful anonymous response with PDF content and the initial PDF signature. A draft with references enabled requires a verification timestamp within 15 minutes for each attached PDF link at submission.
+- The draft remains editable when a check fails. The student can retry the check or replace the reference. Students and staff can open saved links. Lampiran 1 prints the citation or URL.
+- The owner and staff can open previously uploaded PDFs with signed URLs that expire after ten minutes. New client uploads to the reference bucket are disabled.
 
 #### `REQ-PROP-04`: Offline-first drafts with idempotent replay `(P0)` `Verified`
 - **Description:** Drafts are saved to Dexie after a short typing pause and before leaving the form. Pending drafts replay when connectivity returns.
@@ -235,6 +234,12 @@
   - **THEN** the database raises `Staf hanya dapat mengubah kolom keputusan pada proposal` or `Kaprodi tidak dapat menetapkan pembimbing`
   - **AND** the sanctioned decision path remains `decide_proposal` (atomic update + `approval_logs`).
 - **Validation & Constraints:** Migration `0036` blocks direct staff updates to `submission_stage` and the decision or assignment columns. Kaprodi uses `decide_proposal` and Admin uses `assign_proposal_supervisors`.
+
+#### `REQ-REV-04` Archive title similarity `(P1)` `Implemented`
+
+- The Kaprodi detail loads results automatically after submission. Admin can open the same results from **Penugasan Pembimbing** for approved and completed proposals.
+- The archive consists of approved and completed proposals in the PWA across academic periods. Each check excludes the target and returns up to five matches at or above 55%. The results show the title, period, score, matched terms or spelling evidence, and research location where available.
+- A normalized exact title scores 100%. Other scores use 65% trigram similarity and 35% Dice overlap of significant terms. A declared location mentioned in the title is removed for approximate scoring. The title decision belongs to Kaprodi.
 
 ### 4.5 Admin Operations
 
@@ -424,7 +429,7 @@ proposals           (id uuid, client_id uuid UNIQUE, student_id, academic_period
 form_fields         (field_key, label, field_type short_text|long_text|select|references,
                      storage_kind proposal_column|extra, proposal_column, min_words, min_count,
                      required, sort_order, is_active, is_system, print_on_cover, print_on_attachment)
-proposal_references (proposal_id, citation_text, sort_order, file_path)
+proposal_references (proposal_id, citation_text, sort_order, legacy file_path, document_url, document_verified_at)
 approval_logs       (proposal_id, actor_id, action, notes, created_at)
 
 eligibility_verification_requests (student_id, academic_period_id, status, notes, requested_at)
@@ -448,6 +453,7 @@ identity_mismatch_log (user_id, attempted_email, reason, created_at)
 | `check_student_eligibility(p_student uuid)` | student id | `table(ok boolean, reason text)` → single row | RLS denied | `REQ-ELIG-01` |
 | `request_eligibility_verification(p_note text)` | optional note | `uuid` request id | not a student | `REQ-ELIG-02` |
 | `decide_proposal(p_proposal_id uuid, p_status text, p_notes text)` | proposal, target status, notes | `jsonb` proposal + audit row | invalid transition, not Kaprodi | `REQ-REV-02` |
+| `get_proposal_title_similarity(p_proposal_id uuid)` | proposal id | archive count, check time, and ranked candidates with score and reasons | staff role and target status enforced | `REQ-REV-04` |
 | `assign_proposal_supervisors(p_proposal_id uuid, p_supervisor_1_id uuid, p_supervisor_2_id uuid)` | proposal + supervisor ids (second nullable) | `jsonb` proposal; `completed` only when both set, otherwise `approved` (a clear can downgrade `completed`) | not admin, invalid status | `REQ-ADM-03` |
 | `import_payments(p_records jsonb, p_period_id uuid, p_file_name text)` | parsed rows, period, file name | `jsonb` import summary; flags flipped + requests auto-approved | malformed payload | `REQ-ADM-08` |
 | `admin_dashboard_stats(p_period_id uuid)` | period id | `jsonb` aggregate metrics | — | `REQ-ADM-01` |
@@ -467,6 +473,7 @@ identity_mismatch_log (user_id, attempted_email, reason, created_at)
 | `notification-dispatch` | cron or admin action | announcements + scheduled rules, deduped | admin / cron secret |
 | `push-diag` | admin diagnostics | reports subscription health | admin |
 | `delete-ghost-user` | "Batal" on the unregistered-account popup | deletes an OAuth ghost with no NIM/proposal | user JWT (own account) |
+| `verify-reference-pdf` | add a PDF link or check saved links before submission | verifies public PDF access and writes the authoritative timestamp | student JWT and editable draft ownership |
 
 ### 5.4 Schema Migration History (`supabase/migrations/`)
 
@@ -505,6 +512,8 @@ identity_mismatch_log (user_id, attempted_email, reason, created_at)
 | `0034_nfr_hardening` | Revoke anon EXECUTE on internal functions; merge overlapping RLS policies. |
 | `0035_finish_rls_merges` | Remaining policy merges (rules, announcements, guides, form fields, themes). |
 | [`0036_security_hardening`](supabase/migrations/0036_security_hardening.sql) | Public signup role, proposal transitions, RPC authorization, reference edit lock, private PDF Storage, and payment import correction. |
+| [`0037_proposal_title_similarity`](supabase/migrations/0037_proposal_title_similarity.sql) | Indexed archive comparison and read-only staff RPC. |
+| [`0038_reference_pdf_links`](supabase/migrations/0038_reference_pdf_links.sql) | Verified PDF URL fields, submission guard, and read-only legacy Storage access. |
 
 ## 6. Edge Cases & Failure Modes
 

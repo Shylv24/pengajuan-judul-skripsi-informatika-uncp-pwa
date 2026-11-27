@@ -5,14 +5,20 @@
 
 ## 1. 🔄 Session State & Handoff
 
-- **Current Active Task:** `Task 6.2 — On-device UAT sign-off` and staging verification for the updated frontend.
-- **Session Status:** Cross-role UX audit completed locally. The five P1 findings are prioritized in [REVIEW §15](docs/REVIEW.md#15-audit-pengalaman-pengguna-mahasiswa-kaprodi-dan-admin-2026-11-27). On-device UAT and live staging verification remain open.
+- **Current Active Task:** `Task 6.2 — On-device UAT sign-off`.
+- **Session Status:** Cross-role UX audit completed locally. The five P1 findings are prioritized in [REVIEW §15](docs/REVIEW.md#15-audit-pengalaman-pengguna-mahasiswa-kaprodi-dan-admin-2026-11-27). The title and reference workflow passed its Supabase staging smoke test. On-device UAT remains open.
+- **Title and reference feature (2026-11-27):** Implemented `REQ-REV-04` and updated `REQ-PROP-03`. Kaprodi and Admin share the title results component. Students can enter a citation or verify a public PDF link. Migrations `0037` and `0038` add the archive RPC, link verification state, submission guard, and legacy PDF reads.
+- **Feature verification:** Typecheck, production build with 70 Workbox precache entries, and 148 Vitest tests passed. PostgreSQL passed 29 SQL checks and three two-session reference/submit races. Deno checked a public PDF. Chromium fixtures covered all three roles, both PDF link types, offline controls, retry, keyboard focus, and the printed URL in Lampiran 1. The local database fixture supplied managed Supabase schemas and the legacy `app_settings` relation expected by migration `0034`.
+- **Supabase staging (2026-11-27):** The Free project `skripsi-proposal-staging` in Singapore (`evwppajopjpdwiwcfvay`) has migrations `0001`–`0038` and five active Edge Functions. All 23 public tables have RLS enabled. The hosted smoke test passed password sign-in, public PDF verification, HTML rejection, submission after a required recheck, archived title matching and role restrictions, and legacy signed PDF access. The test accounts and records were removed and the submission schedule was restored. The local PWA starts and builds against staging with `--mode staging`. The CLI remains linked to the production project. [Staging setup and bootstrapping](docs/DEPLOY.md#supabase-staging)
 - **Book cover verification (2026-11-26):** Both student auth pages passed the 20 Chromium layout combinations and local fixture flows. Mobile Lighthouse measured Performance 99 and Accessibility 100 on each page. Typecheck, production build, the focused login test and lint passed with 314 existing lint warnings. Updated screenshots are in `docs/screenshoot/terbaru/`.
 - **2026-11-26 orientation:** Reviewed the project contracts and traced draft saving, online submission, Kaprodi decisions, and Admin supervisor assignment through the Vue and SQL implementation. `TASKS.md` was the only file edited. Typecheck passed and lint reported 0 errors and 647 warnings. Tasks 6.2 and 6.7c are still open.
 - **2026-11-26 Git and documentation check:** GitHub `main` pointed to `dbb2adb`. Local `main` was two screenshot documentation commits ahead at `efac315`. README, deployment instructions, architecture map, and PRD migration history stop at `0035`. The PRD also predates the `0036` staff guard and current push authorization. Its offline conflict rule still needs the B-05 check. Follow up on these documentation differences alongside the open release checks.
 - **Active Worktree / Branch:** `main` includes the frontend modernization and updated setup, deployment, and design documentation.
-- **Last Completed Task:** Cross-role UX audit (2026-11-27). Chromium covered 270 route, viewport, and theme combinations. Local evidence is in `.frontend-qa.local/ux-evidence/`.
+- **Last Completed Task:** Supabase staging provisioning and smoke test for title similarity and PDF links (2026-11-27).
+- **Cross-role UX audit (2026-11-27):** Chromium covered 270 route, viewport, and theme combinations. Local evidence is in `.frontend-qa.local/ux-evidence/`.
 - **Recently Modified Files:**
+  - `docs/DEPLOY.md` — staging environment, explicit CLI targets, and fresh database prerequisites.
+  - `docs/screenshoot/` — refreshed the 27 role-based combined screenshots and aligned the page descriptions and manifest with the current frontend.
   - `docs/REVIEW.md` — cross-role UX findings, copy proposals, reproduction steps, and acceptance criteria.
   - `docs/screenshoot/umum/04-lengkapi-profil-umum.png` — refreshed desktop and mobile profile completion screenshot using simulated data.
   - `src/features/auth/CompleteGoogleProfileView.vue` — aligned Google profile completion with the student authentication layout.
@@ -34,12 +40,12 @@
 - **Student auth verification (2026-11-26):** All 130 Vitest tests passed across 29 files. Typecheck and build passed, with 68 Workbox precache entries. ESLint reported 0 errors and the existing 314 warnings. Chromium passed 20 route, theme, and viewport combinations, plus short desktop and simulated mobile keyboard checks. Fixtures covered Google redirect parameters, NIM error and success, registration and its confirmation, and the OTP request and focus return. In the same local Lighthouse mobile setup, Performance rose from 94 to 99 on both pages and Accessibility stayed at 100. CLS was 0.003 for login and 0.002 for registration. Evidence is in `.frontend-qa.local/auth-before-*.json`, `.frontend-qa.local/auth-after-*.json`, and `.frontend-qa.local/auth-*.png`.
 - **Active Blockers / Pending Human Decisions:**
   - `OQ-01` — on-device UAT (Android Chrome + installed iOS PWA) still the release gate.
-  - Run the updated frontend with Supabase staging for OAuth, OTP, real Web Push, and data-writing workflow verification.
+  - Vercel Preview, Google OAuth, OTP recovery, and Web Push still need verification against the staging project.
   - Advisor baseline 58 WARN / 0 ERROR remains.
 - **Fixed during modernization:** the student dashboard loads the current academic period independently of the cached proposal list. The browser fixture asserts the semester label after the student submits and returns to the dashboard.
 - **Compaction Rule:** after completing 1–2 tasks (or at 50–60% context), commit a clean checkpoint, update this block, and start a fresh session with the Resume Prompt below.
 - **Next Immediate Step (Resume Prompt):**
-  > *"Read `AGENTS.md` and `TASKS.md`. Run **Task 6.2** on Android Chrome and an installed iOS PWA, and repeat the data-writing workflow against Supabase staging."*
+  > *"Read `AGENTS.md` and `TASKS.md`. Connect Vercel Preview to Supabase staging and run **Task 6.2** on Android Chrome and an installed iOS PWA."*
 
 ## 2. 📊 Milestone Overview
 

@@ -1,6 +1,6 @@
 # Dokumentasi Antarmuka — Role Kaprodi
 
-Arsip antarmuka per 25 November 2026. [Tampilan terbaru](../README.md#tampilan-terbaru)
+Tangkapan layar diperbarui pada 27 November 2026 menggunakan data simulasi. [Daftar tampilan](../README.md)
 
 Dokumentasi ini menjelaskan halaman yang digunakan Ketua Program Studi untuk meninjau pengajuan judul mahasiswa. Gambar menggunakan data contoh dengan identitas mahasiswa dan dosen fiktif. Gambar memperlihatkan bagian utama pada ukuran layar standar; bagian halaman yang tidak terlihat dijelaskan dalam uraian.
 
@@ -8,13 +8,13 @@ Dokumentasi ini menjelaskan halaman yang digunakan Ketua Program Studi untuk men
 
 ![Antrian Pengajuan](./01-antrian-kaprodi.png)
 
-Halaman ini menampilkan ringkasan pengajuan judul yang perlu ditinjau oleh Ketua Program Studi. Pada bagian atas terdapat empat angka ringkas, yaitu jumlah yang menunggu tinjauan, disetujui, ditolak, dan total pengajuan. Di bawahnya ditampilkan daftar antrian berisi nama mahasiswa, judul yang diajukan, status, serta tombol untuk membuka halaman peninjauan. Halaman ini membantu pimpinan program studi menentukan prioritas pemeriksaan dan memantau jumlah pengajuan yang belum diputuskan.
+Halaman ini menampilkan jumlah pengajuan dalam antrean, jumlah tinjauan selesai, dan tingkat persetujuan. Kaprodi dapat beralih antara antrean dan semua pengajuan, melihat periode arsip, lalu membuka pengajuan untuk ditinjau.
 
 ## 02 — Tinjau Pengajuan
 
 ![Tinjau Pengajuan](./02-tinjau-pengajuan-kaprodi.png)
 
-Halaman ini digunakan untuk meninjau satu pengajuan judul secara lebih rinci. Informasi yang ditampilkan mencakup identitas mahasiswa, judul yang diajukan, bidang konsentrasi, rumusan masalah, solusi yang ditawarkan, dan daftar pustaka yang menjadi dasar penelitian. Pada bagian keputusan tersedia pilihan untuk menyetujui, meminta revisi, atau menolak pengajuan disertai kolom catatan bagi mahasiswa. Keputusan yang diambil akan memperbarui status pengajuan dan menjadi dasar bagi tahap berikutnya.
+Halaman ini menampilkan identitas mahasiswa, rincian proposal, dan referensi. Kaprodi dapat menyetujui judul, meminta revisi, atau menolak pengajuan dengan catatan. Setelah persetujuan judul, Admin menetapkan pembimbing pada halaman Dosen.
 
 ## 03 — Pemberitahuan
 

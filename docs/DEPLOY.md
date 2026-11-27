@@ -19,21 +19,81 @@ Isi variabel berikut di **Settings → Environment Variables**. Gunakan Supabase
 
 Vite menyertakan variabel `VITE_*` dalam bundel browser. Simpan `SUPABASE_SERVICE_ROLE_KEY` untuk Superadmin CLI di `.env.local` dan kunci VAPID privat di Supabase Edge Function Secrets. Jalankan build baru setelah mengubah variabel Vercel.
 
+### Supabase staging
+
+`skripsi-proposal-staging` memakai paket Free di Singapura dengan project ref `evwppajopjpdwiwcfvay`. Migrasi `0001`–`0038` dan kelima Edge Function telah diterapkan. [Dashboard Supabase staging](https://supabase.com/dashboard/project/evwppajopjpdwiwcfvay)
+
+Isi `.env.staging.local` dengan `VITE_SUPABASE_URL=https://evwppajopjpdwiwcfvay.supabase.co` dan `VITE_SUPABASE_ANON_KEY` dari **Settings → API Keys** proyek staging. Git mengabaikan file ini. Gunakan mode staging agar Vite memuat nilai tersebut di atas nilai dari `.env.local`.
+
+```bash
+bun --no-env-file run dev --mode staging
+```
+
+Untuk menguji instalasi dan service worker, jalankan build dan preview dalam mode yang sama.
+
+```bash
+bun --no-env-file run build --mode staging
+bun --no-env-file run preview --mode staging
+```
+
+Gunakan pasangan URL dan kunci publik staging yang sama di lingkungan **Preview** Vercel. Cocokkan project ref pada setiap operasi CLI. Supabase menyebut cabang utama staging sebagai `production` pada sebagian keluaran CLI.
+
 ## 3. Supabase Database
 
-Contoh menggunakan Supabase CLI 3.2.0. Flag `--remote` memilih proyek yang ditautkan. Periksa nama target dan daftar migrasi dari dry run sebelum menerapkan perubahan. [Perubahan target default CLI v3](https://supabase.com/changelog/supabase-cli-v3)
+Contoh menggunakan Supabase CLI 3.2.0. Isi `PROJECT_REF` sesuai lingkungan tujuan. Flag `--remote=PROJECT_REF` memilih proyek tersebut tanpa perlu mengganti tautan CLI lokal. Periksa nama target dan daftar migrasi dari dry run sebelum menerapkan perubahan. [Perubahan target default CLI v3](https://supabase.com/changelog/supabase-cli-v3)
 
 ```bash
 bunx supabase@3.2.0 login
-bunx supabase@3.2.0 link --project-ref PROJECT_REF
-bunx supabase@3.2.0 db push --remote --dry-run
-bunx supabase@3.2.0 db push --remote
-bunx supabase@3.2.0 migration list --remote
+bunx supabase@3.2.0 db push --remote=PROJECT_REF --dry-run
+bunx supabase@3.2.0 db push --remote=PROJECT_REF
+bunx supabase@3.2.0 migration list --remote=PROJECT_REF
 ```
 
-Riwayat remote harus mencakup `0001`–`0036`. Pada proyek baru, verifikasi privilege Data API untuk tabel yang dipakai aplikasi. Akses tabel memerlukan grant eksplisit sesuai role, lalu RLS membatasi baris yang dapat dibaca atau diubah. Uji akses menggunakan akun untuk tiap peran di staging. [Akses Data API Supabase](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically)
+Migrasi `0021` dan `0034` mengandalkan fungsi lama `public.rls_auto_enable()`. Migrasi `0034` juga mengandalkan tabel `public.app_settings`. Pada proyek baru, periksa keberadaan keduanya sebelum push. SQL berikut menyiapkan kedua objek pada database baru tempat keduanya belum ada.
 
-Migrasi [`0036_security_hardening.sql`](../supabase/migrations/0036_security_hardening.sql) membuat folder referensi pengajuan di bucket privat `references`. Bucket menerima PDF sampai 10 MiB dan aplikasi meminta tautan bertanda tangan yang berlaku 10 menit. Bucket `guides` menyajikan panduan penulisan publik.
+<details>
+<summary>SQL untuk database Supabase baru</summary>
+
+```sql
+begin;
+create table public.app_settings (
+  setting_key text primary key,
+  setting_value text not null,
+  updated_at timestamptz default now()
+);
+alter table public.app_settings enable row level security;
+create policy "app_settings: read all authenticated" on public.app_settings
+  for select to authenticated using ((select auth.uid()) is not null);
+
+create function public.rls_auto_enable()
+returns event_trigger
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $$
+declare
+  command record;
+begin
+  for command in
+    select object_identity
+    from pg_event_trigger_ddl_commands()
+    where command_tag in ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO')
+      and object_type in ('table', 'partitioned table')
+      and schema_name = 'public'
+  loop
+    execute format('alter table if exists %s enable row level security', command.object_identity);
+  end loop;
+end;
+$$;
+revoke all on function public.rls_auto_enable() from public, anon, authenticated, service_role;
+commit;
+```
+
+</details>
+
+Riwayat remote untuk versi ini mencakup `0001`–`0038`. Pada proyek baru, verifikasi privilege Data API untuk tabel yang dipakai aplikasi. Akses tabel memerlukan grant eksplisit sesuai role, lalu RLS membatasi baris yang dapat dibaca atau diubah. Uji akses menggunakan akun untuk tiap peran di staging. [Akses Data API Supabase](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically)
+
+Migrasi `0037` menambahkan pemeriksaan arsip judul. Migrasi `0038` menambahkan penyimpanan URL PDF yang terverifikasi dan menjadikan bucket privat `references` arsip baca. Pemilik pengajuan dan staf membuka PDF lama dengan tautan bertanda tangan yang berlaku 10 menit. Bucket `guides` menyajikan panduan penulisan publik.
 
 Buat akun Kaprodi dan Admin dengan `bun run superadmin`. Setelah masuk, Admin mengaktifkan periode akademik serta menetapkan jadwal pengajuan melalui tab **Jadwal**.
 
@@ -48,9 +108,12 @@ Untuk Google OAuth, daftarkan `https://PROJECT_REF.supabase.co/auth/v1/callback`
 Deploy fungsi berikut setelah migrasi. `delete-ghost-user` menangani pembatalan pendaftaran Google. `notification-dispatch` menangani pengumuman dan aturan terjadwal. `push-notify` mengirim Web Push dan `push-diag` menyediakan diagnostik yang dibatasi untuk Admin.
 
 ```bash
-bunx supabase@3.2.0 functions deploy delete-ghost-user push-notify push-diag
-bunx supabase@3.2.0 functions deploy notification-dispatch --no-verify-jwt
+bunx supabase@3.2.0 functions deploy delete-ghost-user push-notify push-diag --remote=PROJECT_REF --use-api
+bunx supabase@3.2.0 functions deploy notification-dispatch --remote=PROJECT_REF --use-api --no-verify-jwt
+bunx supabase@3.2.0 functions deploy verify-reference-pdf --remote=PROJECT_REF --use-api
 ```
+
+Untuk fitur referensi, terapkan migrasi, deploy `verify-reference-pdf`, lalu deploy PWA ke Preview yang terhubung ke proyek staging yang sama. Fungsi memakai JWT mahasiswa dan kredensial bawaan Supabase di server.
 
 `notification-dispatch` memeriksa JWT Admin atau header `x-cron-secret` di dalam fungsi. Set `NOTIFICATION_CRON_SECRET` di Supabase Secrets sebelum menjadwalkan permintaan cron. Admin dapat menjalankan pengiriman dari `/admin?tab=notifications`. [Konfigurasi fungsi](https://supabase.com/docs/guides/functions/function-configuration)
 
@@ -74,7 +137,8 @@ Untuk deploy manual dari perangkat yang sudah mengakses proyek, gunakan `bunx ve
 - [ ] Halaman masuk mahasiswa dan portal staf dapat dibuka. Refresh pada rute dalam aplikasi tetap menampilkan halaman yang sesuai.
 - [ ] Login NIM, Google OAuth, dan pemulihan kata sandi dengan OTP dapat diselesaikan di staging.
 - [ ] Kelayakan, simpan draf luring, pemulihan konflik, pengiriman, tinjauan Kaprodi, penetapan pembimbing oleh Admin, dan cetak Lampiran bekerja pada data uji.
-- [ ] Pemilik pengajuan dan staf dapat membuka PDF referensi melalui URL bertanda tangan.
+- [ ] Coba kedua cara menambahkan referensi, buka PDF publik, dan kirim ulang setelah hasil pemeriksaan kedaluwarsa. Pemilik pengajuan dan staf dapat membuka PDF lama melalui URL bertanda tangan.
+- [ ] Buka hasil kemiripan dari detail Kaprodi dan dialog Penugasan Pembimbing Admin dengan judul arsip dari periode lain. Verifikasi akses memakai akun uji masing-masing peran.
 - [ ] Service worker aktif pada build HTTPS. Instalasi dan Web Push diperiksa pada perangkat fisik Android Chrome serta PWA iOS.
 
 ## Troubleshooting
@@ -84,6 +148,7 @@ Untuk deploy manual dari perangkat yang sudah mengakses proyek, gunakan `bunx ve
 | 404 pada refresh rute | Periksa rewrite SPA di `vercel.json`. |
 | Aplikasi menampilkan kesalahan konfigurasi | Cocokkan `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` dengan lingkungan Vercel, lalu rebuild. |
 | Login Google gagal kembali ke aplikasi | Cocokkan origin dan callback aplikasi pada allowlist Supabase Auth serta callback provider pada Google Cloud Console. |
-| PDF referensi gagal dibuka | Pastikan migrasi `0036` terpasang, file ada di bucket `references`, dan akun memiliki akses. Buka kembali file untuk meminta URL baru. |
+| Tautan PDF gagal diverifikasi | Periksa akses anonim melalui HTTPS dan pastikan server tujuan merespons dengan `application/pdf`. Periksa log fungsi `verify-reference-pdf` jika layanan gagal merespons. |
+| PDF lama gagal dibuka | Periksa objek di bucket `references` dan akses akun. Buka kembali PDF lama untuk meminta URL bertanda tangan baru. |
 | Web Push tidak sampai | Periksa izin browser, kecocokan kunci publik dan privat VAPID, serta log fungsi `push-notify`. |
 | Build Vercel gagal | Cocokkan install dan build dengan `vercel.json`. Gunakan Bun seperti pada build lokal. |

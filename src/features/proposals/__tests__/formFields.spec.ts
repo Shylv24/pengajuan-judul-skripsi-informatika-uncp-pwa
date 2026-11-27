@@ -149,7 +149,19 @@ describe('lampiranSatu', () => {
           proposal_id: 'p1',
           citation_text: 'Ref 1',
           sort_order: 0,
+          file_path: 'p1/legacy.pdf',
+          document_url: null,
+          document_verified_at: null,
+          created_at: '',
+        },
+        {
+          id: 'r2',
+          proposal_id: 'p1',
+          citation_text: 'https://jurnal.example.edu/makalah.pdf',
+          sort_order: 1,
           file_path: null,
+          document_url: 'https://jurnal.example.edu/makalah.pdf',
+          document_verified_at: '2026-07-01T00:00:00.000Z',
           created_at: '',
         },
       ],
@@ -173,6 +185,6 @@ describe('lampiranSatu', () => {
     expect(data.studentName).toBe('Agung')
     expect(data.softwarePlan).toBe('PWA Vue')
     expect(data.attachmentSections).toHaveLength(2)
-    expect(data.references).toEqual(['Ref 1'])
+    expect(data.references).toEqual(['Ref 1', 'https://jurnal.example.edu/makalah.pdf'])
   })
 })

@@ -19,7 +19,7 @@ import {
 } from '@/lib/supabase/proposals'
 import { listActiveFormFields } from '@/lib/supabase/formFields'
 import { listResearchThemes } from '@/lib/supabase/researchThemes'
-import { listReferences } from '@/lib/supabase/references'
+import { listReferences, recheckDocumentReferences } from '@/lib/supabase/references'
 import { formatSupabaseError } from '@/lib/supabase/errors'
 import { sendPushToRole } from '@/lib/supabase/notify'
 import {
@@ -34,6 +34,7 @@ import {
   type Concentration,
   type FormField,
   type Proposal,
+  type ProposalReference,
   type ProposalStatus,
   type ResearchTheme,
 } from '@/lib/supabase/types'
@@ -67,6 +68,9 @@ let hasUnsavedChanges = false
 let themeRequest = 0
 const formFields = ref<FormField[]>([])
 const referenceCount = ref(0)
+const referenceBusy = ref(false)
+const recheckingReferences = ref(false)
+const referenceCheckErrors = ref<Record<string, string>>({})
 const academicYearId = ref<string | null>(null)
 const academicPeriodId = ref<string | null>(null)
 const themeOptions = ref<ResearchTheme[]>([])
@@ -183,12 +187,10 @@ function hydrateLocal(d: LocalDraft) {
   form.extra_answers = { ...(d.extra_answers ?? {}) }
 }
 
-async function refreshReferenceCount() {
-  if (!serverId.value) {
-    referenceCount.value = 0
-    return
-  }
-  referenceCount.value = (await listReferences(serverId.value)).length
+async function refreshReferenceCount(): Promise<ProposalReference[]> {
+  const rows = serverId.value ? await listReferences(serverId.value) : []
+  referenceCount.value = rows.length
+  return rows
 }
 
 async function load() {
@@ -333,7 +335,7 @@ async function focusErrors() {
 }
 
 async function reviewSubmission() {
-  if (controlsDisabled.value || !sync.online) return
+  if (controlsDisabled.value || referenceBusy.value || !sync.online) return
   if (Object.keys(fieldErrors.value).length) {
     await focusErrors()
   } else {
@@ -342,19 +344,34 @@ async function reviewSubmission() {
 }
 
 async function doSubmit() {
-  if (controlsDisabled.value) return
+  if (controlsDisabled.value || referenceBusy.value) return
   submitting.value = true
   showSubmit.value = false
   message.value = ''
+  referenceCheckErrors.value = {}
   try {
     if (!navigator.onLine) throw new Error('Pengiriman memerlukan koneksi internet.')
-    await refreshReferenceCount()
+    const references = await refreshReferenceCount()
     if (Object.keys(fieldErrors.value).length) {
       await focusErrors()
       return
     }
     const saved = await saveDraft()
     if (!saved) return
+    if (referencesField.value && references.some((reference) => reference.document_url)) {
+      recheckingReferences.value = true
+      referenceCheckErrors.value = await recheckDocumentReferences(saved.id)
+      recheckingReferences.value = false
+      const [firstError] = Object.keys(referenceCheckErrors.value)
+      if (firstError) {
+        await nextTick()
+        const field = document.getElementById(`reference-check-${firstError}`)
+          ?? document.getElementById(`proposal-field-${referencesField.value.id}`)
+        field?.focus()
+        field?.scrollIntoView({ block: 'center' })
+        return
+      }
+    }
     const submitted = await submitProposal(saved.id, saved.updated_at)
     if (!submitted) {
       const local = await getLocalDraft(clientId)
@@ -385,6 +402,7 @@ async function doSubmit() {
   } catch (e) {
     message.value = formatSupabaseError(e)
   } finally {
+    recheckingReferences.value = false
     submitting.value = false
   }
 }
@@ -833,10 +851,19 @@ onBeforeUnmount(() => {
         </p>
         <ReferenceManager
           :proposal-id="serverId"
-          :min-count="referencesField.min_count ?? 0"
-          :editable="!controlsDisabled && sync.online"
+          :min-count="referencesField.required ? referencesField.min_count ?? 0 : 0"
+          :editable="editable"
+          :disabled="controlsDisabled || !sync.online"
+          :verification-errors="referenceCheckErrors"
           @updated="referenceCount = $event"
+          @busy="referenceBusy = $event"
         />
+        <p
+          v-if="editable && !sync.online"
+          class="mt-2 text-body-sm text-on-surface-variant"
+        >
+          Sambungkan ke internet untuk menambahkan atau memeriksa referensi.
+        </p>
         <p
           v-if="visibleErrors[`proposal-field-${referencesField.id}`]"
           class="mt-2 text-body-sm text-error"
@@ -873,14 +900,14 @@ onBeforeUnmount(() => {
           </AppButton>
           <AppButton
             block
-            :disabled="saving || !sync.online"
+            :disabled="saving || referenceBusy || !sync.online"
             :loading="submitting"
             @click="reviewSubmission"
           >
             <Send
               class="h-5 w-5"
               :stroke-width="1.75"
-            /> Periksa &amp; Kirim
+            /> {{ recheckingReferences ? 'Memeriksa tautan PDF…' : 'Periksa & Kirim' }}
           </AppButton>
         </div>
       </div>

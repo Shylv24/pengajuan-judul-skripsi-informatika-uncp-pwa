@@ -334,7 +334,7 @@ onMounted(load)
                 <li
                   v-for="(cite, i) in data.references"
                   :key="i"
-                  class="text-justify"
+                  class="wrap-anywhere text-justify"
                 >
                   {{ cite }}
                 </li>

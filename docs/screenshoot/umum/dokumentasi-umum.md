@@ -1,6 +1,6 @@
 # Dokumentasi Antarmuka — Halaman Umum
 
-Tampilan Masuk, Daftar, dan Lengkapi Profil diperbarui pada 26 November 2026. [Tampilan terbaru](../README.md#tampilan-terbaru)
+Tangkapan layar diperbarui pada 27 November 2026 menggunakan data simulasi. [Daftar tampilan](../README.md)
 
 Dokumentasi ini menjelaskan halaman akses awal yang digunakan sebelum pengguna masuk ke ruang kerja sesuai perannya. Gambar yang ditampilkan menggunakan data contoh agar tidak memuat informasi pribadi pengguna sebenarnya. Gambar memperlihatkan bagian utama pada ukuran layar standar; bagian halaman yang tidak terlihat dijelaskan dalam uraian.
 
@@ -26,4 +26,4 @@ Halaman ini disediakan khusus bagi dosen dan staf program studi yang bertugas me
 
 ![Lengkapi Profil](./04-lengkapi-profil-umum.png)
 
-Halaman ini muncul bagi mahasiswa yang baru pertama kali masuk menggunakan akun Google kampus dan belum memiliki data akademik lengkap. Pengguna melengkapi nama lengkap, NIM, nomor telepon, serta kata sandi yang akan digunakan untuk masuk pada kesempatan berikutnya. Data yang diisi menjadi dasar bagi program studi untuk mencocokkan identitas mahasiswa dengan data akademik. Setelah disimpan, mahasiswa dapat melanjutkan ke halaman utama layanan.
+Halaman ini muncul setelah mahasiswa masuk menggunakan akun Google yang belum terhubung dengan NIM. Halaman menampilkan alamat Gmail yang terhubung dan meminta nama lengkap, NIM, serta nomor telepon. Setelah disimpan, mahasiswa diarahkan ke halaman utama layanan.

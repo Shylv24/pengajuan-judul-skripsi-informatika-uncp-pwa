@@ -9,7 +9,6 @@ import {
   FileText,
   BookMarked,
   MapPin,
-  Download,
   Clock,
   CheckCircle2,
   FileDown,
@@ -18,12 +17,14 @@ import AppShell from '@/components/AppShell.vue'
 import AppButton from '@/components/AppButton.vue'
 import StatusChip from '@/components/StatusChip.vue'
 import ConfirmModal from '@/components/ConfirmModal.vue'
+import ReferenceDocumentLink from '@/components/ReferenceDocumentLink.vue'
+import TitleSimilarityResults from '@/components/TitleSimilarityResults.vue'
 import { useAuthStore } from '@/stores/auth'
 import { sendPushNotification } from '@/lib/supabase/notify'
 import { decideProposal, getProposal } from '@/lib/supabase/proposals'
 import { formatSupabaseError } from '@/lib/supabase/errors'
 import { getProfile } from '@/lib/supabase/profiles'
-import { listReferences, referenceFileUrl } from '@/lib/supabase/references'
+import { listReferences } from '@/lib/supabase/references'
 import { listFormFields } from '@/lib/supabase/formFields'
 import {
   CONCENTRATION_LABELS,
@@ -99,16 +100,6 @@ async function notify(title: string, body: string) {
     await sendPushNotification({ userId: proposal.value.student_id, title, body })
   } catch {
     // Best-effort — in-app status update is the primary channel.
-  }
-}
-
-async function openReference(path: string) {
-  error.value = ''
-  try {
-    const url = await referenceFileUrl(path)
-    window.open(url, '_blank', 'noopener,noreferrer')
-  } catch (e) {
-    error.value = formatSupabaseError(e)
   }
 }
 
@@ -247,6 +238,23 @@ onMounted(load)
         </p>
       </section>
 
+      <section
+        v-if="proposal.status !== 'draft'"
+        class="rounded-2xl border border-outline-variant bg-surface p-4 sm:p-6"
+        aria-labelledby="review-similarity-title"
+      >
+        <h2
+          id="review-similarity-title"
+          class="mb-1 text-headline-md text-primary"
+        >
+          Kemiripan judul
+        </h2>
+        <p class="mb-3 text-body-sm text-on-surface-variant">
+          Gunakan hasil ini sebagai bahan tinjauan judul.
+        </p>
+        <TitleSimilarityResults :proposal-id="proposal.id" />
+      </section>
+
       <!-- Student identity -->
       <section class="rounded-2xl border border-secondary bg-surface p-4">
         <h2 class="mb-3 flex items-center gap-2 text-headline-md text-primary">
@@ -380,29 +388,19 @@ onMounted(load)
               class="mt-0.5 h-5 w-5 shrink-0 text-error"
               :stroke-width="1.75"
             />
-            <p class="flex-1 text-body-sm leading-tight text-on-surface">
-              {{ r.citation_text }}
-            </p>
-            <a
-              v-if="r.file_path"
-              href="#"
-              rel="noopener"
-              class="shrink-0 rounded-lg p-1.5 text-on-surface-variant hover:bg-surface-variant/60 hover:text-primary"
-              aria-label="Unduh berkas"
-              @click.prevent="openReference(r.file_path)"
-            >
-              <Download
-                class="h-5 w-5"
-                :stroke-width="1.75"
-              />
-            </a>
+            <div class="min-w-0 flex-1">
+              <p class="wrap-anywhere text-body-sm leading-tight text-on-surface">
+                {{ r.document_url ?? r.citation_text }}
+              </p>
+              <ReferenceDocumentLink :reference="r" />
+            </div>
           </li>
         </ul>
         <p
           v-else
           class="text-body-sm text-on-surface-variant"
         >
-          Tidak ada referensi terlampir.
+          Belum ada referensi.
         </p>
       </section>
 

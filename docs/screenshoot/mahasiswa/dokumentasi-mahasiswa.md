@@ -1,6 +1,6 @@
 # Dokumentasi Antarmuka — Role Mahasiswa
 
-Arsip antarmuka per 25 November 2026. [Tampilan terbaru](../README.md#tampilan-terbaru)
+Tangkapan layar diperbarui pada 27 November 2026 menggunakan data simulasi. [Daftar tampilan](../README.md)
 
 Dokumentasi ini menjelaskan halaman-halaman yang digunakan mahasiswa mulai dari memantau kelayakan, mengajukan judul, memantau proses, hingga mencetak lampiran. Seluruh gambar menggunakan data contoh dengan identitas mahasiswa fiktif. Gambar memperlihatkan bagian utama pada ukuran layar standar; bagian halaman yang tidak terlihat dijelaskan dalam uraian.
 
@@ -8,7 +8,7 @@ Dokumentasi ini menjelaskan halaman-halaman yang digunakan mahasiswa mulai dari 
 
 ![Halaman Utama Mahasiswa](./01-dashboard-mahasiswa.png)
 
-Halaman ini menjadi ringkasan utama bagi mahasiswa setelah masuk ke layanan. Pada bagian atas ditampilkan status kelayakan yang mencakup jumlah SKS, semester, pemenuhan PDK, dan status pembayaran, serta keterangan semester yang sedang berjalan. Di bawahnya terdapat daftar pengajuan terbaru beserta statusnya, panduan penulisan yang dapat dibuka, dan tombol untuk mengajukan judul baru. Halaman ini membantu mahasiswa mengetahui kesiapan dan perkembangan pengajuannya dalam satu tampilan.
+Halaman ini menampilkan langkah berikutnya berdasarkan keadaan mahasiswa, seperti melanjutkan draf atau menunggu tinjauan Kaprodi. Di bawahnya terdapat status kelayakan dan semester berjalan, daftar pengajuan, serta panduan penulisan. Mahasiswa dapat membuka pengajuan atau memulai pengajuan baru ketika memenuhi persyaratan.
 
 ## 02 — Pengajuan Saya
 
@@ -26,7 +26,7 @@ Halaman ini digunakan mahasiswa untuk mengisi formulir pengajuan judul skripsi s
 
 ![Pemberitahuan](./04-notifikasi-mahasiswa.png)
 
-Halaman ini menghimpun pemberitahuan yang berkaitan dengan aktivitas pengajuan mahasiswa. Pemberitahuan dapat berupa perubahan status pengajuan, jadwal verifikasi kelayakan, pembukaan periode pengajuan, atau pengumuman dari program studi. Setiap pesan menampilkan judul, ringkasan isi, waktu, dan penanda bagi pesan yang belum dibaca. Mahasiswa dapat membuka pesan tertentu atau menandai seluruh pemberitahuan sebagai sudah dibaca agar daftar tetap teratur.
+Halaman ini menghimpun pemberitahuan mengenai pengajuan dan pengumuman program studi. Setiap pesan menampilkan judul, ringkasan, dan waktu. Membuka halaman menandai pemberitahuan yang dimuat sebagai sudah dibaca. Pesan yang memiliki tujuan dapat dibuka untuk melihat halaman terkait.
 
 ## 05 — Profil
 
@@ -44,4 +44,4 @@ Halaman ini menyajikan formulir pengajuan tema seminar skripsi dalam bentuk lemb
 
 ![Lampiran 2](./07-lampiran-2-mahasiswa.png)
 
-Halaman ini menampilkan formulir judul skripsi yang digunakan setelah judul memperoleh persetujuan. Formulir memuat identitas mahasiswa, judul yang disetujui, bidang konsentrasi, tahun akademik, serta kolom untuk menuliskan nama dosen pembimbing I dan pembimbing II. Tersedia pula ruang tanda tangan bagi mahasiswa dan pihak program studi sebagai bukti formal persetujuan judul. Sama seperti Lampiran 1, halaman ini dapat dicetak atau disimpan sebagai berkas digital untuk keperluan administrasi.
+Halaman ini menampilkan Form Judul setelah judul disetujui dan Admin menetapkan kedua pembimbing. Formulir memuat identitas mahasiswa, tema, lokasi dan judul penelitian, serta nama pembimbing I dan II dengan ruang tanda tangan. Mahasiswa dapat mencetak atau menyimpannya sebagai PDF.

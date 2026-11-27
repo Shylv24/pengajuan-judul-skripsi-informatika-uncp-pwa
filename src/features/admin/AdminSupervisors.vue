@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { Dialog, DialogPanel, DialogTitle } from '@headlessui/vue'
 import {
   Plus,
   UserCheck,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
 import AppSelect from '@/components/AppSelect.vue'
+import TitleSimilarityResults from '@/components/TitleSimilarityResults.vue'
 import {
   addSupervisor,
   deleteSupervisor,
@@ -45,6 +47,8 @@ const auth = useAuthStore()
 const panel = ref<Panel>('penugasan')
 const items = ref<SupervisorWithLoad[]>([])
 const assignments = ref<ProposalWithStudent[]>([])
+const similarityTarget = ref<ProposalWithStudent | null>(null)
+const similarityButtonClass = 'inline-flex min-h-11 items-center rounded text-body-sm font-medium text-primary underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 const periods = ref<AcademicPeriod[]>([])
 const assignPeriodFilter = ref<'current' | 'all' | string>('all')
 const loading = ref(true)
@@ -681,6 +685,13 @@ watch(assignPeriodFilter, () => {
                 </td>
                 <td class="max-w-[14rem] px-3 py-3 text-on-surface-variant">
                   <span class="line-clamp-2">{{ p.proposed_title }}</span>
+                  <button
+                    type="button"
+                    :class="similarityButtonClass"
+                    @click="similarityTarget = p"
+                  >
+                    Lihat kemiripan
+                  </button>
                 </td>
                 <td class="px-3 py-3">
                   <span
@@ -752,6 +763,13 @@ watch(assignPeriodFilter, () => {
               <p class="mt-1 line-clamp-2 text-body-sm text-on-surface-variant">
                 {{ p.proposed_title }}
               </p>
+              <button
+                type="button"
+                :class="similarityButtonClass"
+                @click="similarityTarget = p"
+              >
+                Lihat kemiripan
+              </button>
             </div>
             <div class="grid grid-cols-1 gap-2">
               <AppSelect
@@ -1242,5 +1260,31 @@ watch(assignPeriodFilter, () => {
         Belum ada dosen terdaftar / cocok dengan pencarian.
       </p>
     </section>
+    <Dialog
+      :open="Boolean(similarityTarget)"
+      class="relative z-[70]"
+      @close="similarityTarget = null"
+    >
+      <div class="fixed inset-0 bg-primary/50 dark:bg-black/60" aria-hidden="true" />
+      <div class="fixed inset-0 flex items-end justify-center p-3 sm:items-center sm:p-4">
+        <DialogPanel
+          v-if="similarityTarget"
+          class="max-h-[calc(100dvh-1.5rem)] w-full max-w-xl overflow-y-auto rounded-2xl border border-outline-variant bg-surface p-5 shadow-xl"
+        >
+          <DialogTitle class="text-headline-md text-primary">
+            Kemiripan judul
+          </DialogTitle>
+          <p class="mb-4 mt-1 wrap-anywhere text-body-md font-medium text-on-surface">
+            {{ similarityTarget.proposed_title }}
+          </p>
+          <TitleSimilarityResults :proposal-id="similarityTarget.id" />
+          <div class="mt-5 flex justify-end">
+            <AppButton variant="ghost" @click="similarityTarget = null">
+              Tutup
+            </AppButton>
+          </div>
+        </DialogPanel>
+      </div>
+    </Dialog>
   </div>
 </template>

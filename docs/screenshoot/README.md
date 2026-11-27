@@ -2,7 +2,7 @@
 
 ## Tampilan terbaru
 
-Pratinjau 26 November 2026 diambil dari build lokal dengan data uji fiktif pada lebar 1440 px dan 390 px. Enam tampilan ini mencakup halaman masuk dan daftar terbaru, dashboard, formulir, tinjauan Kaprodi, dan navigasi Admin.
+Seluruh 27 gambar gabungan diperbarui pada 27 November 2026 dari build lokal dengan data uji fiktif pada lebar 1440 px dan 390 px. Gambar tersedia dalam dokumentasi tiap peran di bawah.
 
 | Tampilan | Desktop | Mobile |
 | --- | --- | --- |
@@ -13,11 +13,11 @@ Pratinjau 26 November 2026 diambil dari build lokal dengan data uji fiktif pada 
 | Tinjauan Kaprodi | [1440 px](terbaru/kaprodi-1440.png) | [390 px](terbaru/kaprodi-390.png) |
 | Ringkasan Admin | [1440 px](terbaru/admin-1440.png) | [390 px](terbaru/admin-390.png) |
 
-Versi gabungan desktop dan mobile tersedia untuk [Masuk mahasiswa](terbaru/login-desktop-mobile.png) dan [Daftar mahasiswa](terbaru/register-desktop-mobile.png). Kedua gambar menggunakan kanvas 3980 × 2152 px dan 300 DPI, dengan viewport desktop 1440 × 900 px dan mobile 390 × 844 px. Bagian formulir di luar viewport dapat dilihat pada gambar mobile terpisah.
+Versi gabungan desktop dan mobile untuk halaman awal tersedia pada [dokumentasi umum](umum/dokumentasi-umum.md). Gambar terpisah pada tabel merupakan pratinjau 26 November 2026.
 
-## Arsip 25 November 2026
+## Dokumentasi per peran
 
-Arsip memuat 27 tampilan desktop dan mobile sebelum modernisasi UI. Gambar disusun per peran dan menggunakan data contoh. Spesifikasi serta manifest di bawah berlaku untuk arsip ini.
+Dokumentasi memuat 27 tampilan desktop dan mobile yang disusun per peran dengan data contoh. Spesifikasi dan manifest di bawah berlaku untuk gambar gabungan tersebut.
 
 ### Struktur
 
@@ -45,4 +45,4 @@ Setiap halaman memiliki satu berkas gambar gabungan desktop + mobile. Nama berka
 
 Seluruh tampilan menggunakan data demonstrasi dengan nama, NIM, surel, dan judul fiktif. Tidak ada data mahasiswa, dosen, atau pembayaran dari lingkungan produksi yang ditampilkan.
 
-Gambar diambil pada 25 November 2026. Rincian teknis setiap berkas tersedia di [`manifest.json`](./manifest.json).
+Gambar gabungan diambil pada 27 November 2026. Rincian teknis setiap berkas tersedia di [`manifest.json`](./manifest.json).

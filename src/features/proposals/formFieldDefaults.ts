@@ -127,7 +127,7 @@ export const FALLBACK_FORM_FIELDS: FormField[] = [
     field_key: 'references',
     label: 'Referensi (Daftar Pustaka)',
     help_text:
-      'Minimal 5 referensi buku/jurnal/prosiding/artikel. File referensi disiapkan saat mengajukan.',
+      'Tulis sitasi lengkap atau tambahkan tautan HTTPS ke PDF yang bisa dibuka publik.',
     field_type: 'references',
     storage_kind: 'extra',
     proposal_column: null,

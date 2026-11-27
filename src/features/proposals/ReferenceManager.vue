@@ -1,33 +1,41 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { Trash2, Paperclip, Plus, BookOpen } from 'lucide-vue-next'
+import { Trash2 } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
+import ReferenceDocumentLink from '@/components/ReferenceDocumentLink.vue'
 import { formatSupabaseError } from '@/lib/supabase/errors'
-import {
-  addReference,
-  deleteReference,
-  listReferences,
-  referenceFileUrl,
-  uploadReferenceFile,
-} from '@/lib/supabase/references'
+import { addDocumentReference, addReference, deleteReference, listReferences } from '@/lib/supabase/references'
 import type { ProposalReference } from '@/lib/supabase/types'
+import { citationError, MAX_CITATION_LENGTH, MAX_DOCUMENT_URL_LENGTH, publicPdfHref } from '@/lib/referenceInput'
 
-const props = defineProps<{ proposalId: string | null; editable: boolean; minCount: number }>()
+const props = defineProps<{
+  proposalId: string | null
+  editable: boolean
+  disabled: boolean
+  minCount: number
+  verificationErrors: Record<string, string>
+}>()
 
-const emit = defineEmits<{ updated: [count: number] }>()
+const emit = defineEmits<{ updated: [count: number]; busy: [busy: boolean] }>()
 
 const refs = ref<ProposalReference[]>([])
+const method = ref<'citation' | 'pdf'>('citation')
 const citation = ref('')
-const file = ref<File | null>(null)
-const busy = ref(false)
-const error = ref('')
-const fileInput = ref<HTMLInputElement | null>(null)
+const documentUrl = ref('')
+const busy = ref<'add' | 'remove' | null>(null)
+const loading = ref(false)
+const formError = ref('')
+const listError = ref('')
+let pdfReferenceId: string | undefined
 let loadRequest = 0
+
+const inputClass = 'w-full rounded-xl border border-secondary bg-surface px-3 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-secondary focus:ring-2 focus:ring-secondary disabled:bg-surface-container-low'
 
 async function load() {
   const request = ++loadRequest
   const id = props.proposalId
-  error.value = ''
+  listError.value = ''
+  loading.value = Boolean(id)
   try {
     const rows = id ? await listReferences(id) : []
     if (request === loadRequest) {
@@ -35,64 +43,61 @@ async function load() {
       emit('updated', rows.length)
     }
   } catch (cause) {
-    if (request === loadRequest) error.value = formatSupabaseError(cause)
+    if (request === loadRequest) listError.value = formatSupabaseError(cause)
+  } finally {
+    if (request === loadRequest) loading.value = false
   }
 }
 
-function onFile(e: Event) {
-  const target = e.target as HTMLInputElement
-  file.value = target.files?.[0] ?? null
-}
-
 async function add() {
-  if (!props.proposalId || !citation.value.trim() || !props.editable || busy.value) return
-  busy.value = true
-  error.value = ''
+  const proposalId = props.proposalId
+  if (!proposalId || !props.editable || props.disabled || busy.value || loading.value) return
+  const pdf = method.value === 'pdf'
+  formError.value = pdf
+    ? publicPdfHref(documentUrl.value) ? '' : 'Masukkan tautan HTTPS ke PDF yang bisa dibuka publik.'
+    : citationError(citation.value)
+  if (formError.value) return
+
+  busy.value = 'add'
   try {
-    let filePath: string | null = null
-    if (file.value) filePath = await uploadReferenceFile(props.proposalId, file.value)
-    await addReference({
-      proposal_id: props.proposalId,
-      citation_text: citation.value.trim(),
-      sort_order: refs.value.length,
-      file_path: filePath,
-    })
-    citation.value = ''
-    file.value = null
-    if (fileInput.value) fileInput.value.value = ''
+    if (pdf) {
+      pdfReferenceId ??= crypto.randomUUID()
+      await addDocumentReference(proposalId, pdfReferenceId, documentUrl.value.trim())
+      documentUrl.value = ''
+    } else {
+      await addReference({
+        proposal_id: proposalId,
+        citation_text: citation.value.trim(),
+        sort_order: refs.value.reduce((max, item) => Math.max(max, item.sort_order), -1) + 1,
+      })
+      citation.value = ''
+    }
     await load()
   } catch (e) {
-    error.value = formatSupabaseError(e)
+    formError.value = formatSupabaseError(e)
   } finally {
-    busy.value = false
+    busy.value = null
   }
 }
 
 async function remove(id: string) {
-  if (!props.editable || busy.value) return
-  busy.value = true
-  error.value = ''
+  if (!props.editable || props.disabled || busy.value) return
+  busy.value = 'remove'
+  listError.value = ''
   try {
     await deleteReference(id)
     await load()
   } catch (cause) {
-    error.value = formatSupabaseError(cause)
+    listError.value = formatSupabaseError(cause)
   } finally {
-    busy.value = false
-  }
-}
-
-async function openReference(path: string) {
-  error.value = ''
-  try {
-    const url = await referenceFileUrl(path)
-    window.open(url, '_blank', 'noopener,noreferrer')
-  } catch (e) {
-    error.value = formatSupabaseError(e)
+    busy.value = null
   }
 }
 
 watch(() => props.proposalId, load, { immediate: true })
+watch([documentUrl, () => props.proposalId], () => { pdfReferenceId = undefined })
+watch([method, citation, documentUrl], () => { formError.value = '' })
+watch(busy, (value) => { emit('busy', value !== null) }, { flush: 'sync' })
 </script>
 
 <template>
@@ -102,10 +107,12 @@ watch(() => props.proposalId, load, { immediate: true })
         Daftar referensi
       </h3>
       <span
+        role="status"
         class="rounded-full px-2.5 py-0.5 text-label-sm font-semibold"
         :class="refs.length >= minCount ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-container-high text-on-surface-variant'"
       >
-        {{ refs.length }}<template v-if="minCount"> / {{ minCount }}</template> referensi
+        <template v-if="loading">Memuat referensi…</template>
+        <template v-else>{{ refs.length }}<template v-if="minCount"> / {{ minCount }}</template> referensi</template>
       </span>
     </div>
 
@@ -113,7 +120,7 @@ watch(() => props.proposalId, load, { immediate: true })
       v-if="!proposalId"
       class="rounded-xl bg-tertiary-fixed-dim/20 px-3 py-2 text-caption text-on-tertiary-fixed-variant"
     >
-      Simpan draf terlebih dahulu untuk menambahkan referensi jurnal.
+      Simpan draf terlebih dahulu untuk menambahkan referensi.
     </p>
 
     <ul
@@ -121,43 +128,31 @@ watch(() => props.proposalId, load, { immediate: true })
       class="space-y-2"
     >
       <li
-        v-for="r in refs"
+        v-for="(r, index) in refs"
         :key="r.id"
-        class="group flex items-start justify-between gap-3 rounded-xl border border-outline-variant bg-surface p-3 transition-all hover:border-secondary"
+        class="flex items-start justify-between gap-3 rounded-xl border border-outline-variant bg-surface p-3"
       >
-        <div class="flex min-w-0 gap-3">
-          <span
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary-container text-on-secondary-container"
+        <div class="min-w-0 flex-1">
+          <p class="wrap-anywhere text-body-sm text-on-surface">
+            {{ r.document_url ?? r.citation_text }}
+          </p>
+          <ReferenceDocumentLink :reference="r" />
+          <p
+            v-if="verificationErrors[r.id]"
+            :id="`reference-check-${r.id}`"
+            class="text-body-sm text-error"
+            tabindex="-1"
+            role="alert"
           >
-            <BookOpen
-              class="h-5 w-5"
-              :stroke-width="1.75"
-            />
-          </span>
-          <div class="min-w-0">
-            <p class="wrap-anywhere text-body-sm text-on-surface">
-              {{ r.citation_text }}
-            </p>
-            <a
-              v-if="r.file_path"
-              href="#"
-              rel="noopener"
-              class="inline-flex min-h-11 items-center gap-1 text-body-sm font-medium text-secondary underline"
-              @click.prevent="openReference(r.file_path)"
-            >
-              <Paperclip
-                class="h-3.5 w-3.5"
-                :stroke-width="1.75"
-              /> Lihat berkas
-            </a>
-          </div>
+            {{ verificationErrors[r.id] }}
+          </p>
         </div>
         <button
           v-if="editable"
-          class="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-error hover:bg-error-container/40"
+          class="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-error hover:bg-error-container/40 focus-visible:outline-2 focus-visible:outline-error disabled:opacity-50"
           type="button"
-          :disabled="busy"
-          aria-label="Hapus referensi"
+          :disabled="disabled || Boolean(busy)"
+          :aria-label="`Hapus referensi ${index + 1}`"
           @click="remove(r.id)"
         >
           <Trash2
@@ -172,51 +167,111 @@ watch(() => props.proposalId, load, { immediate: true })
       v-if="proposalId && editable"
       class="space-y-2.5 rounded-xl border border-outline-variant bg-surface-container-low/60 p-3"
     >
-      <label
-        for="reference-citation"
-        class="block text-body-sm font-medium text-on-surface"
-      >Sitasi jurnal</label>
-      <textarea
-        id="reference-citation"
-        v-model="citation"
-        rows="2"
-        placeholder="Tulis sitasi lengkap (Penulis, Tahun, Judul, Jurnal…)"
-        class="w-full rounded-xl border border-secondary bg-surface px-3 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-secondary focus:ring-2 focus:ring-secondary"
-      />
-      <label
-        for="reference-file"
-        class="block text-body-sm font-medium text-on-surface"
-      >Berkas PDF (opsional)</label>
-      <input
-        id="reference-file"
-        ref="fileInput"
-        type="file"
-        accept="application/pdf"
-        class="block w-full text-caption text-on-surface-variant file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-on-primary"
-        @change="onFile"
+      <fieldset
+        :disabled="disabled || Boolean(busy)"
+        class="flex flex-wrap gap-x-5"
       >
+        <legend class="text-body-sm font-semibold text-on-surface">
+          Cara menambahkan referensi
+        </legend>
+        <label class="inline-flex min-h-11 items-center gap-2 text-body-sm text-on-surface">
+          <input
+            v-model="method"
+            type="radio"
+            name="reference-method"
+            value="citation"
+            class="accent-primary"
+          >
+          Tulis sitasi
+        </label>
+        <label class="inline-flex min-h-11 items-center gap-2 text-body-sm text-on-surface">
+          <input
+            v-model="method"
+            type="radio"
+            name="reference-method"
+            value="pdf"
+            class="accent-primary"
+          >
+          Tautan PDF publik
+        </label>
+      </fieldset>
+      <div v-if="method === 'citation'">
+        <label
+          for="reference-citation"
+          class="mb-1 block text-body-sm font-medium text-on-surface"
+        >Sitasi lengkap</label>
+        <textarea
+          id="reference-citation"
+          v-model="citation"
+          rows="3"
+          :maxlength="MAX_CITATION_LENGTH"
+          :class="inputClass"
+          :disabled="disabled || Boolean(busy)"
+          :aria-invalid="Boolean(formError)"
+          :aria-describedby="formError ? 'reference-citation-help reference-entry-error' : 'reference-citation-help'"
+        />
+        <p
+          id="reference-citation-help"
+          class="mt-1 text-body-sm text-on-surface-variant"
+        >
+          Contoh susunan sitasi
+          <span class="block">Penulis. (Tahun). Judul. Nama jurnal atau penerbit.</span>
+        </p>
+      </div>
+      <div v-else>
+        <label
+          for="reference-url"
+          class="mb-1 block text-body-sm font-medium text-on-surface"
+        >Alamat PDF</label>
+        <input
+          id="reference-url"
+          v-model="documentUrl"
+          type="url"
+          inputmode="url"
+          autocomplete="off"
+          spellcheck="false"
+          :maxlength="MAX_DOCUMENT_URL_LENGTH"
+          :class="['min-h-11', inputClass]"
+          :disabled="disabled || Boolean(busy)"
+          :aria-invalid="Boolean(formError)"
+          :aria-describedby="formError ? 'reference-url-help reference-entry-error' : 'reference-url-help'"
+          @keydown.enter.prevent="add"
+        >
+        <p
+          id="reference-url-help"
+          class="mt-1 text-body-sm text-on-surface-variant"
+        >
+          Gunakan tautan HTTPS yang langsung membuka PDF tanpa perlu masuk akun.
+        </p>
+      </div>
+      <p
+        v-if="formError"
+        id="reference-entry-error"
+        role="alert"
+        class="text-body-sm text-error"
+      >
+        {{ formError }}
+      </p>
       <AppButton
         variant="ghost"
-        :loading="busy"
-        :disabled="!citation.trim()"
+        :loading="busy === 'add'"
+        :disabled="disabled || loading || Boolean(busy)"
         @click="add"
       >
-        <Plus
-          class="h-4 w-4"
-          :stroke-width="2"
-        /> Tambah Referensi
+        {{ method === 'citation' ? 'Tambahkan sitasi' : busy === 'add' ? 'Memeriksa tautan…' : 'Periksa dan tambahkan' }}
       </AppButton>
     </div>
     <div
-      v-if="error"
+      v-if="listError"
       class="flex flex-wrap items-center justify-between gap-2"
       role="alert"
     >
       <p class="text-body-sm text-error">
-        {{ error }}
+        {{ listError }}
       </p>
       <AppButton
         variant="ghost"
+        :disabled="disabled || Boolean(busy)"
         @click="load"
       >
         Muat Ulang Referensi

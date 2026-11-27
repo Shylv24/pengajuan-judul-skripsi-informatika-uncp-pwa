@@ -42,9 +42,9 @@
 
 | 👤   | Untuk               | Kemampuan                                                                                                                                                                                                                                                 |
 | ---- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🎓   | **Mahasiswa** | Dashboard kelayakan dan langkah berikutnya, formulir dengan simpan otomatis, pemeriksaan sebelum kirim, pemulihan draf luring, dan cetak Lampiran 1 dan 2 |
-| 📋   | **Kaprodi**   | Antrian review, **approve / revisi / tolak** judul — satu klik + tercatat di log audit, cetak form |
-| ⚙️ | **Admin**     | Jadwal, kelayakan (Kriteria), verifikasi, mahasiswa, dosen, statistik, form fields, notifikasi, **import pembayaran CSV (Drag & Drop)**, **unggah panduan PDF (Drag & Drop)** |
+| 🎓   | **Mahasiswa** | Dasbor kelayakan, draf luring, sitasi atau tautan PDF terverifikasi, pemeriksaan sebelum kirim, dan cetak Lampiran 1 dan 2 |
+| 📋   | **Kaprodi**   | Antrian tinjauan, skor kemiripan dengan arsip judul, keputusan yang tercatat di log audit, dan cetak formulir |
+| ⚙️ | **Admin**     | Jadwal, kelayakan, verifikasi, mahasiswa, dosen, hasil kemiripan saat penugasan pembimbing, formulir, notifikasi, impor pembayaran CSV, dan unggah panduan PDF |
 | 🔔   | **Semua**     | Notifikasi in-app + Web Push, profil & ganti kata sandi (verifikasi OTP email), PWA install prompt, sinkronisasi offline, **mode tampilan Terang / Gelap / Sistem** (di Profil) |
 
 ---
@@ -197,7 +197,7 @@ bunx supabase@3.2.0 db push --remote
 bunx supabase@3.2.0 migration list --remote
 ```
 
-Ganti `PROJECT_REF` dengan referensi proyek di Supabase Dashboard. Periksa target dan daftar migrasi dari dry run sebelum menerapkan perubahan. Riwayat remote harus mencakup versi `0001` sampai `0036`. Untuk pemasangan baru, periksa juga hak akses tabel Data API. [Panduan deploy](docs/DEPLOY.md#3-supabase-database)
+Ganti `PROJECT_REF` dengan referensi proyek di Supabase Dashboard. Periksa target dan daftar migrasi dari dry run sebelum menerapkan perubahan. Riwayat remote untuk versi ini mencakup `0001` sampai `0038`. Untuk pemasangan baru, periksa juga hak akses tabel Data API. [Panduan deploy](docs/DEPLOY.md#3-supabase-database)
 
 ### 5️⃣ Buat akun staf (Admin & Kaprodi)
 
@@ -304,7 +304,7 @@ flowchart TD
 
 ## Database (Supabase)
 
-Skema dan RLS tercatat di [36 migrasi Supabase](supabase/migrations/). Migrasi `0036` memperketat akses RPC dan transisi status, serta membuat bucket PDF `references` privat. Pemilik pengajuan dan staf menggunakan tautan bertanda tangan yang berlaku 10 menit. Panduan penulisan disimpan terpisah di bucket publik `guides`.
+Skema dan RLS tercatat di [migrasi Supabase](supabase/migrations/). Migrasi `0037` menambahkan kemiripan judul dari arsip PWA. Migrasi `0038` menambahkan validasi referensi PDF publik. Pemilik pengajuan dan staf membuka unggahan lama melalui tautan bertanda tangan yang berlaku 10 menit. Panduan penulisan disimpan di bucket `guides`.
 
 **Mengelola akun staf:** `bun run superadmin` — tambah/hapus Admin & Kaprodi, maintenance mode, `[8]` integritas akun (ghost/mismatch), `[9]` reset total dengan frasa konfirmasi.
 
@@ -386,7 +386,7 @@ src/
 │   └── pwaInstall.ts   # logika snooze & deteksi platform install
 └── router/             # Vue Router + role guards
 supabase/
-├── migrations/         # skema + RLS + indeks/RPC (0001–0036)
+├── migrations/         # skema + RLS + indeks/RPC (0001–0038)
 └── functions/          # Edge Functions (push-notify, notification-dispatch, push-diag, delete-ghost-user)
 docs/                   # dokumen pendukung (DEPLOY, REVIEW, diagrams/, prompts/, THESIS-CONTEXT)
 scripts/                # smoke test, e2e, provisioning agent
