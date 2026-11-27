@@ -295,6 +295,7 @@ onMounted(async () => {
               <span class="text-caption">Aktif</span>
               <AppToggle
                 :model-value="theme.is_active"
+                :aria-label="'Aktifkan tema: ' + theme.title"
                 @update:model-value="theme.is_active = $event"
               />
             </div>

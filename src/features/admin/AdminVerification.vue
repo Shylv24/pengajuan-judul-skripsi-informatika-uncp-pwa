@@ -292,11 +292,11 @@ onMounted(load)
         <div class="mt-3 space-y-2">
           <div class="flex items-center justify-between rounded-xl bg-surface-container-low/60 px-3 py-2">
             <span class="text-body-sm text-on-surface">PDK selesai</span>
-            <AppToggle v-model="draftFor(req).pdk_completed" />
+            <AppToggle v-model="draftFor(req).pdk_completed" aria-label="PDK selesai" />
           </div>
           <div class="flex items-center justify-between rounded-xl bg-surface-container-low/60 px-3 py-2">
             <span class="text-body-sm text-on-surface">Registrasi aktif</span>
-            <AppToggle v-model="draftFor(req).is_registered_current_semester" />
+            <AppToggle v-model="draftFor(req).is_registered_current_semester" aria-label="Registrasi aktif" />
           </div>
         </div>
 

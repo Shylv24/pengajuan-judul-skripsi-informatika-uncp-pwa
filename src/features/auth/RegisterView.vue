@@ -78,6 +78,10 @@ function onNimInput() {
 
 async function onSubmit() {
   error.value = ''
+  if (!fullName.value.trim()) {
+    error.value = 'Nama lengkap wajib diisi.'
+    return
+  }
   if (!isValidNim(nim.value)) {
     error.value = 'NIM harus berupa 6–14 digit angka.'
     return
@@ -166,6 +170,7 @@ async function onGhostCancel() {
       : 'Buat akun untuk mulai mengajukan judul skripsi.'"
   >
     <form
+      novalidate
       v-if="!done"
       class="flex flex-col gap-3.5"
       @submit.prevent="onSubmit"
@@ -362,7 +367,7 @@ async function onGhostCancel() {
         <input
           v-model="agree"
           type="checkbox"
-          class="size-5 shrink-0 rounded border-outline text-primary focus:ring-primary/50"
+          class="app-choice"
         >
         <span>
           Saya menyetujui

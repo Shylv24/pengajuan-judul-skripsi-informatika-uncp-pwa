@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { Bell, Clock, Megaphone, Play, Save, Trash2 } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
+import ConfirmModal from '@/components/ConfirmModal.vue'
 import AppToggle from '@/components/AppToggle.vue'
 import { formatSupabaseError } from '@/lib/supabase/errors'
 import { createAnnouncement, listAnnouncements, deleteAnnouncement } from '@/lib/supabase/announcements'
@@ -12,6 +13,7 @@ import {
 } from '@/lib/supabase/notificationRules'
 import { useAuthStore } from '@/stores/auth'
 import type { Announcement, NotificationRule } from '@/lib/supabase/types'
+import { isClockTime, parseAnnouncementSchedule } from './notificationSchedule'
 
 type Panel = 'compose' | 'rules' | 'history'
 
@@ -20,6 +22,8 @@ const panel = ref<Panel>('compose')
 const rules = ref<NotificationRule[]>([])
 const history = ref<Announcement[]>([])
 const loading = ref(true)
+const deletionTarget = ref<Announcement | null>(null)
+const deleting = ref(false)
 const savingRuleId = ref<string | null>(null)
 const sending = ref(false)
 const running = ref(false)
@@ -30,7 +34,8 @@ const draft = reactive({
   title: '',
   body: '',
   scheduleMode: false,
-  scheduledAt: '',
+  scheduledDate: '',
+  scheduledTime: '',
 })
 
 const enabledCount = computed(() => rules.value.filter((r) => r.is_enabled).length)
@@ -38,6 +43,13 @@ const enabledCount = computed(() => rules.value.filter((r) => r.is_enabled).leng
 function timeInputValue(sendTime: string): string {
   // Postgres time may be "08:00:00"
   return sendTime.slice(0, 5)
+}
+
+function selectPanel(next: Panel) {
+  if (panel.value === next) return
+  message.value = ''
+  error.value = ''
+  panel.value = next
 }
 
 async function load() {
@@ -61,14 +73,18 @@ async function sendAnnouncement() {
     error.value = 'Judul pengumuman wajib diisi.'
     return
   }
+  const scheduled = draft.scheduleMode
+    ? parseAnnouncementSchedule(draft.scheduledDate, draft.scheduledTime)
+    : null
+  if (draft.scheduleMode && !scheduled) {
+    error.value = 'Isi tanggal (DD/MM/YYYY) dan jam (JJ:MM) pengiriman yang valid.'
+    return
+  }
   sending.value = true
   message.value = ''
   error.value = ''
   try {
-    const scheduledAt =
-      draft.scheduleMode && draft.scheduledAt
-        ? new Date(draft.scheduledAt).toISOString()
-        : null
+    const scheduledAt = scheduled?.toISOString() ?? null
 
     const row = await createAnnouncement({
       title: draft.title,
@@ -87,7 +103,8 @@ async function sendAnnouncement() {
     draft.title = ''
     draft.body = ''
     draft.scheduleMode = false
-    draft.scheduledAt = ''
+    draft.scheduledDate = ''
+    draft.scheduledTime = ''
     history.value = await listAnnouncements(40)
   } catch (e) {
     error.value = formatSupabaseError(e)
@@ -97,15 +114,20 @@ async function sendAnnouncement() {
 }
 
 async function saveRule(rule: NotificationRule) {
-  savingRuleId.value = rule.id
   message.value = ''
   error.value = ''
+  const time = timeInputValue(rule.send_time)
+  if (!isClockTime(time)) {
+    error.value = 'Isi jam pengiriman dalam format 24 jam, misalnya 08:30.'
+    return
+  }
+  savingRuleId.value = rule.id
   try {
     const updated = await updateNotificationRule(rule.id, {
       is_enabled: rule.is_enabled,
       title_template: rule.title_template,
       body_template: rule.body_template,
-      send_time: timeInputValue(rule.send_time) + ':00',
+      send_time: time + ':00',
       interval_days: rule.rule_key === 'verified_not_submitted' ? rule.interval_days : null,
     })
     const idx = rules.value.findIndex((r) => r.id === rule.id)
@@ -140,18 +162,22 @@ async function runNow(force = true) {
   }
 }
 
-async function removeAnnouncement(id: string) {
-  if (!confirm('Apakah Anda yakin ingin menghapus notifikasi ini? Ini juga akan menghapusnya dari riwayat mahasiswa.')) return
-  
-  const original = [...history.value]
-  history.value = history.value.filter(a => a.id !== id)
-  
+async function removeAnnouncement() {
+  const target = deletionTarget.value
+  if (!target || deleting.value) return
+
+  deleting.value = true
+  message.value = ''
+  error.value = ''
   try {
-    await deleteAnnouncement(id)
-    message.value = 'Notifikasi berhasil dihapus.'
+    await deleteAnnouncement(target.id)
+    history.value = history.value.filter((item) => item.id !== target.id)
+    message.value = 'Pengumuman dihapus.'
   } catch (e) {
-    history.value = original
     error.value = formatSupabaseError(e)
+  } finally {
+    deleting.value = false
+    deletionTarget.value = null
   }
 }
 
@@ -189,25 +215,28 @@ onMounted(load)
     <div class="flex gap-2 rounded-xl border border-secondary/20 bg-surface p-1">
       <button
         type="button"
-        class="flex-1 rounded-lg px-3 py-2 text-label-sm font-semibold transition-colors"
+        class="min-h-11 flex-1 rounded-lg px-3 py-2 text-label-sm font-semibold transition-colors"
+        :aria-pressed="panel === 'compose'"
         :class="panel === 'compose' ? 'bg-primary text-on-primary' : 'text-on-surface-variant'"
-        @click="panel = 'compose'"
+        @click="selectPanel('compose')"
       >
         Kirim
       </button>
       <button
         type="button"
-        class="flex-1 rounded-lg px-3 py-2 text-label-sm font-semibold transition-colors"
+        class="min-h-11 flex-1 rounded-lg px-3 py-2 text-label-sm font-semibold transition-colors"
+        :aria-pressed="panel === 'rules'"
         :class="panel === 'rules' ? 'bg-primary text-on-primary' : 'text-on-surface-variant'"
-        @click="panel = 'rules'"
+        @click="selectPanel('rules')"
       >
         Otomatis
       </button>
       <button
         type="button"
-        class="flex-1 rounded-lg px-3 py-2 text-label-sm font-semibold transition-colors"
+        class="min-h-11 flex-1 rounded-lg px-3 py-2 text-label-sm font-semibold transition-colors"
+        :aria-pressed="panel === 'history'"
         :class="panel === 'history' ? 'bg-primary text-on-primary' : 'text-on-surface-variant'"
-        @click="panel = 'history'"
+        @click="selectPanel('history')"
       >
         Riwayat
       </button>
@@ -215,13 +244,15 @@ onMounted(load)
 
     <p
       v-if="message"
-      class="rounded-xl bg-secondary-container/40 px-4 py-3 text-body-sm text-on-secondary-container"
+      role="status"
+      class="panel-enter rounded-xl bg-secondary-container px-4 py-3 text-body-sm text-on-secondary-container"
     >
       {{ message }}
     </p>
     <p
       v-if="error"
-      class="rounded-xl bg-error-container px-4 py-3 text-body-sm text-on-error-container"
+      role="alert"
+      class="panel-enter rounded-xl bg-error-container px-4 py-3 text-body-sm text-on-error-container"
     >
       {{ error }}
     </p>
@@ -240,7 +271,7 @@ onMounted(load)
     <!-- Compose -->
     <section
       v-else-if="panel === 'compose'"
-      class="space-y-4 rounded-2xl border border-secondary/20 bg-surface p-4"
+      class="panel-enter space-y-4 rounded-2xl border border-secondary/20 bg-surface p-4"
     >
       <div class="flex items-center gap-2 text-primary">
         <Megaphone
@@ -282,20 +313,35 @@ onMounted(load)
           />
           Jadwalkan pengiriman
         </div>
-        <AppToggle v-model="draft.scheduleMode" />
+        <AppToggle v-model="draft.scheduleMode" aria-label="Jadwalkan pengiriman" />
       </div>
 
-      <label
-        v-if="draft.scheduleMode"
-        class="block space-y-1.5"
-      >
-        <span class="text-label-sm text-primary">Waktu kirim</span>
-        <input
-          v-model="draft.scheduledAt"
-          type="datetime-local"
-          class="w-full rounded-xl border border-secondary bg-surface px-4 py-3 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary"
-        >
-      </label>
+      <Transition name="panel-fade">
+        <fieldset v-if="draft.scheduleMode" class="grid gap-3 sm:grid-cols-2">
+          <label class="block space-y-1.5">
+            <span class="text-label-sm text-primary">Tanggal kirim (DD/MM/YYYY)</span>
+            <input
+              v-model="draft.scheduledDate"
+              type="text"
+              autocomplete="off"
+              maxlength="10"
+              placeholder="27/11/2026"
+              class="app-field min-h-11 w-full text-body-sm"
+            >
+          </label>
+          <label class="block space-y-1.5">
+            <span class="text-label-sm text-primary">Jam kirim (waktu perangkat)</span>
+            <input
+              v-model.trim="draft.scheduledTime"
+              type="text"
+              autocomplete="off"
+              maxlength="5"
+              placeholder="08:30"
+              class="app-field min-h-11 w-full text-body-sm"
+            >
+          </label>
+        </fieldset>
+      </Transition>
 
       <AppButton
         variant="primary"
@@ -311,7 +357,7 @@ onMounted(load)
     <!-- Rules -->
     <section
       v-else-if="panel === 'rules'"
-      class="space-y-4"
+      class="panel-enter space-y-4"
     >
       <div class="flex flex-wrap items-center justify-between gap-2">
         <p class="text-body-sm text-on-surface-variant">
@@ -348,6 +394,7 @@ onMounted(load)
           </div>
           <AppToggle
             :model-value="rule.is_enabled"
+            :aria-label="rule.label"
             @update:model-value="(v) => { rule.is_enabled = v }"
           />
         </div>
@@ -372,12 +419,14 @@ onMounted(load)
 
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="block space-y-1.5">
-            <span class="text-label-sm text-primary">Jam kirim (WITA)</span>
+            <span class="text-label-sm text-primary">Jam kirim (WITA, JJ:MM)</span>
             <input
               :value="timeInputValue(rule.send_time)"
-              type="time"
-              class="w-full rounded-xl border border-secondary bg-surface px-3 py-2.5 text-body-sm"
-              @input="rule.send_time = ($event.target as HTMLInputElement).value + ':00'"
+              type="text"
+              autocomplete="off"
+              maxlength="5"
+              class="app-field min-h-11 w-full text-body-sm"
+              @input="rule.send_time = ($event.target as HTMLInputElement).value"
             >
           </label>
           <label
@@ -414,7 +463,7 @@ onMounted(load)
     <!-- History -->
     <section
       v-else
-      class="space-y-2"
+      class="panel-enter space-y-2"
     >
       <p
         v-if="!history.length"
@@ -452,8 +501,8 @@ onMounted(load)
         <div class="mt-3 flex justify-end">
           <button
             type="button"
-            class="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-label-sm font-semibold text-error hover:bg-error-container hover:text-on-error-container transition-colors"
-            @click="removeAnnouncement(item.id)"
+            class="flex min-h-11 items-center gap-1.5 rounded-lg px-2 py-1.5 text-label-sm font-semibold text-error hover:bg-error-container hover:text-on-error-container transition-colors"
+            @click="deletionTarget = item"
           >
             <Trash2 class="h-4 w-4" />
             Hapus
@@ -461,5 +510,16 @@ onMounted(load)
         </div>
       </article>
     </section>
+    <ConfirmModal
+      :open="Boolean(deletionTarget)"
+      :loading="deleting"
+      title="Hapus pengumuman"
+      confirm-label="Hapus pengumuman"
+      variant="danger"
+      @cancel="deletionTarget = null"
+      @confirm="removeAnnouncement"
+    >
+      Pengumuman <strong>{{ deletionTarget?.title }}</strong> juga akan dihapus dari riwayat mahasiswa.
+    </ConfirmModal>
   </div>
 </template>

@@ -9,6 +9,7 @@ import {
   RefreshCw,
 } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
+import AppDisclosure from '@/components/AppDisclosure.vue'
 import AppSelect from '@/components/AppSelect.vue'
 import ConfirmModal from '@/components/ConfirmModal.vue'
 import {
@@ -201,7 +202,7 @@ onMounted(load)
     </p>
     <p
       v-if="message"
-      class="rounded-xl bg-success/10 px-3 py-2 text-caption font-medium text-success"
+      class="panel-enter rounded-xl bg-success/10 px-3 py-2 text-caption font-medium text-success"
       role="status"
     >
       {{ message }}
@@ -302,14 +303,12 @@ onMounted(load)
             </table>
           </div>
 
-          <details
+          <AppDisclosure
             v-if="invalidRows.length"
-            class="rounded-lg bg-error-container/30 px-3 py-2 text-caption text-on-error-container"
+            :label="'Baris tidak valid (' + invalidRows.length + ')'"
+            class="rounded-lg bg-error-container p-2 text-caption text-on-error-container"
           >
-            <summary class="cursor-pointer font-medium">
-              Baris tidak valid ({{ invalidRows.length }})
-            </summary>
-            <ul class="mt-2 space-y-0.5">
+            <ul class="space-y-0.5 px-2">
               <li
                 v-for="r in invalidRows.slice(0, 50)"
                 :key="r.lineNumber"
@@ -320,7 +319,7 @@ onMounted(load)
                 …dan {{ invalidRows.length - 50 }} baris lainnya.
               </li>
             </ul>
-          </details>
+          </AppDisclosure>
         </div>
 
         <div class="flex flex-wrap gap-2">
@@ -367,7 +366,7 @@ onMounted(load)
 
     <section
       v-if="lastResult"
-      class="rounded-2xl border border-success/30 bg-success/5 p-4"
+      class="panel-enter rounded-2xl border border-success/30 bg-success/5 p-4"
     >
       <h3 class="flex items-center gap-2 text-body-md font-bold text-success">
         <CheckCircle2
@@ -394,17 +393,16 @@ onMounted(load)
         </div>
       </div>
 
-      <details
+      <AppDisclosure
         v-if="lastResult.unmatchedCount > 0"
-        class="mt-3 rounded-lg bg-tertiary-fixed-dim/15 px-3 py-2 text-caption text-on-surface"
+        :label="lastResult.unmatchedCount + ' NIM tidak ditemukan'"
+        class="mt-3 rounded-lg border border-outline-variant bg-surface p-2 text-caption text-on-surface"
       >
-        <summary class="cursor-pointer font-medium text-on-tertiary-container">
-          {{ lastResult.unmatchedCount }} NIM tidak ditemukan (perlu peninjauan manual)
-        </summary>
-        <p class="mt-2 break-words font-mono">
+        <p class="px-2">Periksa NIM berikut secara manual.</p>
+        <p class="wrap-anywhere px-2 font-mono">
           {{ lastResult.unmatchedNims.filter(Boolean).join(', ') || '—' }}
         </p>
-      </details>
+      </AppDisclosure>
     </section>
 
     <section>
@@ -482,7 +480,7 @@ onMounted(load)
           </button>
           <div
             v-if="expandedImportId === imp.id"
-            class="mt-2 grid grid-cols-2 gap-2 text-caption sm:grid-cols-4"
+            class="panel-enter mt-2 grid grid-cols-2 gap-2 text-caption sm:grid-cols-4"
           >
             <div class="rounded-lg bg-surface-container-low/60 px-2.5 py-1.5">
               <span class="block text-label-sm text-on-surface-variant">Total baris</span>

@@ -255,7 +255,7 @@ onMounted(load)
 
       <form
         v-if="showYearForm"
-        class="flex flex-col gap-3 rounded-xl border border-secondary/20 bg-surface p-4 sm:flex-row sm:items-end"
+        class="panel-enter flex flex-col gap-3 rounded-xl border border-secondary/20 bg-surface p-4 sm:flex-row sm:items-end"
         @submit.prevent="submitYear"
       >
         <label class="flex min-w-0 flex-1 flex-col gap-1">
@@ -278,7 +278,7 @@ onMounted(load)
 
       <form
         v-if="showPeriodForm"
-        class="flex flex-col gap-3 rounded-xl border border-secondary/20 bg-surface p-4 sm:flex-row sm:items-end"
+        class="panel-enter flex flex-col gap-3 rounded-xl border border-secondary/20 bg-surface p-4 sm:flex-row sm:items-end"
         @submit.prevent="submitPeriod"
       >
         <AppSelect
@@ -415,6 +415,7 @@ onMounted(load)
           </span>
           <AppToggle
             :model-value="active.has(idx)"
+            :aria-label="'Buka pengajuan hari ' + name"
             :disabled="saving === idx"
             @update:model-value="toggle(idx)"
           />

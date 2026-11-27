@@ -251,6 +251,10 @@
  */
 :root {
   color-scheme: light;
+  --motion-fast: 140ms;
+  --motion-panel: 190ms;
+  --motion-exit: 90ms;
+  --motion-ease: cubic-bezier(0.2, 0.75, 0.25, 1);
 }
 
 html.dark {
@@ -357,6 +361,107 @@ body::-webkit-scrollbar {
   display: none;
 }
 
+
+@layer base {
+  :where(button, a[href], input, textarea, [role="button"]):focus-visible {
+    outline: 2px solid var(--color-secondary);
+    outline-offset: 2px;
+  }
+
+  :where(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"]), textarea) {
+    min-width: 0;
+    transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease,
+      box-shadow var(--motion-fast) ease;
+  }
+
+  :where(input, textarea)::placeholder {
+    color: var(--color-on-surface-variant);
+  }
+
+  input[type="number"] {
+    appearance: textfield;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}
+
+.app-field {
+  min-width: 0;
+  border: 1px solid var(--color-outline);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  padding: 0.5rem 0.75rem;
+}
+
+.app-field[aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+
+.app-choice {
+  display: inline-grid;
+  flex: none;
+  place-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  appearance: none;
+  border: 1px solid var(--color-outline);
+  border-radius: 0.35rem;
+  background: var(--color-surface);
+  color: var(--color-on-primary);
+  cursor: pointer;
+  transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease;
+}
+
+.app-choice[type="radio"] {
+  border-radius: 50%;
+}
+
+.app-choice::before {
+  content: "";
+  width: 0.65rem;
+  height: 0.65rem;
+  background: currentColor;
+  transform: scale(0);
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+
+.app-choice[type="checkbox"]::before {
+  clip-path: polygon(0 55%, 16% 38%, 40% 64%, 84% 13%, 100% 30%, 40% 95%);
+}
+
+.app-choice[type="radio"]::before {
+  border-radius: 50%;
+}
+
+.app-choice:checked {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.app-choice:checked::before {
+  transform: scale(1);
+}
+
+.app-choice:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+@media (forced-colors: active) {
+  .app-choice {
+    appearance: auto;
+  }
+
+  .app-choice::before {
+    content: none;
+  }
+}
+
 /* Staggered list entrance helper */
 .stagger > * {
   animation: fade-in-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -408,56 +513,77 @@ body::-webkit-scrollbar {
   display: none;
 }
 
-/* Route transition — full page (login, form fokus, kaprodi, admin) */
-.route-fade-enter-active {
-  transition:
-    opacity 0.28s ease,
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.route-fade-leave-active {
-  transition:
-    opacity 0.16s ease,
-    transform 0.16s ease;
-}
-.route-fade-enter-from {
-  opacity: 0;
-  transform: translateY(10px);
-}
-.route-fade-leave-to {
-  opacity: 0;
-  transform: translateY(-6px);
-}
-
-/* Tab shell — keep-alive swaps; enter fade via animation (not Transition out-in) */
 .shell-page-host {
-  position: relative;
   width: 100%;
   min-width: 0;
-  overflow: hidden;
 }
 
-.shell-tab-pane {
-  animation: shell-tab-fade-in 0.18s ease-out;
+.shell-tab-pane,
+.panel-enter,
+:where(p[role="alert"]) {
+  animation: panel-enter var(--motion-panel) var(--motion-ease);
 }
 
-@keyframes shell-tab-fade-in {
+@keyframes panel-enter {
   from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
+    opacity: 0.5;
+    translate: 0 4px;
   }
 }
 
-.shell-content-fade-enter-active {
-  transition: opacity 0.18s ease-out;
+.route-fade-enter-active {
+  transition: opacity var(--motion-panel) var(--motion-ease);
 }
-.shell-content-fade-leave-active {
-  transition: opacity 0.1s ease-in;
+
+.shell-content-fade-enter-active,
+.panel-fade-enter-active {
+  transition: opacity var(--motion-panel) var(--motion-ease),
+    translate var(--motion-panel) var(--motion-ease);
 }
+
+.route-fade-leave-active,
+.shell-content-fade-leave-active,
+.panel-fade-leave-active {
+  pointer-events: none;
+  transition: opacity var(--motion-exit) ease-in;
+}
+
+.route-fade-enter-from {
+  opacity: 0.5;
+}
+
 .shell-content-fade-enter-from,
-.shell-content-fade-leave-to {
+.panel-fade-enter-from {
+  opacity: 0.5;
+  translate: 0 4px;
+}
+
+.route-fade-leave-to,
+.shell-content-fade-leave-to,
+.panel-fade-leave-to {
   opacity: 0;
+}
+
+.dialog-backdrop-enter,
+.dialog-backdrop-leave {
+  transition: opacity var(--motion-panel) var(--motion-ease);
+}
+
+.dialog-panel-enter,
+.dialog-panel-leave {
+  transition: opacity var(--motion-panel) var(--motion-ease),
+    transform var(--motion-panel) var(--motion-ease);
+}
+
+.dialog-panel-hidden {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+@media (min-width: 40rem) {
+  .dialog-panel-hidden {
+    transform: translateY(4px) scale(0.985);
+  }
 }
 
 /* Floating nav indicator — independent motion from page transitions */

@@ -1,12 +1,8 @@
 <script setup lang="ts">
-import {
-  Dialog,
-  DialogPanel,
-  DialogTitle,
-  TransitionRoot,
-  TransitionChild,
-} from '@headlessui/vue'
+import { ref, watch } from 'vue'
+import { DialogDescription, DialogTitle } from '@headlessui/vue'
 import AppButton from './AppButton.vue'
+import AppDialog from './AppDialog.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -16,75 +12,69 @@ const props = withDefaults(
     cancelLabel?: string
     variant?: 'primary' | 'danger' | 'accent'
     loading?: boolean
+    confirmationText?: string
   }>(),
-  { confirmLabel: 'Konfirmasi', cancelLabel: 'Batal', variant: 'primary', loading: false },
+  { confirmLabel: 'Konfirmasi', cancelLabel: 'Batal', variant: 'primary', loading: false, confirmationText: undefined },
 )
 
 const emit = defineEmits<{ confirm: []; cancel: [] }>()
+const typed = ref('')
+const cancelButton = ref<InstanceType<typeof AppButton> | null>(null)
+
+watch(() => props.open, (open) => {
+  if (open) typed.value = ''
+})
+
+function cancel() {
+  if (!props.loading) emit('cancel')
+}
 </script>
 
 <template>
-  <TransitionRoot
-    :show="props.open"
-    as="template"
+  <AppDialog
+    :open="open"
+    :initial-focus="cancelButton?.$el"
+    @close="cancel"
   >
-    <Dialog
-      class="relative z-[70]"
-      @close="emit('cancel')"
+    <DialogTitle class="text-headline-md text-primary">
+      {{ title }}
+    </DialogTitle>
+    <DialogDescription
+      as="div"
+      class="mt-2 text-body-sm text-on-surface-variant"
     >
-      <TransitionChild
-        as="template"
-        enter="duration-200 ease-out"
-        enter-from="opacity-0"
-        enter-to="opacity-100"
-        leave="duration-150 ease-in"
-        leave-from="opacity-100"
-        leave-to="opacity-0"
+      <slot />
+    </DialogDescription>
+    <label
+      v-if="confirmationText"
+      class="mt-4 block space-y-2 text-body-sm"
+    >
+      <span class="block">Ketik <strong class="wrap-anywhere select-all">{{ confirmationText }}</strong> untuk mengonfirmasi.</span>
+      <input
+        v-model="typed"
+        class="app-field min-h-11 w-full"
+        autocomplete="off"
+        spellcheck="false"
+        :disabled="loading"
       >
-        <div
-          class="fixed inset-0 bg-primary/50 backdrop-blur-sm dark:bg-black/60"
-          aria-hidden="true"
-        />
-      </TransitionChild>
-
-      <div class="fixed inset-0 flex items-end justify-center overflow-y-auto p-3 sm:items-center sm:p-4">
-        <TransitionChild
-          as="template"
-          enter="duration-250 ease-out"
-          enter-from="translate-y-6 opacity-0 sm:scale-95"
-          enter-to="translate-y-0 opacity-100 sm:scale-100"
-          leave="duration-150 ease-in"
-          leave-from="opacity-100"
-          leave-to="translate-y-6 opacity-0"
-        >
-          <DialogPanel
-            class="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-outline-variant bg-surface p-5 shadow-xl"
-          >
-            <DialogTitle class="text-headline-md text-primary">
-              {{ title }}
-            </DialogTitle>
-            <div class="mt-2 text-body-sm text-on-surface-variant">
-              <slot />
-            </div>
-            <div class="mt-6 flex flex-wrap justify-end gap-3">
-              <AppButton
-                variant="ghost"
-                :disabled="loading"
-                @click="emit('cancel')"
-              >
-                {{ cancelLabel }}
-              </AppButton>
-              <AppButton
-                :variant="variant"
-                :loading="loading"
-                @click="emit('confirm')"
-              >
-                {{ confirmLabel }}
-              </AppButton>
-            </div>
-          </DialogPanel>
-        </TransitionChild>
-      </div>
-    </Dialog>
-  </TransitionRoot>
+    </label>
+    <div class="mt-6 flex flex-wrap justify-end gap-3">
+      <AppButton
+        ref="cancelButton"
+        variant="ghost"
+        :disabled="loading"
+        @click="cancel"
+      >
+        {{ cancelLabel }}
+      </AppButton>
+      <AppButton
+        :variant="variant"
+        :loading="loading"
+        :disabled="Boolean(confirmationText && typed !== confirmationText)"
+        @click="emit('confirm')"
+      >
+        {{ confirmLabel }}
+      </AppButton>
+    </div>
+  </AppDialog>
 </template>

@@ -6,6 +6,7 @@
 ## 1. 🔄 Session State & Handoff
 
 - **Current Active Task:** `Task 6.2 — On-device UAT sign-off`.
+- **Theme and motion audit (2026-11-27):** Added themed dialogs, disclosures, choice controls, and validation feedback. Verified 270 Chrome route combinations and 108 follow-up checks across roles, themes, and viewport sizes. Focused interactions covered keyboard navigation, reduced motion, typed confirmations, notification scheduling, and modal focus. Build, typecheck, and 161 Vitest tests passed. [Audit details](docs/REVIEW.md#16-audit-tema-dan-transisi-lintas-peran-2026-11-27)
 - **Session Status:** Cross-role UX audit completed locally. The five P1 findings are prioritized in [REVIEW §15](docs/REVIEW.md#15-audit-pengalaman-pengguna-mahasiswa-kaprodi-dan-admin-2026-11-27). The title and reference workflow passed its Supabase staging smoke test. On-device UAT remains open.
 - **Title and reference feature (2026-11-27):** Implemented `REQ-REV-04` and updated `REQ-PROP-03`. Kaprodi and Admin share the title results component. Students can enter a citation or verify a public PDF link. Migrations `0037` and `0038` add the archive RPC, link verification state, submission guard, and legacy PDF reads.
 - **Feature verification:** Typecheck, production build with 70 Workbox precache entries, and 148 Vitest tests passed. PostgreSQL passed 29 SQL checks and three two-session reference/submit races. Deno checked a public PDF. Chromium fixtures covered all three roles, both PDF link types, offline controls, retry, keyboard focus, and the printed URL in Lampiran 1. The local database fixture supplied managed Supabase schemas and the legacy `app_settings` relation expected by migration `0034`.
@@ -14,9 +15,10 @@
 - **2026-11-26 orientation:** Reviewed the project contracts and traced draft saving, online submission, Kaprodi decisions, and Admin supervisor assignment through the Vue and SQL implementation. `TASKS.md` was the only file edited. Typecheck passed and lint reported 0 errors and 647 warnings. Tasks 6.2 and 6.7c are still open.
 - **2026-11-26 Git and documentation check:** GitHub `main` pointed to `dbb2adb`. Local `main` was two screenshot documentation commits ahead at `efac315`. README, deployment instructions, architecture map, and PRD migration history stop at `0035`. The PRD also predates the `0036` staff guard and current push authorization. Its offline conflict rule still needs the B-05 check. Follow up on these documentation differences alongside the open release checks.
 - **Active Worktree / Branch:** `main` includes the frontend modernization and updated setup, deployment, and design documentation.
-- **Last Completed Task:** Supabase staging provisioning and smoke test for title similarity and PDF links (2026-11-27).
+- **Last Completed Task:** Cross-role theme and motion audit and frontend fixes (2026-11-27).
 - **Cross-role UX audit (2026-11-27):** Chromium covered 270 route, viewport, and theme combinations. Local evidence is in `.frontend-qa.local/ux-evidence/`.
 - **Recently Modified Files:**
+  - `src/components/AppDialog.vue`, `AppDisclosure.vue`, `ConfirmModal.vue`, `AppSelect.vue`, and `src/style.css` — shared controls, keyboard focus, and motion.
   - `docs/DEPLOY.md` — staging environment, explicit CLI targets, and fresh database prerequisites.
   - `docs/screenshoot/` — refreshed the 27 role-based combined screenshots and aligned the page descriptions and manifest with the current frontend.
   - `docs/REVIEW.md` — cross-role UX findings, copy proposals, reproduction steps, and acceptance criteria.

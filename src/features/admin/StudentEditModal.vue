@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { DialogTitle } from '@headlessui/vue'
+import AppDialog from '@/components/AppDialog.vue'
 import { computed, ref, watch } from 'vue'
 import { X, Save } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
@@ -81,133 +83,126 @@ async function save() {
 </script>
 
 <template>
-  <Teleport to="body">
-    <div
-      v-if="open && draft"
-      class="fixed inset-0 z-50 flex items-end justify-center bg-primary/40 p-0 sm:items-center sm:p-4 dark:bg-black/60"
-      role="dialog"
-      aria-modal="true"
-      :aria-label="`Edit ${draft.full_name}`"
-      @click.self="close"
-    >
-      <div
-        class="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-secondary/25 bg-surface shadow-xl sm:rounded-2xl"
-      >
-        <div class="flex items-center justify-between border-b border-secondary/20 px-4 py-3">
-          <div class="min-w-0 pr-2">
-            <h2 class="truncate text-headline-md text-primary">
-              {{ draft.full_name }}
-            </h2>
-            <p class="truncate text-caption text-on-surface-variant">
-              {{ draft.nim || draft.email }}
-            </p>
-          </div>
-          <button
-            type="button"
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-low"
-            aria-label="Tutup"
-            @click="close"
-          >
-            <X
-              class="h-5 w-5"
-              :stroke-width="2"
-            />
-          </button>
-        </div>
-
-        <form
-          class="scrollbar-hide max-h-[min(70dvh,32rem)] space-y-4 overflow-y-auto px-4 py-4"
-          @submit.prevent="save"
-        >
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label class="text-label-sm text-on-surface-variant">
-              NIM
-              <input
-                v-model="draft.nim"
-                type="text"
-                :class="fieldClass"
-              >
-            </label>
-            <label class="text-label-sm text-on-surface-variant">
-              No. HP
-              <input
-                v-model="draft.phone"
-                type="text"
-                :class="fieldClass"
-              >
-            </label>
-            <AppSelect
-              v-if="draft"
-              v-model="draft.cohort_year"
-              label="Angkatan"
-              :options="cohortSelectOptions"
-            />
-            <AppSelect
-              v-if="draft"
-              v-model="draft.concentration"
-              label="Konsentrasi"
-              :options="concentrationSelectOptions"
-            />
-            <label class="text-label-sm text-on-surface-variant">
-              Total SKS
-              <input
-                v-model.number="draft.total_sks"
-                type="number"
-                min="0"
-                :class="fieldClass"
-              >
-            </label>
-            <label class="text-label-sm text-on-surface-variant">
-              Semester
-              <input
-                v-model.number="draft.current_semester"
-                type="number"
-                min="1"
-                :class="fieldClass"
-              >
-            </label>
-          </div>
-
-          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <div
-              class="flex items-center justify-between rounded-xl border border-outline-variant/50 px-3 py-2.5"
-            >
-              <span class="text-body-sm">PDK selesai</span>
-              <AppToggle v-model="draft.pdk_completed" />
-            </div>
-            <div
-              class="flex items-center justify-between rounded-xl border border-outline-variant/50 px-3 py-2.5"
-            >
-              <span class="text-body-sm">Registrasi aktif</span>
-              <AppToggle v-model="draft.is_registered_current_semester" />
-            </div>
-          </div>
-
-          <p
-            v-if="error"
-            class="text-caption text-error"
-            role="alert"
-          >
-            {{ error }}
+  <AppDialog
+    :open="Boolean(open && draft)"
+    panel-class="max-w-lg"
+    @close="close"
+  >
+    <template v-if="draft">
+      <div class="flex items-center justify-between border-b border-secondary/20 px-4 py-3">
+        <div class="min-w-0 pr-2">
+          <DialogTitle class="truncate text-headline-md text-primary">
+            {{ draft.full_name }}
+          </DialogTitle>
+          <p class="truncate text-caption text-on-surface-variant">
+            {{ draft.nim || draft.email }}
           </p>
-        </form>
-
-        <div class="border-t border-secondary/20 px-4 py-3">
-          <AppButton
-            type="button"
-            block
-            size="lg"
-            :loading="saving"
-            @click="save"
-          >
-            <Save
-              class="h-4 w-4"
-              :stroke-width="2"
-            />
-            Simpan Perubahan
-          </AppButton>
         </div>
+        <button
+          type="button"
+          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-low"
+          aria-label="Tutup"
+          @click="close"
+        >
+          <X
+            class="h-5 w-5"
+            :stroke-width="2"
+          />
+        </button>
       </div>
-    </div>
-  </Teleport>
+
+      <form
+        class="scrollbar-hide max-h-[min(70dvh,32rem)] space-y-4 overflow-y-auto px-4 py-4"
+        @submit.prevent="save"
+      >
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label class="text-label-sm text-on-surface-variant">
+            NIM
+            <input
+              v-model="draft.nim"
+              type="text"
+              :class="fieldClass"
+            >
+          </label>
+          <label class="text-label-sm text-on-surface-variant">
+            No. HP
+            <input
+              v-model="draft.phone"
+              type="text"
+              :class="fieldClass"
+            >
+          </label>
+          <AppSelect
+            v-if="draft"
+            v-model="draft.cohort_year"
+            label="Angkatan"
+            :options="cohortSelectOptions"
+          />
+          <AppSelect
+            v-if="draft"
+            v-model="draft.concentration"
+            label="Konsentrasi"
+            :options="concentrationSelectOptions"
+          />
+          <label class="text-label-sm text-on-surface-variant">
+            Total SKS
+            <input
+              v-model.number="draft.total_sks"
+              type="number"
+              min="0"
+              :class="fieldClass"
+            >
+          </label>
+          <label class="text-label-sm text-on-surface-variant">
+            Semester
+            <input
+              v-model.number="draft.current_semester"
+              type="number"
+              min="1"
+              :class="fieldClass"
+            >
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div
+            class="flex items-center justify-between rounded-xl border border-outline-variant/50 px-3 py-2.5"
+          >
+            <span class="text-body-sm">PDK selesai</span>
+            <AppToggle v-model="draft.pdk_completed" aria-label="PDK selesai" />
+          </div>
+          <div
+            class="flex items-center justify-between rounded-xl border border-outline-variant/50 px-3 py-2.5"
+          >
+            <span class="text-body-sm">Registrasi aktif</span>
+            <AppToggle v-model="draft.is_registered_current_semester" aria-label="Registrasi aktif" />
+          </div>
+        </div>
+
+        <p
+          v-if="error"
+          class="text-caption text-error"
+          role="alert"
+        >
+          {{ error }}
+        </p>
+      </form>
+
+      <div class="border-t border-secondary/20 px-4 py-3">
+        <AppButton
+          type="button"
+          block
+          size="lg"
+          :loading="saving"
+          @click="save"
+        >
+          <Save
+            class="h-4 w-4"
+            :stroke-width="2"
+          />
+          Simpan Perubahan
+        </AppButton>
+      </div>
+    </template>
+  </AppDialog>
 </template>

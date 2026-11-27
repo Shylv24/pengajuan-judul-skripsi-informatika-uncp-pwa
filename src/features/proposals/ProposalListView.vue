@@ -106,7 +106,8 @@ onActivated(() => {
         :key="f.key"
         type="button"
         :data-nav-key="f.key"
-        class="relative z-10 flex-1 rounded-lg py-2 text-label-sm transition-colors duration-150"
+        :aria-pressed="filter === f.key"
+        class="relative z-10 min-h-11 flex-1 rounded-lg py-2 text-label-sm transition-colors duration-150"
         :class="
           filter === f.key
             ? 'font-semibold text-on-primary'
@@ -131,7 +132,8 @@ onActivated(() => {
 
     <div
       v-else-if="filtered.length"
-      class="flex flex-col gap-3"
+      :key="filter"
+      class="panel-enter flex flex-col gap-3"
     >
       <div
         v-for="p in filtered"
@@ -168,7 +170,7 @@ onActivated(() => {
         <RouterLink
           v-if="p.status !== 'draft'"
           :to="{ name: 'lampiran-satu', params: { id: p.id } }"
-          class="flex items-center justify-center gap-1.5 border-t border-secondary/20 bg-surface py-2.5 text-label-sm font-medium text-secondary transition-colors hover:bg-surface-container-low"
+          class="flex min-h-11 items-center justify-center gap-1.5 border-t border-secondary/20 bg-surface py-2.5 text-label-sm font-medium text-secondary transition-colors hover:bg-surface-container-low"
         >
           <FileDown
             class="h-4 w-4"
@@ -189,7 +191,7 @@ onActivated(() => {
         <RouterLink
           v-else-if="p.status === 'completed'"
           :to="{ name: 'lampiran-form', params: { id: p.id } }"
-          class="flex items-center justify-center gap-1.5 border-t border-secondary/20 bg-secondary-container/40 py-2.5 text-label-sm font-medium text-on-secondary-container transition-colors hover:bg-secondary-container/70"
+          class="flex min-h-11 items-center justify-center gap-1.5 border-t border-secondary/20 bg-secondary-container/40 py-2.5 text-label-sm font-medium text-on-secondary-container transition-colors hover:bg-secondary-container/70"
         >
           <FileDown
             class="h-4 w-4"

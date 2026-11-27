@@ -4,6 +4,7 @@ import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { Save, Send } from 'lucide-vue-next'
 import AppShell from '@/components/AppShell.vue'
 import AppButton from '@/components/AppButton.vue'
+import AppDisclosure from '@/components/AppDisclosure.vue'
 import AppSelect from '@/components/AppSelect.vue'
 import StatusChip from '@/components/StatusChip.vue'
 import WordCountField from '@/components/WordCountField.vue'
@@ -563,12 +564,9 @@ onBeforeUnmount(() => {
         <p class="text-body-sm text-on-surface-variant">
           Versi pengajuan di server berubah. Salinan perangkat masih tersedia di sini.
         </p>
-        <details>
-          <summary class="min-h-11 cursor-pointer py-2 font-medium text-primary">
-            Lihat dan salin isi draf lokal
-          </summary>
+        <AppDisclosure label="Lihat dan salin isi draf lokal" class="text-primary">
           <pre class="whitespace-pre-wrap wrap-anywhere rounded-xl bg-surface-container-low p-3 font-sans text-body-sm">{{ recoveryText }}</pre>
-        </details>
+        </AppDisclosure>
         <AppButton
           variant="ghost"
           :disabled="!sync.online"

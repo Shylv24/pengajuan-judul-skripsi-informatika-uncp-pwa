@@ -330,6 +330,7 @@
 
 #### `REQ-NOTIF-03`: Scheduled/automated dispatch `(P2)` `Implemented`
 - **Description:** Announcements and time-based rules are dispatched server-side.
+- **Validation & Constraints:** A scheduled announcement requires a valid calendar date and a 24-hour time in the device timezone. Automatic rules accept a 24-hour WITA time. Validation and deletion confirmation use the Admin interface.
 - **Acceptance Criteria:**
   - **GIVEN** an active `notification_rules` entry
   - **WHEN** the cron/manual trigger runs

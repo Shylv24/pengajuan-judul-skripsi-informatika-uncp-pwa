@@ -27,7 +27,8 @@ const options: Array<{ key: ThemePreference; label: string; icon: LucideIcon }> 
         :key="opt.key"
         type="button"
         :data-nav-key="opt.key"
-        class="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-label-sm transition-colors duration-150"
+        :aria-pressed="theme.preference === opt.key"
+        class="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-label-sm transition-colors duration-150"
         :class="
           theme.preference === opt.key
             ? 'font-semibold text-on-primary'

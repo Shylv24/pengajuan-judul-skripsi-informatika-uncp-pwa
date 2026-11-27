@@ -597,3 +597,15 @@ Pada emulasi sentuh 390 px, tautan menuju Daftar, aksi Tinjau untuk Kaprodi, dan
 Pemindaian kode Impeccable menandai garis kartu dan dua kurva animasi. Garis kartu ditinjau pada layar Formulir. Kurva animasi dicatat sebagai masukan visual, tanpa bukti bahwa animasinya menghambat tugas. Dengan reduced motion, animasi pembuka pada layar autentikasi diuji pada kondisi diam, sementara kerangka pemuatan Kaprodi masih memiliki nama animasi `pulse` dan mengikuti aturan pengurangan durasi global.
 
 Bukti lokal disimpan dalam `.frontend-qa.local/ux-evidence/`, termasuk `matrix.json`, `probes.json`, `extended.json`, `admin-student.json`, `touch.json`, tangkapan layar, dan kedua PDF. Build dan pemeriksaan tipe selesai. Lint mencatat 0 error dan 220 peringatan. Izin notifikasi ditolak disimulasikan melalui API browser. Audit perangkat fisik, login Google dan pengiriman kode email aktual, serta pengiriman notifikasi ke perangkat masih mengikuti pemeriksaan staging dan UAT pada `TASKS.md`.
+
+## 16. Audit tema dan transisi lintas peran (2026-11-27)
+
+Matriks Chrome dengan data sintetis mencakup 27 tampilan per peran dan rute, lima lebar layar dari 320 sampai 1440 px, serta tema terang dan gelap. Seluruh 270 kombinasi memuat rute yang tepat tanpa galat JavaScript atau halaman melebar. Pemeriksaan ulang 108 kombinasi pada 320 dan 1440 px juga memastikan tidak ada pemilih tanggal atau waktu bawaan, daftar pilihan bawaan, panel `details`, maupun kontrol unggah polos yang tampil.
+
+- **Admin.** Dialog penghapusan pengumuman, dosen, dan panduan memakai tema aplikasi. Dialog panduan tetap memerlukan frasa konfirmasi. Input jadwal memvalidasi tanggal dan waktu. Pratinjau CSV memakai panel yang dapat dibuka lewat keyboard.
+- **Kaprodi dan mahasiswa.** Filter, opsi referensi, dan navigasi profil memakai transisi singkat. Target sentuh filter, tombol Tinjau, dan aksi cetak diperbesar.
+- **Aksesibilitas.** Uji Chrome mencakup dropdown Admin lewat keyboard, fokus yang kembali setelah Escape, dropdown di dalam dialog edit mahasiswa, pemulihan sandi pada 320 px, dan pengurangan gerak.
+
+Uji regresi mencakup tambah dan hapus sitasi, PDF publik, tombol luring, pengiriman setelah verifikasi ulang, hasil kemiripan dan tombol coba lagi, serta URL PDF di hasil cetak Lampiran 1. Build PWA menghasilkan service worker dengan 72 entri precache. Suite Vitest lulus 161 tes. Lint kode sumber mencatat 0 galat dan 590 peringatan.
+
+Bukti audit dan tangkapan layar ada di `.frontend-qa.local/frontend-theme-motion/`. Pengujian browser memakai simulasi ukuran layar di Chrome. Android dan iOS fisik masih tercatat pada tugas UAT.

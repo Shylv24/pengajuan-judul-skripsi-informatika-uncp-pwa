@@ -186,12 +186,13 @@ onMounted(load)
 
       <div
         class="inline-flex rounded-xl border border-outline-variant bg-surface-container-low p-1"
-        role="tablist"
+        role="group"
+        aria-label="Bagian formulir"
       >
         <button
           type="button"
-          role="tab"
-          class="rounded-lg px-4 py-2 text-label-sm transition-colors"
+          :aria-pressed="panel === 'questions'"
+          class="min-h-11 rounded-lg px-4 py-2 text-label-sm transition-colors"
           :class="
             panel === 'questions'
               ? 'bg-surface font-semibold text-primary shadow-sm'
@@ -203,8 +204,8 @@ onMounted(load)
         </button>
         <button
           type="button"
-          role="tab"
-          class="rounded-lg px-4 py-2 text-label-sm transition-colors"
+          :aria-pressed="panel === 'themes'"
+          class="min-h-11 rounded-lg px-4 py-2 text-label-sm transition-colors"
           :class="
             panel === 'themes'
               ? 'bg-surface font-semibold text-primary shadow-sm'
@@ -232,7 +233,7 @@ onMounted(load)
       {{ error }}
     </p>
 
-    <AdminResearchThemes v-if="panel === 'themes'" />
+    <AdminResearchThemes v-if="panel === 'themes'" class="panel-enter" />
 
     <template v-else>
       <div class="flex justify-end">
@@ -249,7 +250,7 @@ onMounted(load)
 
       <section
         v-if="showAdd"
-        class="space-y-3 rounded-2xl border-2 border-secondary/40 bg-surface p-4 shadow-sm"
+        class="panel-enter space-y-3 rounded-2xl border-2 border-secondary/40 bg-surface p-4 shadow-sm"
       >
         <p class="text-body-md font-semibold text-primary">
           Pertanyaan baru
@@ -285,6 +286,7 @@ onMounted(load)
           <span class="text-body-sm">Wajib</span>
           <AppToggle
             :model-value="draft.required"
+            aria-label="Pertanyaan baru wajib diisi"
             @update:model-value="draft.required = $event"
           />
         </div>
@@ -339,7 +341,7 @@ onMounted(load)
           <div class="flex items-start gap-2 p-3 sm:p-4">
             <button
               type="button"
-              class="mt-1 cursor-grab touch-none rounded-lg p-1.5 text-on-surface-variant hover:bg-surface-container-low active:cursor-grabbing"
+              class="flex size-11 items-center justify-center cursor-grab touch-none rounded-lg p-1.5 text-on-surface-variant hover:bg-surface-container-low active:cursor-grabbing"
               aria-label="Seret untuk mengubah urutan"
               @click.stop
             >
@@ -352,7 +354,8 @@ onMounted(load)
             <div class="min-w-0 flex-1 space-y-2">
               <button
                 type="button"
-                class="w-full text-left"
+                class="min-h-11 w-full rounded-lg text-left transition-colors hover:bg-surface-container-low"
+                :aria-expanded="expandedId === field.id"
                 @click="expandedId = expandedId === field.id ? null : field.id"
               >
                 <p class="text-body-md font-semibold text-primary">
@@ -370,7 +373,7 @@ onMounted(load)
 
               <div
                 v-if="expandedId === field.id"
-                class="space-y-3 border-t border-outline-variant/50 pt-3"
+                class="panel-enter space-y-3 border-t border-outline-variant/50 pt-3"
               >
                 <div class="space-y-1">
                   <label class="text-label-sm text-on-surface-variant">Judul pertanyaan</label>
@@ -417,6 +420,7 @@ onMounted(load)
                     <span class="text-body-sm">Wajib</span>
                     <AppToggle
                       :model-value="field.required"
+                      :aria-label="'Wajib diisi: ' + field.label"
                       @update:model-value="field.required = $event"
                     />
                   </div>
@@ -424,6 +428,7 @@ onMounted(load)
                     <span class="text-body-sm">Aktif</span>
                     <AppToggle
                       :model-value="field.is_active"
+                      :aria-label="'Aktifkan pertanyaan: ' + field.label"
                       @update:model-value="field.is_active = $event"
                     />
                   </div>

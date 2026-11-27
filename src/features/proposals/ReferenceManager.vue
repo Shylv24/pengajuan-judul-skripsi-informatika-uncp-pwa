@@ -180,7 +180,7 @@ watch(busy, (value) => { emit('busy', value !== null) }, { flush: 'sync' })
             type="radio"
             name="reference-method"
             value="citation"
-            class="accent-primary"
+            class="app-choice"
           >
           Tulis sitasi
         </label>
@@ -190,12 +190,12 @@ watch(busy, (value) => { emit('busy', value !== null) }, { flush: 'sync' })
             type="radio"
             name="reference-method"
             value="pdf"
-            class="accent-primary"
+            class="app-choice"
           >
           Tautan PDF publik
         </label>
       </fieldset>
-      <div v-if="method === 'citation'">
+      <div v-if="method === 'citation'" class="panel-enter">
         <label
           for="reference-citation"
           class="mb-1 block text-body-sm font-medium text-on-surface"
@@ -218,7 +218,7 @@ watch(busy, (value) => { emit('busy', value !== null) }, { flush: 'sync' })
           <span class="block">Penulis. (Tahun). Judul. Nama jurnal atau penerbit.</span>
         </p>
       </div>
-      <div v-else>
+      <div v-else class="panel-enter">
         <label
           for="reference-url"
           class="mb-1 block text-body-sm font-medium text-on-surface"

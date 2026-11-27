@@ -92,6 +92,7 @@ async function onSubmit() {
     description="Isi data mahasiswa untuk menyelesaikan pendaftaran."
   >
     <form
+      novalidate
       class="flex flex-col gap-3.5"
       @submit.prevent="onSubmit"
     >

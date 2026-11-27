@@ -25,9 +25,9 @@ const props = withDefaults(
 
 const classes = computed(() => {
   const base =
-    'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]'
+    'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-[background-color,border-color,color,filter,opacity,scale] duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed enabled:active:scale-[0.98] motion-reduce:active:scale-100'
   const sizes: Record<Size, string> = {
-    sm: 'min-h-9 px-3 py-1.5 text-label-sm',
+    sm: 'min-h-11 px-3 py-1.5 text-label-sm md:min-h-9',
     md: 'min-h-11 px-4 py-2.5 text-sm',
     lg: 'min-h-12 px-5 py-3 text-body-md',
   }
@@ -36,7 +36,7 @@ const classes = computed(() => {
     tonal: 'bg-secondary-container text-on-secondary-container hover:brightness-95',
     accent: 'bg-tertiary-fixed-dim text-on-tertiary-fixed shadow-sm hover:brightness-95',
     danger: 'bg-error text-on-error shadow-sm hover:brightness-110',
-    ghost: 'border border-secondary text-secondary hover:bg-secondary-container',
+    ghost: 'border border-secondary text-secondary hover:bg-secondary-container hover:text-on-secondary-container',
   }
   return [base, sizes[props.size], variants[props.variant], props.block ? 'w-full' : ''].join(' ')
 })

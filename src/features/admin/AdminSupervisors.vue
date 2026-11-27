@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { Dialog, DialogPanel, DialogTitle } from '@headlessui/vue'
+import { DialogTitle } from '@headlessui/vue'
+import AppDialog from '@/components/AppDialog.vue'
+import ConfirmModal from '@/components/ConfirmModal.vue'
 import {
   Plus,
   UserCheck,
@@ -61,6 +63,8 @@ const busy = ref(false)
 const editingId = ref<string | null>(null)
 const editForm = reactive({ name: '', nidn: '', nuptk: '', bidang: '' })
 const editError = ref('')
+const deletionTarget = ref<SupervisorWithLoad | null>(null)
+const deleting = ref(false)
 const editBusy = ref(false)
 const assignBusy = ref<Record<string, boolean>>({})
 const assignError = ref('')
@@ -391,19 +395,20 @@ async function toggle(s: SupervisorWithLoad) {
   await load()
 }
 
-async function removeDosen(s: SupervisorWithLoad) {
-  const warningMsg = s.total > 0
-    ? `⚠️ PERINGATAN KETAT: Dosen "${s.full_name}" saat ini sedang ditugaskan membimbing ${s.total} proposal mahasiswa.\n\nMenghapus dosen ini akan MENGHAPUS DATA DOSEN SECARA PERMANEN DARI DATABASE dan otomatis mengosongkan status penugasan pembimbing pada proposal mahasiswa terkait.\n\nApakah Anda BENAR-BENAR YAKIN ingin menghapus dosen ini secara permanen dari database?`
-    : `Apakah Anda yakin ingin menghapus dosen "${s.full_name}" secara PERMANEN dari database?`
+async function removeDosen() {
+  const supervisor = deletionTarget.value
+  if (!supervisor || deleting.value) return
 
-  if (!confirm(warningMsg)) return
-
+  deleting.value = true
   editError.value = ''
   try {
-    await deleteSupervisor(s.id)
+    await deleteSupervisor(supervisor.id)
     await load()
   } catch (e) {
     editError.value = formatSupabaseError(e)
+  } finally {
+    deleting.value = false
+    deletionTarget.value = null
   }
 }
 
@@ -514,7 +519,7 @@ watch(assignPeriodFilter, () => {
     <!-- Penugasan -->
     <section
       v-if="panel === 'penugasan'"
-      class="space-y-3"
+      class="panel-enter space-y-3"
     >
       <div class="flex flex-wrap items-center gap-2">
         <UserCog
@@ -536,12 +541,13 @@ watch(assignPeriodFilter, () => {
             ]"
             :key="f.id"
             type="button"
-            class="rounded-full px-3 py-1.5 text-label-sm font-semibold transition-colors"
+            class="min-h-11 rounded-full px-3 py-1.5 text-label-sm font-semibold transition-colors"
             :class="
               assignFilter === f.id
                 ? 'bg-secondary text-on-secondary'
                 : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
             "
+            :aria-pressed="assignFilter === f.id"
             @click="assignFilter = f.id"
           >
             {{ f.label }}
@@ -809,7 +815,7 @@ watch(assignPeriodFilter, () => {
     <!-- Kelola Dosen -->
     <section
       v-else
-      class="space-y-3"
+      class="panel-enter space-y-3"
     >
       <div class="flex flex-wrap items-center gap-2">
         <Users
@@ -877,7 +883,7 @@ watch(assignPeriodFilter, () => {
       </div>
 
       <p
-        v-if="editError && editingId"
+        v-if="editError"
         class="rounded-xl bg-error-container px-4 py-3 text-body-sm text-on-error-container"
         role="alert"
       >
@@ -1137,7 +1143,7 @@ watch(assignPeriodFilter, () => {
                         size="sm"
                         variant="ghost"
                         class="text-error hover:bg-error-container hover:text-on-error-container"
-                        @click="removeDosen(s)"
+                        @click="deletionTarget = s"
                       >
                         <Trash2
                           class="h-4 w-4"
@@ -1243,7 +1249,7 @@ watch(assignPeriodFilter, () => {
                   size="sm"
                   variant="ghost"
                   class="text-error hover:bg-error-container hover:text-on-error-container"
-                  @click="removeDosen(s)"
+                  @click="deletionTarget = s"
                 >
                   Hapus
                 </AppButton>
@@ -1260,31 +1266,39 @@ watch(assignPeriodFilter, () => {
         Belum ada dosen terdaftar / cocok dengan pencarian.
       </p>
     </section>
-    <Dialog
+    <AppDialog
       :open="Boolean(similarityTarget)"
-      class="relative z-[70]"
+      panel-class="max-w-xl p-5"
       @close="similarityTarget = null"
     >
-      <div class="fixed inset-0 bg-primary/50 dark:bg-black/60" aria-hidden="true" />
-      <div class="fixed inset-0 flex items-end justify-center p-3 sm:items-center sm:p-4">
-        <DialogPanel
-          v-if="similarityTarget"
-          class="max-h-[calc(100dvh-1.5rem)] w-full max-w-xl overflow-y-auto rounded-2xl border border-outline-variant bg-surface p-5 shadow-xl"
-        >
-          <DialogTitle class="text-headline-md text-primary">
-            Kemiripan judul
-          </DialogTitle>
-          <p class="mb-4 mt-1 wrap-anywhere text-body-md font-medium text-on-surface">
-            {{ similarityTarget.proposed_title }}
-          </p>
-          <TitleSimilarityResults :proposal-id="similarityTarget.id" />
-          <div class="mt-5 flex justify-end">
-            <AppButton variant="ghost" @click="similarityTarget = null">
-              Tutup
-            </AppButton>
-          </div>
-        </DialogPanel>
+      <DialogTitle class="text-headline-md text-primary">
+        Kemiripan judul
+      </DialogTitle>
+      <template v-if="similarityTarget">
+        <p class="mb-4 mt-1 wrap-anywhere text-body-md font-medium text-on-surface">
+          {{ similarityTarget.proposed_title }}
+        </p>
+        <TitleSimilarityResults :proposal-id="similarityTarget.id" />
+      </template>
+      <div class="mt-5 flex justify-end">
+        <AppButton variant="ghost" @click="similarityTarget = null">
+          Tutup
+        </AppButton>
       </div>
-    </Dialog>
+    </AppDialog>
+    <ConfirmModal
+      :open="Boolean(deletionTarget)"
+      :loading="deleting"
+      title="Hapus dosen"
+      confirm-label="Hapus dosen"
+      variant="danger"
+      @cancel="deletionTarget = null"
+      @confirm="removeDosen"
+    >
+      Data <strong>{{ deletionTarget?.full_name }}</strong> akan dihapus secara permanen.
+      <span v-if="deletionTarget?.total" class="mt-2 block">
+        Penugasan dosen sebagai pembimbing untuk {{ deletionTarget.total }} pengajuan juga akan dihapus.
+      </span>
+    </ConfirmModal>
   </div>
 </template>

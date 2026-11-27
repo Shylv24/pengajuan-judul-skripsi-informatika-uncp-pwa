@@ -228,8 +228,10 @@ States: `default` (token fill), `hover` (surface/border shift, not a new hue), `
 
 ### Form Controls
 
-- Native `<select>` is forbidden in app forms; use `AppSelect` (Headless UI Listbox + Teleport). The wrapper button holds the `ref` (not the ListboxButton), the dropdown is teleported to `body` (z-index `100`) and repositions on scroll/resize, long options truncate with a `title` tooltip, and the label is a real `<label>` element.
+- Use `AppSelect` for option lists. Its Headless UI panel opens in a portal, follows the trigger on scroll and resize, and fades in and out. Option focus and selection use the active theme.
 - Inputs: `h-11`/`h-12`, `rounded-xl`, border `secondary` or `outline-variant`; errors show below the field in `text-error`, plus `aria-describedby`.
+- `app-choice` applies themed checkbox and radio indicators to native inputs. `AppToggle` uses a 44 px hit area and an accessible label. `AppDisclosure` animates expandable form content and exposes its expanded state to assistive technology.
+- The announcement scheduler uses labeled date and time fields with examples. The date format is `DD/MM/YYYY`. Automatic rules show WITA and manual schedules use device time. Action and validation messages appear in the application.
 - Word-count fields show a live `x / min` counter. When students select **Periksa & Kirim**, focus moves to a summary with links to incomplete fields and their inline errors. The confirmation shows the title, concentration, theme, and reference count.
 - Password managers: `autocomplete="username"` on NIM, `current-password` / `new-password` on password fields; never `autocomplete="off"`.
 - Drag-and-drop upload zones must be `<div role="button" tabindex="0">` (not `<label>`) with `pointer-events-none` children; the hidden file input is triggered programmatically.
@@ -254,7 +256,7 @@ Admin uses two groups, **Operasional** and **Pengaturan**, in the desktop sideba
 - `PwaPrompt` priority: update available → install → ready offline. Update wins; install is snoozable (3 days "Nanti", 7 days dismiss) and iOS shows Share-sheet steps. Banner sits above the bottom nav on mobile.
 - `OfflineBar`: slim amber bar — "Mode offline — draft tersimpan di perangkat" — non-blocking, dismissible only by reconnect.
 - The proposal action bar reports local saving and sync progress. When the server version changes, the form shows the server data and exposes the local copy for recovery.
-- Toasts appear above the bottom nav, never over the action bar. Destructive confirmations require a typed phrase: UI uses `HAPUS PANDUAN <title>` for writing guides; the CLI safeguard phrases (`HAPUS PROPOSAL`, full reset) are **CLI-only** and never appear in the app UI.
+- Toasts appear above the bottom nav. `AppDialog` provides the themed backdrop, animated panel, focus trap, and return focus. `ConfirmModal` starts focus on Cancel and requires the phrase `HAPUS PANDUAN <title>` for deleting a writing guide.
 - Empty states always include a CTA; loading uses skeletons for cards/tables, not blank space.
 
 ### Lampiran (Print)
@@ -270,8 +272,9 @@ Admin uses two groups, **Operasional** and **Pengaturan**, in the desktop sideba
 
 ### Motion
 
-- Micro-interactions 120–200 ms; nav indicator ~320 ms spring; theme switch ~350 ms total (`theme-transition`), colors only.
-- Respect `prefers-reduced-motion`: disable slide/rise/pulse/shine, keep instant state changes.
+- `--motion-fast` is 140 ms for control feedback. `--motion-panel` is 190 ms for content entrances and dialogs. `--motion-exit` is 90 ms for route and panel exits. `--motion-ease` is `cubic-bezier(0.2, 0.75, 0.25, 1)`.
+- Full routes fade. Cached tabs and Admin panels use opacity and a 4 px vertical entrance. Dialogs slide up on phones and scale subtly on larger screens. Existing nav indicators and theme switching keep their respective ~320 ms and ~350 ms timings.
+- `prefers-reduced-motion` makes state changes immediate. Focus, labels, and live regions still provide feedback.
 - Never animate layout properties (`top`/`left`/`width`) when `transform`/`opacity` works.
 
 ## Do's and Don'ts

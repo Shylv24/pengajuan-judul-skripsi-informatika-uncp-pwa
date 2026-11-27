@@ -360,6 +360,7 @@ async function install() {
 
         <button
           class="flex w-full items-center justify-between border-t border-secondary/15 px-4 py-4 transition-colors hover:bg-surface-variant/40"
+          :aria-expanded="showHelp"
           @click="showHelp = !showHelp"
         >
           <span class="flex items-center gap-3">
@@ -377,7 +378,7 @@ async function install() {
         </button>
         <p
           v-if="showHelp"
-          class="border-t border-secondary/15 bg-surface-container-low/50 px-4 py-3 text-body-sm text-on-surface-variant"
+          class="panel-enter border-t border-secondary/15 bg-surface-container-low/50 px-4 py-3 text-body-sm text-on-surface-variant"
         >
           Butuh bantuan? Hubungi admin Program Studi Informatika Universitas Cokroaminoto Palopo atau kirim email ke
           <span class="font-medium text-primary">informatika@uncp.ac.id</span>.

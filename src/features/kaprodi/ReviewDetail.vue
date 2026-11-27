@@ -203,7 +203,7 @@ onMounted(load)
       >
         <button
           type="button"
-          class="rounded-md px-1 py-0.5 transition-colors hover:bg-surface-container-low hover:text-primary"
+          class="min-h-11 rounded-lg px-2 transition-colors hover:bg-surface-container-low hover:text-primary"
           @click="router.push({ name: homeRoute })"
         >
           Beranda Kaprodi

@@ -121,7 +121,7 @@ watch(showAllPeriods, () => {
       <input
         v-model="showAllPeriods"
         type="checkbox"
-        class="rounded border-outline-variant"
+        class="app-choice"
       >
       Lihat semua periode (arsip)
     </label>
@@ -186,7 +186,8 @@ watch(showAllPeriods, () => {
         <button
           type="button"
           data-nav-key="queue"
-          class="flex-1 rounded-lg py-2 text-label-sm transition-colors duration-150"
+          :aria-pressed="tab === 'queue'"
+          class="min-h-11 flex-1 rounded-lg py-2 text-label-sm transition-colors duration-150"
           :class="
             tab === 'queue'
               ? 'font-semibold text-on-primary'
@@ -199,7 +200,8 @@ watch(showAllPeriods, () => {
         <button
           type="button"
           data-nav-key="all"
-          class="flex-1 rounded-lg py-2 text-label-sm transition-colors duration-150"
+          :aria-pressed="tab === 'all'"
+          class="min-h-11 flex-1 rounded-lg py-2 text-label-sm transition-colors duration-150"
           :class="
             tab === 'all'
               ? 'font-semibold text-on-primary'
@@ -226,7 +228,8 @@ watch(showAllPeriods, () => {
     <!-- Desktop table -->
     <div
       v-else-if="items.length"
-      class="hidden overflow-hidden rounded-xl border border-secondary/25 bg-surface lg:block"
+      :key="tab"
+      class="panel-enter hidden overflow-hidden rounded-xl border border-secondary/25 bg-surface lg:block"
     >
       <table class="w-full text-left text-body-sm">
         <thead class="bg-surface-container-low text-label-sm text-on-surface-variant">
@@ -278,7 +281,7 @@ watch(showAllPeriods, () => {
             <td class="px-4 py-3 text-right">
               <button
                 type="button"
-                class="rounded-lg bg-primary px-3 py-1.5 text-label-sm font-semibold text-on-primary hover:opacity-90"
+                class="min-h-11 rounded-lg bg-primary px-3 py-1.5 text-label-sm font-semibold text-on-primary transition-opacity hover:opacity-90"
                 @click="open(p)"
               >
                 Tinjau
@@ -292,6 +295,7 @@ watch(showAllPeriods, () => {
     <!-- Mobile cards -->
     <div
       v-if="!loading && items.length"
+      :key="'mobile-' + tab"
       class="stagger space-y-3 lg:hidden"
     >
       <div
@@ -334,7 +338,7 @@ watch(showAllPeriods, () => {
           <div class="flex-grow" />
           <button
             type="button"
-            class="rounded-lg bg-primary px-4 py-2 text-label-sm font-semibold text-on-primary"
+            class="min-h-11 rounded-lg bg-primary px-4 py-2 text-label-sm font-semibold text-on-primary transition-opacity hover:opacity-90"
             @click="open(p)"
           >
             Tinjau

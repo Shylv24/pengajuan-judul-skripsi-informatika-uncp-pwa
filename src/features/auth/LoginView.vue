@@ -52,6 +52,10 @@ async function afterAuthRedirect() {
 
 async function onSubmitNim() {
   error.value = ''
+  if (!nim.value.trim() || !password.value) {
+    error.value = 'Isi NIM dan kata sandi untuk masuk.'
+    return
+  }
   loading.value = true
   try {
     await auth.signInStudent(nim.value.trim(), password.value)
@@ -101,6 +105,7 @@ async function onGhostCancel() {
     description="Lanjutkan pengajuan judul skripsi Anda."
   >
     <form
+      novalidate
       class="flex flex-col gap-3.5"
       @submit.prevent="onSubmitNim"
     >

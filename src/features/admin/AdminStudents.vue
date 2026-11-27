@@ -350,7 +350,7 @@ onUnmounted(() => {
         <button
           type="button"
           role="tab"
-          class="rounded-lg px-3 py-2 text-label-sm transition-colors"
+          class="min-h-11 rounded-lg px-3 py-2 text-label-sm transition-colors"
           :class="periodTabClass(periodFilter === 'current')"
           :aria-selected="periodFilter === 'current'"
           @click="setPeriodFilter('current')"
@@ -366,7 +366,7 @@ onUnmounted(() => {
         <button
           type="button"
           role="tab"
-          class="rounded-lg px-3 py-2 text-label-sm transition-colors"
+          class="min-h-11 rounded-lg px-3 py-2 text-label-sm transition-colors"
           :class="periodTabClass(periodFilter === 'all')"
           :aria-selected="periodFilter === 'all'"
           @click="setPeriodFilter('all')"
@@ -395,7 +395,7 @@ onUnmounted(() => {
               :key="p.id"
               type="button"
               role="tab"
-              class="rounded-lg px-3 py-1.5 text-label-sm transition-colors"
+              class="min-h-11 rounded-lg px-3 py-1.5 text-label-sm transition-colors"
               :class="periodTabClass(periodFilter === p.id)"
               :aria-selected="periodFilter === p.id"
               @click="setPeriodFilter(p.id)"

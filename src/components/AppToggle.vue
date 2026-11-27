@@ -18,13 +18,18 @@ function toggle() {
     role="switch"
     :aria-checked="modelValue"
     :disabled="disabled"
-    class="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-    :class="modelValue ? 'bg-secondary' : 'bg-outline-variant/70'"
+    class="inline-flex h-11 w-12 shrink-0 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
     @click="toggle"
   >
     <span
-      class="pointer-events-none block h-6 w-6 rounded-full bg-white shadow-sm ring-1 ring-black/5 transition-transform duration-200 ease-out"
-      :class="modelValue ? 'translate-x-5' : 'translate-x-0'"
-    />
+      class="pointer-events-none flex h-7 w-full items-center rounded-full border p-0.5 transition-colors duration-150"
+      :class="modelValue ? 'border-primary bg-primary text-on-primary' : 'border-outline bg-surface-container-low text-on-surface-variant'"
+      aria-hidden="true"
+    >
+      <span
+        class="h-5 w-5 rounded-full bg-current transition-transform duration-150 ease-out"
+        :class="modelValue ? 'translate-x-5' : 'translate-x-0'"
+      />
+    </span>
   </button>
 </template>

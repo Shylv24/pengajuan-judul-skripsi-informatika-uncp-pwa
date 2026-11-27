@@ -119,6 +119,7 @@ onMounted(load)
             <span class="text-label-sm text-on-surface-variant">{{ rule.is_active ? 'Aktif' : 'Nonaktif' }}</span>
             <AppToggle
               :model-value="rule.is_active"
+              :aria-label="'Aktifkan kriteria: ' + (RULE_LABELS[rule.rule_key] ?? rule.rule_key)"
               :disabled="savingKey === rule.rule_key"
               @update:model-value="(v) => toggleActive(rule, v)"
             />
@@ -157,7 +158,8 @@ onMounted(load)
 
     <p
       v-if="message"
-      class="flex items-center gap-1.5 text-caption font-medium text-success"
+      role="status"
+      class="panel-enter flex items-center gap-1.5 text-caption font-medium text-success"
     >
       <CheckCircle2
         class="h-4 w-4"

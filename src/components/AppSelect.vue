@@ -5,6 +5,7 @@ import {
   ListboxButton,
   ListboxOptions,
   ListboxOption,
+  TransitionRoot,
 } from '@headlessui/vue'
 import { ChevronDown, Check } from 'lucide-vue-next'
 
@@ -68,7 +69,7 @@ const buttonId = computed(() => props.inputId ?? defaultId)
 const isActive = ref(true)
 let positioning = false
 
-const heightClass = computed(() => (props.size === 'sm' ? 'h-10' : 'h-11'))
+const heightClass = computed(() => (props.size === 'sm' ? 'h-11 md:h-10' : 'h-11'))
 
 const selectedLabel = computed(() => {
   const hit = props.options.find((o) => o.value === props.modelValue)
@@ -168,42 +169,54 @@ onDeactivated(() => {
         >
           <span class="min-w-0 truncate">{{ selectedLabel }}</span>
           <ChevronDown
-            class="h-4 w-4 shrink-0 text-secondary transition-transform duration-200 data-[headlessui-state=open]:rotate-180"
+            class="h-4 w-4 shrink-0 text-secondary transition-transform duration-200"
+            :class="{ 'rotate-180': open }"
             :stroke-width="2"
           />
         </ListboxButton>
 
         <Teleport to="body">
-          <ListboxOptions
-            :style="panelStyle"
-            class="fixed z-[100] max-h-60 overflow-auto rounded-xl border border-outline-variant/80 bg-surface py-1 shadow-lg shadow-primary/10 focus:outline-none"
+          <TransitionRoot
+            :show="open"
+            as="template"
+            enter="transition-opacity duration-150 ease-out"
+            enter-from="opacity-0"
+            leave="transition-opacity duration-100 ease-in"
+            leave-to="opacity-0"
           >
-            <ListboxOption
-              v-for="opt in options"
-              :key="opt.value === null ? '__null__' : String(opt.value)"
-              v-slot="{ active, selected }"
-              :value="opt.value"
-              :disabled="opt.disabled"
-              as="template"
+            <ListboxOptions
+              static
+              :inert="!open"
+              :style="panelStyle"
+              class="fixed z-[100] max-h-60 overflow-auto rounded-xl border border-outline-variant/80 bg-surface py-1 shadow-lg shadow-primary/10 focus:outline-none"
             >
-              <li
-                class="relative cursor-pointer select-none px-3 py-2.5 text-body-sm"
-                :class="[
-                  active ? 'bg-secondary-container/60 text-on-surface' : 'text-on-surface',
-                  opt.disabled ? 'cursor-not-allowed opacity-50' : '',
-                ]"
+              <ListboxOption
+                v-for="opt in options"
+                :key="opt.value === null ? '__null__' : String(opt.value)"
+                v-slot="{ active, selected }"
+                :value="opt.value"
+                :disabled="opt.disabled"
+                as="template"
               >
-                <span class="flex items-center justify-between gap-2">
-                  <span :class="selected ? 'font-semibold text-secondary' : ''">{{ opt.label }}</span>
-                  <Check
-                    v-if="selected"
-                    class="h-4 w-4 shrink-0 text-secondary"
-                    :stroke-width="2.5"
-                  />
-                </span>
-              </li>
-            </ListboxOption>
-          </ListboxOptions>
+                <li
+                  class="relative flex min-h-11 cursor-pointer select-none items-center px-3 py-2 text-body-sm transition-colors md:min-h-10"
+                  :class="[
+                    active ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface',
+                    opt.disabled ? 'cursor-not-allowed opacity-50' : '',
+                  ]"
+                >
+                  <span class="flex w-full items-center justify-between gap-2">
+                    <span :class="{ 'font-semibold': selected }">{{ opt.label }}</span>
+                    <Check
+                      v-if="selected"
+                      class="h-4 w-4 shrink-0"
+                      :stroke-width="2.5"
+                    />
+                  </span>
+                </li>
+              </ListboxOption>
+            </ListboxOptions>
+          </TransitionRoot>
         </Teleport>
       </div>
     </Listbox>

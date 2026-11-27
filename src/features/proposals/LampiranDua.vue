@@ -79,7 +79,7 @@ onMounted(load)
     >
       <button
         type="button"
-        class="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-body-sm text-on-surface-variant transition-colors hover:bg-surface-variant/60 hover:text-primary"
+        class="flex min-h-11 items-center gap-1.5 rounded-lg px-2 py-1.5 text-body-sm text-on-surface-variant transition-colors hover:bg-surface-variant/60 hover:text-primary"
         @click="goBack"
       >
         <ArrowLeft

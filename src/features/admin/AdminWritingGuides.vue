@@ -11,6 +11,7 @@ import {
   RefreshCw,
 } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
+import ConfirmModal from '@/components/ConfirmModal.vue'
 import AppToggle from '@/components/AppToggle.vue'
 import AppSelect from '@/components/AppSelect.vue'
 import {
@@ -32,6 +33,7 @@ const guides = ref<WritingGuide[]>([])
 const loading = ref(true)
 const saving = ref(false)
 const deleting = ref<string | null>(null)
+const deletionTarget = ref<WritingGuide | null>(null)
 const error = ref('')
 const message = ref('')
 const showCreate = ref(false)
@@ -186,15 +188,10 @@ function editGuide(g: WritingGuide) {
   showCreate.value = true
 }
 
-async function removeGuide(g: WritingGuide) {
-  const confirmPhrase = `HAPUS PANDUAN ${g.title}`
-  const input = window.prompt(
-    `Anda akan menghapus panduan berikut:\n\n"${g.title}"\n\nFile akan dihapus dari storage permanen. Untuk konfirmasi, ketik persis:\n\n${confirmPhrase}`,
-  )
-  if (input !== confirmPhrase) {
-    if (input !== null) error.value = 'Konfirmasi tidak cocok. Panduan tidak dihapus.'
-    return
-  }
+async function removeGuide() {
+  const g = deletionTarget.value
+  if (!g || deleting.value) return
+
   deleting.value = g.id
   error.value = ''
   message.value = ''
@@ -206,6 +203,7 @@ async function removeGuide(g: WritingGuide) {
     error.value = formatSupabaseError(e)
   } finally {
     deleting.value = null
+    deletionTarget.value = null
   }
 }
 
@@ -320,6 +318,7 @@ onMounted(load)
               <span class="mr-2 text-label-sm text-on-surface">Aktif</span>
               <AppToggle
                 :model-value="g.is_active"
+                :aria-label="'Aktifkan panduan: ' + g.title"
                 @update:model-value="toggleActive(g)"
               />
             </div>
@@ -337,6 +336,7 @@ onMounted(load)
             <AppButton
               variant="ghost"
               size="sm"
+              :aria-label="'Edit panduan ' + g.title"
               @click="editGuide(g)"
             >
               <Pencil
@@ -348,7 +348,8 @@ onMounted(load)
               variant="danger"
               size="sm"
               :loading="deleting === g.id"
-              @click="removeGuide(g)"
+              :aria-label="'Hapus panduan ' + g.title"
+              @click="deletionTarget = g"
             >
               <Trash2
                 class="h-4 w-4"
@@ -374,7 +375,7 @@ onMounted(load)
     <!-- Form Tambah/Edit (di-mount saat diperlukan) -->
     <div
       v-if="showCreate"
-      class="rounded-2xl border border-secondary/25 bg-surface p-4 lg:p-5"
+      class="panel-enter rounded-2xl border border-secondary/25 bg-surface p-4 lg:p-5"
     >
       <div class="mb-3 flex items-center justify-between">
         <h3 class="text-headline-md text-primary">
@@ -433,7 +434,7 @@ onMounted(load)
 
         <div class="flex items-center justify-between rounded-xl bg-surface-container-low/60 px-3 py-2">
           <span class="text-body-sm text-on-surface">Tampil setelah judul disetujui</span>
-          <AppToggle v-model="draft.visibleAfterApproval" />
+          <AppToggle v-model="draft.visibleAfterApproval" aria-label="Tampil setelah judul disetujui" />
         </div>
 
         <div
@@ -489,5 +490,17 @@ onMounted(load)
         </div>
       </div>
     </div>
+    <ConfirmModal
+      :open="Boolean(deletionTarget)"
+      :loading="Boolean(deleting)"
+      :confirmation-text="deletionTarget ? 'HAPUS PANDUAN ' + deletionTarget.title : undefined"
+      title="Hapus panduan"
+      confirm-label="Hapus panduan"
+      variant="danger"
+      @cancel="deletionTarget = null"
+      @confirm="removeGuide"
+    >
+      Panduan <strong>{{ deletionTarget?.title }}</strong> beserta file PDF akan dihapus secara permanen.
+    </ConfirmModal>
   </div>
 </template>

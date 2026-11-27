@@ -69,20 +69,12 @@ watch(
     </div>
     <template v-else>
       <RouterView v-slot="{ Component, route }">
-        <Transition
-          v-if="!route.matched.some((r) => r.meta.tabShell)"
-          name="route-fade"
-          mode="out-in"
-        >
+        <Transition name="route-fade" mode="out-in">
           <component
             :is="Component"
-            :key="route.path"
+            :key="route.meta.tabShell ? 'tab-shell' : route.path"
           />
         </Transition>
-        <component
-          :is="Component"
-          v-else
-        />
       </RouterView>
       <OfflineBar />
       <PwaPrompt />

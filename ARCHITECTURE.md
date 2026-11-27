@@ -141,6 +141,7 @@ scripts/          # Smoke / E2E / Superadmin CLI (never bundled)
 - **State & caching:** Server state is fetched through lazy services, cached only in `studentProposals`/`notifications`; UI state lives in Pinia; persisted client state is limited to theme preference, notification read IDs (max 500), PWA install snooze, and Dexie drafts. Admin stats and supervisor load call RPCs first and fall back to client aggregation only when necessary.
 - **Configuration & environment:** `import.meta.env` is read in `lib/supabase/client.ts`, `lib/staffPortal.ts`, `lib/push.ts`, and `lib/swRegister.ts`. Missing Supabase config renders a clear configuration error instead of a blank app; missing VAPID public key hides the push toggle.
 - **Performance:** Route-level code splitting, explicit `manualChunks` (`vendor-core`, `vendor-forms`), lean column selects with pagination, RPC-first dashboards, GPU-only motion, and no large blur/infinite animation on auth pages (Lighthouse regression of 2026-08-12/13).
+- **UI feedback:** `AppDialog` owns overlay transitions and return focus. `ConfirmModal` adds confirmation actions and optional typed verification. `AppSelect` and `AppDisclosure` use Headless UI for keyboard input. Route transitions use a stable shell key so the nested tab cache persists.
 - **Offline & PWA:** Workbox precaches the app shell; `public/push-sw.js` is imported into the generated SW. Updates are surfaced by `PwaPrompt`, never silently forced.
 
 ## 6. Architecture Decision Records (ADRs)

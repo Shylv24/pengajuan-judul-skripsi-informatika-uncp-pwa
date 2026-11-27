@@ -58,8 +58,15 @@ onUnmounted(() => {
   robotsMeta?.remove()
 })
 
-async function onSubmit() {
+async function onSubmit(event: SubmitEvent) {
   error.value = ''
+  const form = event.currentTarget as HTMLFormElement
+  const invalid = form.querySelector<HTMLInputElement>('input:invalid')
+  if (invalid) {
+    error.value = invalid.type === 'email' ? 'Isi alamat email staf yang valid.' : 'Kata sandi wajib diisi.'
+    invalid.focus()
+    return
+  }
   loading.value = true
   try {
     await auth.signInStaff(staffEmail.value.trim(), password.value)
@@ -102,6 +109,7 @@ async function onSubmit() {
       </div>
 
       <form
+        novalidate
         class="space-y-4 rounded-2xl border border-outline-variant bg-surface p-5 sm:p-8"
         @submit.prevent="onSubmit"
       >

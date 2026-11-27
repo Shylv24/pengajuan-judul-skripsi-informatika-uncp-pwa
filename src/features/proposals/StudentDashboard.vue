@@ -443,7 +443,7 @@ onActivated(() => {
           <RouterLink
             v-if="p.status !== 'draft'"
             :to="{ name: 'lampiran-satu', params: { id: p.id } }"
-            class="flex items-center justify-center gap-1.5 border-t border-secondary/20 bg-surface py-2.5 text-label-sm font-medium text-secondary transition-colors hover:bg-surface-container-low"
+            class="flex min-h-11 items-center justify-center gap-1.5 border-t border-secondary/20 bg-surface py-2.5 text-label-sm font-medium text-secondary transition-colors hover:bg-surface-container-low"
           >
             <FileDown
               class="h-4 w-4"
@@ -464,7 +464,7 @@ onActivated(() => {
           <RouterLink
             v-else-if="p.status === 'completed'"
             :to="{ name: 'lampiran-form', params: { id: p.id } }"
-            class="flex items-center justify-center gap-1.5 border-t border-secondary/20 bg-secondary-container/40 py-2.5 text-label-sm font-medium text-on-secondary-container transition-colors hover:bg-secondary-container/70"
+            class="flex min-h-11 items-center justify-center gap-1.5 border-t border-secondary/20 bg-secondary-container/40 py-2.5 text-label-sm font-medium text-on-secondary-container transition-colors hover:bg-secondary-container/70"
           >
             <FileDown
               class="h-4 w-4"
