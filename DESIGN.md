@@ -229,6 +229,7 @@ States: `default` (token fill), `hover` (surface/border shift, not a new hue), `
 ### Form Controls
 
 - Use `AppSelect` for option lists. Its Headless UI panel opens in a portal, follows the trigger on scroll and resize, and fades in and out. Option focus and selection use the active theme.
+- An option can pair its label with a short description, such as the number of students a supervisor advises. Keep that description visible when the label wraps.
 - Inputs: `h-11`/`h-12`, `rounded-xl`, border `secondary` or `outline-variant`; errors show below the field in `text-error`, plus `aria-describedby`.
 - `app-choice` applies themed checkbox and radio indicators to native inputs. `AppToggle` uses a 44 px hit area and an accessible label. `AppDisclosure` animates expandable form content and exposes its expanded state to assistive technology.
 - The announcement scheduler uses labeled date and time fields with examples. The date format is `DD/MM/YYYY`. Automatic rules show WITA and manual schedules use device time. Action and validation messages appear in the application.
@@ -269,6 +270,7 @@ Admin uses two groups, **Operasional** and **Pengaturan**, in the desktop sideba
 - At 1024 px the olive cover and bordered form sit side by side. An inline open-book illustration with an amber bookmark anchors the cover. Smaller screens stack the compact cover above the form.
 - Contour lines move once for 1.5 seconds as the splash closes. Field focus and desktop cover hover shift the background, and the book leaves lift slightly. Reduced motion keeps the illustration and contours still.
 - The form keeps its 44 px touch targets. Focus highlights the active field label and icon, and registration gives inline feedback when the password meets the minimum length.
+- Google profile completion groups the concentration and cohort under **Data akademik**. The form shows the active period and displays the estimated semester when the student selects a cohort.
 
 ### Motion
 

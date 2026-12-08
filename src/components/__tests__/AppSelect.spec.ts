@@ -47,6 +47,36 @@ describe('AppSelect', () => {
     expect(wrapper.get('label').attributes('for')).toBe(wrapper.get('button').attributes('id'))
   })
 
+  it('shows the option description in the button and list while preserving the external help', async () => {
+    const wrapper = mount(AppSelect, {
+      props: {
+        modelValue: 'a',
+        options: [
+          { value: 'a', label: 'Dosen dengan Nama dan Gelar Panjang', description: '3 mahasiswa' },
+          { value: 'b', label: 'Dosen Kedua', description: '0 mahasiswa' },
+        ],
+        label: 'Pembimbing I',
+        describedBy: 'period-help',
+      },
+      attachTo: document.body,
+    })
+
+    try {
+      const button = wrapper.get('button')
+      expect(button.text()).toContain('Dosen dengan Nama dan Gelar Panjang')
+      expect(button.text()).toContain('3 mahasiswa')
+      const description = wrapper.get('.sr-only')
+      expect(button.attributes('aria-describedby')).toBe(`period-help ${description.attributes('id')}`)
+      expect(description.text()).toBe('Dosen dengan Nama dan Gelar Panjang, 3 mahasiswa')
+
+      await button.trigger('click')
+      const items = Array.from(document.body.querySelectorAll('[role="option"]'))
+      expect(items[1]?.textContent).toMatch(/Dosen Kedua\s*0 mahasiswa/)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('emits update when option selected', async () => {
     const wrapper = mount(AppSelect, {
       props: {

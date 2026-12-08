@@ -1,4 +1,5 @@
 import { supabase } from './client'
+import type { Concentration } from './types'
 
 const OAUTH_CALLBACK_PATH = '/auth/callback'
 
@@ -28,15 +29,36 @@ export async function linkGoogleIdentity(): Promise<void> {
   if (error) throw error
 }
 
+export interface StudentOnboardingCohort {
+  academic_period_id: string
+  period_label: string
+  minimum_semester: number
+  maximum_semester: number
+  cohort_year: number
+  estimated_semester: number
+}
+
+export async function listStudentOnboardingCohorts(): Promise<StudentOnboardingCohort[]> {
+  const { data, error } = await supabase.rpc('get_student_onboarding_cohorts')
+  if (error) throw error
+  return (data ?? []) as StudentOnboardingCohort[]
+}
+
 export async function completeGoogleStudentProfile(input: {
   nim: string
   phone: string
   fullName: string
+  concentration: Concentration
+  cohortYear: number
+  academicPeriodId: string | null
 }): Promise<void> {
-  const { error } = await supabase.rpc('complete_google_student_profile', {
+  const { error } = await supabase.rpc('complete_google_student_academic_profile', {
     p_nim: input.nim,
     p_phone: input.phone,
     p_full_name: input.fullName,
+    p_concentration: input.concentration,
+    p_cohort_year: input.cohortYear,
+    p_period_id: input.academicPeriodId,
   })
   if (error) throw error
 }
