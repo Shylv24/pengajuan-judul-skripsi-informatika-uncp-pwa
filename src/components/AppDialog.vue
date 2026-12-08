@@ -5,6 +5,7 @@ import { Dialog, DialogPanel, TransitionChild, TransitionRoot } from '@headlessu
 const props = defineProps<{
   open: boolean
   initialFocus?: HTMLElement | null
+  fallbackFocus?: HTMLElement | null
   panelClass?: string
   centered?: boolean
 }>()
@@ -19,8 +20,9 @@ watch(() => props.open, (open) => {
 async function restoreFocus() {
   await nextTick()
   if (props.open) return
-  if (document.activeElement === document.body && opener?.isConnected) {
-    opener.focus({ preventScroll: true })
+  if (document.activeElement === document.body) {
+    const target = opener?.isConnected ? opener : props.fallbackFocus
+    target?.focus({ preventScroll: true })
   }
   opener = null
 }

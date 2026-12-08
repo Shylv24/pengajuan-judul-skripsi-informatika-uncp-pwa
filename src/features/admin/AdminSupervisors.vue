@@ -1,13 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { DialogTitle } from '@headlessui/vue'
-import AppDialog from '@/components/AppDialog.vue'
+import { computed, reactive, ref, watch } from 'vue'
 import ConfirmModal from '@/components/ConfirmModal.vue'
 import {
   Plus,
   UserCheck,
   UserX,
-  UserCog,
   Search,
   ArrowUpDown,
   ArrowUp,
@@ -17,8 +14,7 @@ import {
   Trash2,
 } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
-import AppSelect from '@/components/AppSelect.vue'
-import TitleSimilarityResults from '@/components/TitleSimilarityResults.vue'
+import AdminSupervisorAssignments from './AdminSupervisorAssignments.vue'
 import {
   addSupervisor,
   deleteSupervisor,
@@ -28,32 +24,15 @@ import {
   validateSupervisorInput,
   type SupervisorWithLoad,
 } from '@/lib/supabase/supervisors'
-import {
-  assignProposalSupervisors,
-  listApprovedForAssignment,
-  type ProposalWithStudent,
-} from '@/lib/supabase/proposals'
-import { getCurrentAcademicPeriodId, listAcademicPeriods } from '@/lib/supabase/academicPeriods'
-import type { AcademicPeriod } from '@/lib/supabase/types'
-import { sendPushNotification } from '@/lib/supabase/notify'
 import { formatSupabaseError } from '@/lib/supabase/errors'
-import { useAuthStore } from '@/stores/auth'
 
 type Panel = 'kelola' | 'penugasan'
-type AssignFilter = 'all' | 'pending' | 'done'
-type AssignSortKey = 'student' | 'nim' | 'title' | 'status' | 'approved_at'
 type DosenSortKey = 'name' | 'nidn' | 'nuptk' | 'bidang' | 'as1' | 'as2' | 'total' | 'active'
-
-const auth = useAuthStore()
 
 const panel = ref<Panel>('penugasan')
 const items = ref<SupervisorWithLoad[]>([])
-const assignments = ref<ProposalWithStudent[]>([])
-const similarityTarget = ref<ProposalWithStudent | null>(null)
-const similarityButtonClass = 'inline-flex min-h-11 items-center rounded text-body-sm font-medium text-primary underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
-const periods = ref<AcademicPeriod[]>([])
-const assignPeriodFilter = ref<'current' | 'all' | string>('all')
-const loading = ref(true)
+const loading = ref(false)
+const loadFailed = ref(false)
 const name = ref('')
 const nidn = ref('')
 const nuptk = ref('')
@@ -66,56 +45,16 @@ const editError = ref('')
 const deletionTarget = ref<SupervisorWithLoad | null>(null)
 const deleting = ref(false)
 const editBusy = ref(false)
-const assignBusy = ref<Record<string, boolean>>({})
-const assignError = ref('')
-const assignOk = ref('')
-
 const dosenQuery = ref('')
-const assignQuery = ref('')
-const assignFilter = ref<AssignFilter>('pending')
-const assignPeriodOptions = computed(() => [
-  { value: 'all', label: 'Semua periode' },
-  { value: 'current', label: 'Semester berjalan' },
-  ...periods.value.map((p) => ({ value: p.id, label: p.label ?? p.id })),
-])
 const dosenSort = ref<{ key: DosenSortKey; dir: 'asc' | 'desc' }>({ key: 'total', dir: 'asc' })
-const assignSort = ref<{ key: AssignSortKey; dir: 'asc' | 'desc' }>({
-  key: 'approved_at',
-  dir: 'desc',
-})
-
-const draft = reactive<Record<string, { s1: string | null; s2: string | null }>>({})
-
 const inputClass =
   'h-11 w-full rounded-xl border border-secondary bg-surface px-3 text-body-sm text-on-surface placeholder:text-outline-variant focus:border-secondary focus:ring-2 focus:ring-secondary'
 
 const editInputClass =
   'h-9 w-full rounded-lg border border-secondary/50 bg-surface px-2.5 text-body-sm text-on-surface focus:border-secondary focus:ring-1 focus:ring-secondary'
 
-function supervisorSelectOptions(p: ProposalWithStudent) {
-  return [
-    { value: null, label: '— pilih —' },
-    ...optionsFor(p).map((s) => ({ value: s.id, label: optionLabel(s) })),
-  ]
-}
-
-function supervisorSelectOptionsS2(p: ProposalWithStudent) {
-  return [
-    { value: null, label: '— belum —' },
-    ...optionsFor(p).map((s) => ({ value: s.id, label: optionLabel(s) })),
-  ]
-}
-
 const searchClass =
   'h-10 w-full rounded-xl border border-outline-variant bg-surface pl-10 pr-3 text-body-sm focus:border-secondary focus:ring-2 focus:ring-secondary'
-
-const activeWithLoad = computed(() => items.value.filter((s) => s.is_active))
-
-const nameById = computed(() => {
-  const map = new Map<string, string>()
-  for (const s of items.value) map.set(s.id, s.full_name)
-  return map
-})
 
 const canAddDosen = computed(() => {
   const input = {
@@ -137,60 +76,11 @@ const canSaveEdit = computed(() => {
   return validateSupervisorInput(input) === null
 })
 
-function optionsFor(p: ProposalWithStudent): SupervisorWithLoad[] {
-  const byId = new Map(items.value.map((s) => [s.id, s]))
-  const selected = [draft[p.id]?.s1, draft[p.id]?.s2, p.supervisor_1_id, p.supervisor_2_id]
-  const extras = selected
-    .filter((id): id is string => Boolean(id))
-    .map((id) => byId.get(id))
-    .filter((s): s is SupervisorWithLoad => s != null && !s.is_active)
-  const seen = new Set<string>()
-  const out: SupervisorWithLoad[] = []
-  for (const s of [...activeWithLoad.value, ...extras]) {
-    if (seen.has(s.id)) continue
-    seen.add(s.id)
-    out.push(s)
-  }
-  return out
-}
-
-function ensureDraft(p: ProposalWithStudent) {
-  if (!draft[p.id]) {
-    draft[p.id] = { s1: p.supervisor_1_id, s2: p.supervisor_2_id }
-  }
-}
-
-function identityLabel(s: SupervisorWithLoad): string {
-  const parts: string[] = []
-  if (s.nidn) parts.push(`NIDN ${s.nidn}`)
-  if (s.nuptk) parts.push(`NUPTK ${s.nuptk}`)
-  return parts.join(' · ')
-}
-
-function optionLabel(s: SupervisorWithLoad): string {
-  const idPart = identityLabel(s)
-  const base = `${s.full_name} — ${s.bidang}`
-  const suffix = idPart ? ` (${idPart})` : ''
-  return `${base}${suffix} · ${s.total} mhs`
-}
-
-function isPending(p: ProposalWithStudent): boolean {
-  return !p.supervisor_1_id || !p.supervisor_2_id
-}
-
 function toggleDosenSort(key: DosenSortKey) {
   if (dosenSort.value.key === key) {
     dosenSort.value = { key, dir: dosenSort.value.dir === 'asc' ? 'desc' : 'asc' }
   } else {
     dosenSort.value = { key, dir: key === 'name' || key === 'nidn' || key === 'nuptk' || key === 'bidang' ? 'asc' : 'asc' }
-  }
-}
-
-function toggleAssignSort(key: AssignSortKey) {
-  if (assignSort.value.key === key) {
-    assignSort.value = { key, dir: assignSort.value.dir === 'asc' ? 'desc' : 'asc' }
-  } else {
-    assignSort.value = { key, dir: key === 'approved_at' ? 'desc' : 'asc' }
   }
 }
 
@@ -237,79 +127,13 @@ const filteredDosen = computed(() => {
   })
 })
 
-const filteredAssignments = computed(() => {
-  const q = assignQuery.value.trim().toLowerCase()
-  let rows = assignments.value
-  if (assignFilter.value === 'pending') rows = rows.filter(isPending)
-  if (assignFilter.value === 'done') rows = rows.filter((p) => !isPending(p))
-  if (q) {
-    rows = rows.filter((p) => {
-      const name = (p.student?.full_name || '').toLowerCase()
-      const nim = (p.student?.nim || '').toLowerCase()
-      const title = (p.proposed_title || '').toLowerCase()
-      const s1 = (nameById.value.get(p.supervisor_1_id || '') || '').toLowerCase()
-      const s2 = (nameById.value.get(p.supervisor_2_id || '') || '').toLowerCase()
-      return (
-        name.includes(q) ||
-        nim.includes(q) ||
-        title.includes(q) ||
-        s1.includes(q) ||
-        s2.includes(q)
-      )
-    })
-  }
-  const { key, dir } = assignSort.value
-  const mul = dir === 'asc' ? 1 : -1
-  return [...rows].sort((a, b) => {
-    switch (key) {
-      case 'student':
-        return (
-          mul *
-          (a.student?.full_name || '').localeCompare(b.student?.full_name || '', 'id')
-        )
-      case 'nim':
-        return mul * (a.student?.nim || '').localeCompare(b.student?.nim || '', 'id')
-      case 'title':
-        return mul * a.proposed_title.localeCompare(b.proposed_title, 'id')
-      case 'status':
-        return mul * (Number(isPending(a)) - Number(isPending(b)))
-      case 'approved_at':
-        return mul * (a.approved_at || '').localeCompare(b.approved_at || '')
-      default:
-        return 0
-    }
-  })
-})
-
-const pendingCount = computed(() => assignments.value.filter(isPending).length)
-const doneCount = computed(() => assignments.value.length - pendingCount.value)
-
-async function loadAssignments() {
-  let periodId: string | null | undefined
-  if (assignPeriodFilter.value === 'current') {
-    periodId = await getCurrentAcademicPeriodId()
-  } else if (assignPeriodFilter.value !== 'all') {
-    periodId = assignPeriodFilter.value
-  }
-
-  const proposals = await listApprovedForAssignment({
-    limit: 500,
-    allPeriods: assignPeriodFilter.value === 'all',
-    periodId: assignPeriodFilter.value === 'all' ? undefined : periodId,
-  })
-  assignments.value = proposals
-  for (const p of proposals) ensureDraft(p)
-}
-
 async function load() {
   loading.value = true
-  assignError.value = ''
+  loadFailed.value = false
   try {
-    const supervisors = await listSupervisorsWithLoad()
-    items.value = supervisors
-    await loadAssignments()
-  } catch (e) {
-    assignError.value = formatSupabaseError(e)
+    items.value = await listSupervisorsWithLoad()
+  } catch {
+    loadFailed.value = true
   } finally {
     loading.value = false
   }
@@ -412,76 +236,14 @@ async function removeDosen() {
   }
 }
 
-async function saveAssignment(p: ProposalWithStudent) {
-  if (!auth.userId) return
-  ensureDraft(p)
-  const d = draft[p.id]
-  const s1 = d.s1
-  const s2 = d.s2
-  assignError.value = ''
-  assignOk.value = ''
-
-  if (!s1) {
-    assignError.value = 'Pembimbing I wajib dipilih.'
-    return
-  }
-  if (s2 && s1 === s2) {
-    assignError.value = 'Pembimbing I dan II tidak boleh orang yang sama.'
-    return
-  }
-
-  assignBusy.value[p.id] = true
-  try {
-    await assignProposalSupervisors({
-      id: p.id,
-      supervisor1Id: s1,
-      supervisor2Id: s2,
-      actorId: auth.userId,
-    })
-    try {
-      await sendPushNotification({
-        userId: p.student_id,
-        title: 'Pembimbing Ditetapkan',
-        body: s2
-          ? 'Admin telah menetapkan Pembimbing I & II untuk judul Anda.'
-          : 'Admin telah menetapkan Pembimbing I. Pembimbing II menyusul.',
-      })
-    } catch {
-      // Best-effort
-    }
-    assignOk.value = `Penugasan untuk ${p.student?.full_name || 'mahasiswa'} disimpan.`
-    await load()
-  } catch (e) {
-    assignError.value = formatSupabaseError(e)
-  } finally {
-    assignBusy.value[p.id] = false
-  }
-}
-
-onMounted(() => {
-  void listAcademicPeriods()
-    .then((rows) => {
-      periods.value = rows
-    })
-    .catch(() => {})
-  void load()
-})
-
-watch(assignPeriodFilter, () => {
-  void loadAssignments().catch((e) => {
-    assignError.value = formatSupabaseError(e)
-  })
+watch(panel, (value) => {
+  if (value === 'kelola') void load()
 })
 </script>
 
 <template>
   <div class="space-y-6">
-    <header class="space-y-3">
-      <p class="text-body-sm text-on-surface-variant">
-        Kelola data dosen pembimbing atau tetapkan Pembimbing I &amp; II setelah judul disetujui.
-        Badge beban membantu pembagian merata (tanpa kuota keras).
-      </p>
-
+    <header>
       <div
         class="inline-flex rounded-xl border border-outline-variant bg-surface-container-low p-1"
         role="group"
@@ -516,305 +278,13 @@ watch(assignPeriodFilter, () => {
       </div>
     </header>
 
-    <!-- Penugasan -->
-    <section
-      v-if="panel === 'penugasan'"
-      class="panel-enter space-y-3"
-    >
-      <div class="flex flex-wrap items-center gap-2">
-        <UserCog
-          class="h-5 w-5 text-secondary"
-          :stroke-width="2"
-        />
-        <h3 class="text-body-md font-semibold text-primary">
-          Penugasan pembimbing
-        </h3>
-      </div>
-
-      <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div class="flex flex-wrap gap-1.5">
-          <button
-            v-for="f in [
-              { id: 'pending' as const, label: `Belum lengkap (${pendingCount})` },
-              { id: 'done' as const, label: `Sudah lengkap (${doneCount})` },
-              { id: 'all' as const, label: `Semua (${assignments.length})` },
-            ]"
-            :key="f.id"
-            type="button"
-            class="min-h-11 rounded-full px-3 py-1.5 text-label-sm font-semibold transition-colors"
-            :class="
-              assignFilter === f.id
-                ? 'bg-secondary text-on-secondary'
-                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
-            "
-            :aria-pressed="assignFilter === f.id"
-            @click="assignFilter = f.id"
-          >
-            {{ f.label }}
-          </button>
-        </div>
-        <div class="flex w-full flex-col gap-3 sm:flex-row sm:items-end lg:w-auto">
-          <AppSelect
-            v-model="assignPeriodFilter"
-            label="Gelombang"
-            :options="assignPeriodOptions"
-            size="sm"
-            class="w-full sm:w-52"
-          />
-          <div class="relative w-full sm:min-w-[14rem] lg:max-w-sm">
-            <Search
-              class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline"
-              :stroke-width="1.75"
-            />
-            <input
-              v-model="assignQuery"
-              type="search"
-              placeholder="Cari nama, NIM, judul, atau dosen…"
-              :class="searchClass"
-            >
-          </div>
-        </div>
-      </div>
-
-      <p
-        v-if="assignError"
-        class="rounded-xl bg-error-container px-4 py-3 text-body-sm text-on-error-container"
-        role="alert"
-      >
-        {{ assignError }}
-      </p>
-      <p
-        v-if="assignOk"
-        class="rounded-xl bg-secondary-container/50 px-4 py-3 text-body-sm text-on-secondary-container"
-        role="status"
-      >
-        {{ assignOk }}
-      </p>
-
-      <div
-        v-if="loading"
-        class="space-y-2"
-      >
-        <div
-          v-for="i in 3"
-          :key="i"
-          class="h-16 animate-pulse rounded-xl border border-secondary/20 bg-surface"
-        />
-      </div>
-
-      <div
-        v-else-if="filteredAssignments.length"
-        class="hidden overflow-hidden rounded-xl border border-secondary/25 bg-surface lg:block"
-      >
-        <div class="scrollbar-hide overflow-x-auto">
-          <table class="w-full min-w-[720px] text-left text-body-sm">
-            <thead class="bg-surface-container-low text-label-sm text-on-surface-variant">
-              <tr>
-                <th class="px-3 py-3">
-                  <button
-                    type="button"
-                    class="inline-flex items-center gap-1 font-medium hover:text-primary"
-                    @click="toggleAssignSort('student')"
-                  >
-                    Mahasiswa
-                    <component
-                      :is="sortIcon(assignSort.key === 'student', assignSort.dir)"
-                      class="h-3.5 w-3.5"
-                      :stroke-width="2"
-                    />
-                  </button>
-                </th>
-                <th class="px-3 py-3">
-                  <button
-                    type="button"
-                    class="inline-flex items-center gap-1 font-medium hover:text-primary"
-                    @click="toggleAssignSort('nim')"
-                  >
-                    NIM
-                    <component
-                      :is="sortIcon(assignSort.key === 'nim', assignSort.dir)"
-                      class="h-3.5 w-3.5"
-                      :stroke-width="2"
-                    />
-                  </button>
-                </th>
-                <th class="px-3 py-3">
-                  <button
-                    type="button"
-                    class="inline-flex items-center gap-1 font-medium hover:text-primary"
-                    @click="toggleAssignSort('title')"
-                  >
-                    Judul
-                    <component
-                      :is="sortIcon(assignSort.key === 'title', assignSort.dir)"
-                      class="h-3.5 w-3.5"
-                      :stroke-width="2"
-                    />
-                  </button>
-                </th>
-                <th class="px-3 py-3">
-                  <button
-                    type="button"
-                    class="inline-flex items-center gap-1 font-medium hover:text-primary"
-                    @click="toggleAssignSort('status')"
-                  >
-                    Status
-                    <component
-                      :is="sortIcon(assignSort.key === 'status', assignSort.dir)"
-                      class="h-3.5 w-3.5"
-                      :stroke-width="2"
-                    />
-                  </button>
-                </th>
-                <th class="px-3 py-3 font-medium">
-                  Pembimbing I
-                </th>
-                <th class="px-3 py-3 font-medium">
-                  Pembimbing II
-                </th>
-                <th class="px-3 py-3 font-medium text-right">
-                  Aksi
-                </th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-outline-variant/40">
-              <tr
-                v-for="p in filteredAssignments"
-                :key="p.id"
-                class="align-top"
-              >
-                <td class="px-3 py-3 font-semibold text-primary">
-                  {{ p.student?.full_name || '—' }}
-                </td>
-                <td class="px-3 py-3 text-on-surface-variant">
-                  {{ p.student?.nim || '—' }}
-                </td>
-                <td class="max-w-[14rem] px-3 py-3 text-on-surface-variant">
-                  <span class="line-clamp-2">{{ p.proposed_title }}</span>
-                  <button
-                    type="button"
-                    :class="similarityButtonClass"
-                    @click="similarityTarget = p"
-                  >
-                    Lihat kemiripan
-                  </button>
-                </td>
-                <td class="px-3 py-3">
-                  <span
-                    class="rounded-full px-2 py-0.5 text-caption font-semibold"
-                    :class="
-                      isPending(p)
-                        ? 'bg-tertiary-fixed-dim/30 text-on-tertiary-fixed-variant'
-                        : 'bg-secondary-container text-on-secondary-container'
-                    "
-                  >
-                    {{ isPending(p) ? 'Belum lengkap' : 'Lengkap' }}
-                  </span>
-                </td>
-                <td
-                  v-if="draft[p.id]"
-                  class="px-3 py-3"
-                >
-                  <AppSelect
-                    v-model="draft[p.id].s1"
-                    :options="supervisorSelectOptions(p)"
-                    size="sm"
-                    @open="ensureDraft(p)"
-                  />
-                </td>
-                <td
-                  v-if="draft[p.id]"
-                  class="px-3 py-3"
-                >
-                  <AppSelect
-                    v-model="draft[p.id].s2"
-                    :options="supervisorSelectOptionsS2(p)"
-                    size="sm"
-                    @open="ensureDraft(p)"
-                  />
-                </td>
-                <td class="px-3 py-3 text-right">
-                  <AppButton
-                    size="sm"
-                    variant="tonal"
-                    :loading="Boolean(assignBusy[p.id])"
-                    @click="saveAssignment(p)"
-                  >
-                    Simpan
-                  </AppButton>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <ul
-        v-if="!loading && filteredAssignments.length"
-        class="space-y-3 lg:hidden"
-      >
-        <li
-          v-for="p in filteredAssignments"
-          :key="p.id"
-          class="space-y-3 rounded-2xl border border-secondary/20 bg-surface p-4"
-        >
-          <template v-if="draft[p.id]">
-            <div>
-              <p class="font-semibold text-primary">
-                {{ p.student?.full_name || 'Mahasiswa' }}
-              </p>
-              <p class="text-caption text-on-surface-variant">
-                {{ p.student?.nim || 'Tanpa NIM' }}
-              </p>
-              <p class="mt-1 line-clamp-2 text-body-sm text-on-surface-variant">
-                {{ p.proposed_title }}
-              </p>
-              <button
-                type="button"
-                :class="similarityButtonClass"
-                @click="similarityTarget = p"
-              >
-                Lihat kemiripan
-              </button>
-            </div>
-            <div class="grid grid-cols-1 gap-2">
-              <AppSelect
-                v-model="draft[p.id].s1"
-                label="Pembimbing I *"
-                :options="supervisorSelectOptions(p)"
-                @open="ensureDraft(p)"
-              />
-              <AppSelect
-                v-model="draft[p.id].s2"
-                label="Pembimbing II"
-                :options="supervisorSelectOptionsS2(p)"
-                @open="ensureDraft(p)"
-              />
-            </div>
-            <AppButton
-              size="sm"
-              variant="tonal"
-              block
-              :loading="Boolean(assignBusy[p.id])"
-              @click="saveAssignment(p)"
-            >
-              Simpan penugasan
-            </AppButton>
-          </template>
-        </li>
-      </ul>
-
-      <p
-        v-else-if="!loading"
-        class="py-8 text-center text-body-sm text-on-surface-variant"
-      >
-        Tidak ada data penugasan yang cocok.
-      </p>
-    </section>
+    <KeepAlive>
+      <AdminSupervisorAssignments v-if="panel === 'penugasan'" />
+    </KeepAlive>
 
     <!-- Kelola Dosen -->
     <section
-      v-else
+      v-if="panel === 'kelola'"
       class="panel-enter space-y-3"
     >
       <div class="flex flex-wrap items-center gap-2">
@@ -904,7 +374,7 @@ watch(assignPeriodFilter, () => {
       </div>
 
       <div
-        v-if="!loading && filteredDosen.length"
+        v-if="!loading && !loadFailed && filteredDosen.length"
         class="hidden overflow-hidden rounded-xl border border-secondary/25 bg-surface lg:block"
       >
         <div class="scrollbar-hide overflow-x-auto">
@@ -1161,7 +631,7 @@ watch(assignPeriodFilter, () => {
       </div>
 
       <ul
-        v-if="!loading && filteredDosen.length"
+        v-if="!loading && !loadFailed && filteredDosen.length"
         class="space-y-2 lg:hidden"
       >
         <li
@@ -1259,6 +729,23 @@ watch(assignPeriodFilter, () => {
         </li>
       </ul>
 
+      <div
+        v-else-if="loadFailed"
+        class="grid justify-items-center gap-3 py-6"
+      >
+        <p
+          role="alert"
+          class="text-body-sm text-error"
+        >
+          Daftar dosen gagal dimuat.
+        </p>
+        <AppButton
+          variant="tonal"
+          @click="load"
+        >
+          Coba lagi
+        </AppButton>
+      </div>
       <p
         v-else-if="!loading"
         class="py-6 text-center text-body-sm text-on-surface-variant"
@@ -1266,26 +753,6 @@ watch(assignPeriodFilter, () => {
         Belum ada dosen terdaftar / cocok dengan pencarian.
       </p>
     </section>
-    <AppDialog
-      :open="Boolean(similarityTarget)"
-      panel-class="max-w-xl p-5"
-      @close="similarityTarget = null"
-    >
-      <DialogTitle class="text-headline-md text-primary">
-        Kemiripan judul
-      </DialogTitle>
-      <template v-if="similarityTarget">
-        <p class="mb-4 mt-1 wrap-anywhere text-body-md font-medium text-on-surface">
-          {{ similarityTarget.proposed_title }}
-        </p>
-        <TitleSimilarityResults :proposal-id="similarityTarget.id" />
-      </template>
-      <div class="mt-5 flex justify-end">
-        <AppButton variant="ghost" @click="similarityTarget = null">
-          Tutup
-        </AppButton>
-      </div>
-    </AppDialog>
     <ConfirmModal
       :open="Boolean(deletionTarget)"
       :loading="deleting"
@@ -1296,7 +763,10 @@ watch(assignPeriodFilter, () => {
       @confirm="removeDosen"
     >
       Data <strong>{{ deletionTarget?.full_name }}</strong> akan dihapus secara permanen.
-      <span v-if="deletionTarget?.total" class="mt-2 block">
+      <span
+        v-if="deletionTarget?.total"
+        class="mt-2 block"
+      >
         Penugasan dosen sebagai pembimbing untuk {{ deletionTarget.total }} pengajuan juga akan dihapus.
       </span>
     </ConfirmModal>

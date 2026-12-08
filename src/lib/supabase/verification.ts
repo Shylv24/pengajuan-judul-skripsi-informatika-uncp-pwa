@@ -27,22 +27,33 @@ export async function getMyLatestVerificationRequest(): Promise<EligibilityVerif
 }
 
 export type VerificationRequestWithStudent = EligibilityVerificationRequest & {
-  student: Pick<Profile, 'id' | 'full_name' | 'nim' | 'phone' | 'email' | 'cohort_year' | 'concentration'>
+  student: Pick<Profile,
+    | 'id' | 'full_name' | 'nim' | 'phone' | 'email' | 'cohort_year' | 'concentration'
+    | 'total_sks' | 'current_semester' | 'pdk_completed' | 'is_registered_current_semester'
+  > | null
 }
 
-export async function listPendingVerificationRequests(): Promise<VerificationRequestWithStudent[]> {
-  const { data, error } = await supabase
+export async function listPendingVerificationRequests(page?: {
+  offset: number
+  limit: number
+}): Promise<VerificationRequestWithStudent[]> {
+  let query = supabase
     .from('eligibility_verification_requests')
     .select(
       `
       *,
       student:profiles!eligibility_verification_requests_student_id_fkey (
-        id, full_name, nim, phone, email, cohort_year, concentration
+        id, full_name, nim, phone, email, cohort_year, concentration,
+        total_sks, current_semester, pdk_completed, is_registered_current_semester
       )
     `,
     )
     .eq('status', 'pending')
     .order('created_at', { ascending: true })
+  if (page) {
+    query = query.order('id').range(page.offset, page.offset + page.limit - 1)
+  }
+  const { data, error } = await query
   if (error) throw error
   return (data ?? []) as VerificationRequestWithStudent[]
 }
@@ -78,16 +89,13 @@ export async function reviewVerificationRequest(input: {
 }): Promise<void> {
   const now = new Date().toISOString()
 
-  const profileUpdate: Partial<Profile> = { ...input.profilePatch }
   if (input.status === 'approved') {
-    profileUpdate.eligibility_verified_at = now
+    const { error: profileErr } = await supabase
+      .from('profiles')
+      .update({ ...input.profilePatch, eligibility_verified_at: now })
+      .eq('id', input.studentId)
+    if (profileErr) throw profileErr
   }
-
-  const { error: profileErr } = await supabase
-    .from('profiles')
-    .update(profileUpdate)
-    .eq('id', input.studentId)
-  if (profileErr) throw profileErr
 
   const { error: reqErr } = await supabase
     .from('eligibility_verification_requests')

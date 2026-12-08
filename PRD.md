@@ -127,6 +127,7 @@
   - **WHEN** an admin imports a payment CSV that matches the NIM and `check_student_eligibility` returns `ok`
   - **THEN** the request becomes approved and registration is true
   - **AND** unmatched NIMs remain in the manual queue.
+- **Manual review:** Admin can search all pending requests by name or NIM, starting with the oldest requests. A paginated list opens one student at a time with the current profile values. After a successful approval, admin can continue to the next matching request.
 - **Validation & Constraints:** CSV requires `nim`; `paid_at` is optional; the import is audited per batch in `payment_imports`. When `use_payment_import` is active, `check_student_eligibility` **prefers** `payment_records` for the current period and falls back to `profiles.is_registered_current_semester`.
 
 #### `REQ-ELIG-03`: Submission windows per current period `(P0)` `Implemented`
@@ -267,6 +268,7 @@
   - **THEN** the RPC sets both ids, logs the action, and flips status to `completed`
   - **AND** assigning only one supervisor (or clearing one) sets the status back to `approved`; the RPC accepts proposals in `approved` or `completed`
   - **AND** load counts (`supervisor_load_stats`) inform distribution without blocking.
+- **Assignment view:** Admin starts with incomplete assignments for the current semester. A paginated list shows assigned supervisors, with search, sorting, and filters for status and period. The assignment dialog shows the full title, archive similarity, and supervisor options with field and current-semester load.
 - **Validation & Constraints:** Clearing a supervisor on a `completed` proposal regresses it to `approved`; read load stats after the change.
 
 #### `REQ-ADM-04`: Form fields and research themes `(P1)` `Verified`

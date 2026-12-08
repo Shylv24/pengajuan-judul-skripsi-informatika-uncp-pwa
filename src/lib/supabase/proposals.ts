@@ -284,6 +284,7 @@ export async function assignProposalSupervisors(input: {
 /** Approved / completed proposals for admin supervisor assignment. */
 export async function listApprovedForAssignment(opts?: {
   limit?: number
+  offset?: number
   periodId?: string | null
   allPeriods?: boolean
 }): Promise<ProposalWithStudent[]> {
@@ -293,7 +294,10 @@ export async function listApprovedForAssignment(opts?: {
     .select(`${PROPOSAL_LIST_COLUMNS}, student:profiles!proposals_student_id_fkey(id, full_name, nim)`)
     .in('status', ['approved', 'completed'])
     .order('approved_at', { ascending: false })
-    .limit(limit)
+  const offset = opts?.offset
+  query = offset === undefined
+    ? query.limit(limit)
+    : query.order('id').range(offset, offset + limit - 1)
   if (!opts?.allPeriods) {
     const periodId = opts?.periodId ?? (await getCurrentAcademicPeriodId())
     if (periodId) query = query.eq('academic_period_id', periodId)

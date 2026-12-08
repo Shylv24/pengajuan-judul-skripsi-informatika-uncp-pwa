@@ -1,11 +1,12 @@
 # TASKS.md — UNCP Skripsi Proposal PWA Execution & Session Memory
 
-> **Active Milestone:** v1.0 title-submission PWA · **Last Updated:** `2026-11-27`
+> **Active Milestone:** v1.0 title-submission PWA · **Last Updated:** `2026-12-08`
 > **Contract Links:** [`AGENTS.md`](AGENTS.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`PRD.md`](PRD.md) · [`DESIGN.md`](DESIGN.md)
 
 ## 1. 🔄 Session State & Handoff
 
 - **Current Active Task:** `Task 6.2 — On-device UAT sign-off`.
+- **Admin verification and assignment UX (2026-12-08).** Implemented the paginated queues for `REQ-ELIG-02` and `REQ-ADM-03` in `AdminVerification.vue` and `AdminSupervisorAssignments.vue`. Verification prefills the profile and advances within the search after approval. Assignment defaults to incomplete proposals in the current semester and keeps the search and filter after a save. The detail view shows title similarity, supervisor field, and load. Typecheck, focused lint, 164 Vitest tests, and the PWA build passed. Chrome exercised both queues with 206 fixture rows at 320, 390, and 1440 px, including retry, focus, and save flows. Evidence is in `.frontend-qa.local/admin-queue-evidence/`. Repository-wide lint reports errors in generated QA assets. Task 6.2 remains open for on-device UAT.
 - **Theme and motion audit (2026-11-27):** Added themed dialogs, disclosures, choice controls, and validation feedback. Verified 270 Chrome route combinations and 108 follow-up checks across roles, themes, and viewport sizes. Focused interactions covered keyboard navigation, reduced motion, typed confirmations, notification scheduling, and modal focus. Build, typecheck, and 161 Vitest tests passed. [Audit details](docs/REVIEW.md#16-audit-tema-dan-transisi-lintas-peran-2026-11-27)
 - **Session Status:** Cross-role UX audit completed locally. The five P1 findings are prioritized in [REVIEW §15](docs/REVIEW.md#15-audit-pengalaman-pengguna-mahasiswa-kaprodi-dan-admin-2026-11-27). The title and reference workflow passed its Supabase staging smoke test. On-device UAT remains open.
 - **Title and reference feature (2026-11-27):** Implemented `REQ-REV-04` and updated `REQ-PROP-03`. Kaprodi and Admin share the title results component. Students can enter a citation or verify a public PDF link. Migrations `0037` and `0038` add the archive RPC, link verification state, submission guard, and legacy PDF reads.
