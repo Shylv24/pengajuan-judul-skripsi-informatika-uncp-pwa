@@ -14,11 +14,13 @@ const profile: Profile = {
   pdk_completed: false, is_registered_current_semester: false, eligibility_verified_at: null,
   created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z',
 }
-const ganjil = [
-  { academic_period_id: 'ganjil', period_label: '2026/2027 Ganjil', minimum_semester: 7, maximum_semester: 14, cohort_year: 2023, estimated_semester: 7 },
-  { academic_period_id: 'ganjil', period_label: '2026/2027 Ganjil', minimum_semester: 7, maximum_semester: 14, cohort_year: 2021, estimated_semester: 11 },
-  { academic_period_id: 'ganjil', period_label: '2026/2027 Ganjil', minimum_semester: 7, maximum_semester: 14, cohort_year: 2020, estimated_semester: 13 },
-]
+const ganjil = ([
+  [2026, 1], [2025, 3], [2024, 5], [2023, 7], [2022, 9], [2021, 11], [2020, 13],
+] as const).map(([year, semester]) => ({
+  academic_period_id: 'ganjil', period_label: '2026/2027 Ganjil', minimum_semester: 1,
+  maximum_semester: 14, cohort_year: year, estimated_semester: semester,
+}))
+const rules = [{ rule_key: 'min_semester', rule_value: '7', is_active: false }]
 let CompleteGoogleProfileView: Component
 let useAuthStore: typeof import('@/stores/auth').useAuthStore
 let mounted: VueWrapper | undefined
@@ -63,20 +65,24 @@ async function mountProfile() {
 
 async function choose(view: VueWrapper, label: string, option: string) {
   const selectLabel = view.findAll('label').find((item) => item.text() === label)!
-  await view.get(`[id="${selectLabel.attributes('for')}"]`).trigger('click')
-  const items = Array.from(document.body.querySelectorAll<HTMLElement>('[role="option"]'))
+  const selectButton = view.get(`[id="${selectLabel.attributes('for')}"]`)
+  await selectButton.trigger('click')
+  const listbox = document.getElementById(selectButton.attributes('aria-controls') ?? '')
+  const items = Array.from(listbox?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])
   const selected = items.find((item) => item.textContent?.trim() === option)
   expect(selected).toBeDefined()
-  expect(items.map((item) => item.textContent?.trim())).not.toContain('2024')
-  expect(items.map((item) => item.textContent?.trim())).not.toContain('2019')
+  if (label === 'Angkatan') {
+    expect(items.map((item) => item.textContent?.trim())).toEqual(['2023', '2022', '2021', '2020'])
+  }
   selected?.click()
   await flushPromises()
 }
 
-it('saves an older cohort and concentration with the active period while displaying only an estimated semester', async () => {
+it('hides cohorts below semester seven even when the eligibility rule is inactive, and saves an eligible choice', async () => {
   const writes: unknown[] = []
   fetchFixture.mockImplementation(async (input, init) => {
     const path = new URL(String(input)).pathname
+    if (path.endsWith('/eligibility_rules')) return Response.json(rules)
     if (path.endsWith('/get_student_onboarding_cohorts')) return Response.json(ganjil)
     if (path.endsWith('/get_nim_registration_info')) return Response.json({ registered: false })
     if (path.endsWith('/complete_google_student_academic_profile')) {
@@ -105,10 +111,14 @@ it('saves an older cohort and concentration with the active period while display
 })
 
 it('explains why cohorts are unavailable and reloads them when an active semester is set', async () => {
-  fetchFixture.mockResolvedValueOnce(Response.json([]))
-  fetchFixture.mockImplementation(async () => Response.json(ganjil.map((cohort) => ({
-    ...cohort, academic_period_id: 'genap', period_label: '2026/2027 Genap', estimated_semester: cohort.estimated_semester + 1,
-  }))))
+  let cohortLoads = 0
+  fetchFixture.mockImplementation(async (input) => {
+    if (new URL(String(input)).pathname.endsWith('/eligibility_rules')) return Response.json(rules)
+    if (++cohortLoads === 1) return Response.json([])
+    return Response.json(ganjil.map((cohort) => ({
+      ...cohort, academic_period_id: 'genap', period_label: '2026/2027 Genap', estimated_semester: cohort.estimated_semester + 1,
+    })))
+  })
 
   const { view } = await mountProfile()
   expect(view.text()).toContain('Pilihan angkatan belum tersedia.')

@@ -6,6 +6,7 @@ import { isValidNim, isValidPhone } from '@/lib/nimAuth'
 import { useAuthStore } from '@/stores/auth'
 import { getNimRegistrationInfo } from '@/lib/supabase/identityIntegrity'
 import { listStudentOnboardingCohorts, type StudentOnboardingCohort } from '@/lib/supabase/googleAuth'
+import { listRules } from '@/lib/supabase/schedules'
 import { CONCENTRATION_LABELS, type Concentration } from '@/lib/supabase/types'
 import AppButton from '@/components/AppButton.vue'
 import AppSelect from '@/components/AppSelect.vue'
@@ -63,7 +64,18 @@ async function loadCohorts() {
   cohortLoading.value = true
   cohortLoadFailed.value = false
   try {
-    cohorts.value = await listStudentOnboardingCohorts()
+    const [choices, rules] = await Promise.all([listStudentOnboardingCohorts(), listRules()])
+    const configuredMinimum = Number(rules.find((rule) => rule.rule_key === 'min_semester')?.rule_value)
+    if (!Number.isInteger(configuredMinimum) || configuredMinimum < 1) {
+      throw new Error('The cohort picker requires a valid minimum semester setting')
+    }
+
+    cohorts.value = choices.flatMap((choice) => {
+      const minimumSemester = Math.max(configuredMinimum, choice.minimum_semester)
+      return choice.estimated_semester >= minimumSemester || choice.cohort_year === recordedCohort
+        ? [{ ...choice, minimum_semester: minimumSemester }]
+        : []
+    })
   } catch {
     cohorts.value = []
     cohortLoadFailed.value = true

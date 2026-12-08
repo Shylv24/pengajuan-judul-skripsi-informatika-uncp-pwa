@@ -64,7 +64,7 @@
   - **THEN** a session is created, and a student without a NIM is redirected to `/lengkapi-profil`
   - **AND** a Google account with no local profile shows the "Akun belum terdaftar" popup with "Daftar dengan NIM" / "Batal".
 - **Validation & Constraints:** Google profile completion requires full name, a unique NIM, phone, concentration, and cohort. `google_email` may differ from the synthetic email.
-- **Academic data:** Students can fill concentration and cohort once when completing their Google profile. Cohort choices range from the active minimum semester through an estimate of semester 14. In Ganjil, the starting cohort year is semester one, and in Genap it is semester two. Each earlier intake year adds two semesters. The form shows the estimated calendar semester. Admin verification supplies the official semester used for eligibility.
+- **Academic data:** Students can fill concentration and cohort once when completing their Google profile. The cohort picker shows estimates from the configured semester minimum through semester 14. It uses the stored minimum even when the proposal eligibility rule is inactive. In Ganjil, the starting cohort year is semester one, and in Genap it is semester two. Each earlier intake year adds two semesters. Admin verification supplies the official semester used for eligibility.
 
 #### `REQ-AUTH-02`: NIM + password sign-in and registration `(P0)` `Implemented`
 - **Description:** Students may authenticate with NIM and a password, using a synthetic email internally.
