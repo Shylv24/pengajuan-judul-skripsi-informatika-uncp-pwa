@@ -268,7 +268,7 @@
   - **THEN** the RPC sets both ids, logs the action, and flips status to `completed`
   - **AND** assigning only one supervisor (or clearing one) sets the status back to `approved`; the RPC accepts proposals in `approved` or `completed`
   - **AND** load counts (`supervisor_load_stats`) inform distribution without blocking.
-- **Assignment view:** Admin starts with incomplete assignments for the current semester. A paginated list shows assigned supervisors, with search, sorting, and filters for status and period. The assignment dialog shows the full title, archive similarity, and supervisor options with field and current-semester load.
+- **Assignment view:** Admin starts with incomplete assignments for the current semester. A paginated list shows assigned supervisors, with search, sorting, and filters for status and period. The assignment dialog shows the full title, archive similarity, and supervisor options with name and current-semester load. The selected supervisors’ expertise, NIDN, and NUPTK appear in expandable details when available.
 - **Validation & Constraints:** Clearing a supervisor on a `completed` proposal regresses it to `approved`; read load stats after the change.
 
 #### `REQ-ADM-04`: Form fields and research themes `(P1)` `Verified`

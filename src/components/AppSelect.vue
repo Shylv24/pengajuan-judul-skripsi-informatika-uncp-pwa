@@ -12,6 +12,7 @@ import { ChevronDown, Check } from 'lucide-vue-next'
 export interface AppSelectOption {
   value: string | number | null
   label: string
+  description?: string
   disabled?: boolean
 }
 
@@ -66,18 +67,17 @@ const anchorRef = ref<HTMLElement | null>(null)
 const panelStyle = ref<Record<string, string>>({})
 const defaultId = useId()
 const buttonId = computed(() => props.inputId ?? defaultId)
+const selectionDescriptionId = `${defaultId}-description`
 const isActive = ref(true)
 let positioning = false
 
 const heightClass = computed(() => (props.size === 'sm' ? 'h-11 md:h-10' : 'h-11'))
 
-const selectedLabel = computed(() => {
-  const hit = props.options.find((o) => o.value === props.modelValue)
-  return hit?.label ?? props.placeholder
-})
-
-const isPlaceholder = computed(
-  () => !props.options.some((o) => o.value === props.modelValue),
+const selectedOption = computed(() => props.options.find((option) => option.value === props.modelValue))
+const selectedLabel = computed(() => selectedOption.value?.label ?? props.placeholder)
+const buttonDescription = computed(() =>
+  [props.describedBy, selectedOption.value?.description ? selectionDescriptionId : undefined]
+    .filter(Boolean).join(' ') || undefined,
 )
 
 function syncPanelPosition() {
@@ -136,7 +136,7 @@ onDeactivated(() => {
 </script>
 
 <template>
-  <div class="space-y-1">
+  <div class="min-w-0 space-y-1">
     <label
       v-if="label"
       :for="buttonId"
@@ -146,13 +146,13 @@ onDeactivated(() => {
     </label>
     <Listbox
       v-if="isActive"
-      v-slot="{ open }"
+      v-slot="{ open: isOpen }"
       :model-value="modelValue"
       :disabled="disabled"
       @update:model-value="emit('update:modelValue', $event)"
     >
       <ListboxOpenSync
-        :open="open"
+        :open="isOpen"
         @opened="onListboxOpened"
         @closed="onListboxClosed"
       />
@@ -162,22 +162,43 @@ onDeactivated(() => {
       >
         <ListboxButton
           :id="buttonId"
-          :aria-describedby="describedBy"
+          :aria-describedby="buttonDescription"
           :aria-invalid="invalid || undefined"
           class="flex w-full items-center justify-between gap-2 rounded-xl border border-outline-variant bg-surface px-3 text-left text-body-sm transition-all focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary disabled:cursor-not-allowed disabled:bg-surface-container-low disabled:opacity-70"
-          :class="[heightClass, isPlaceholder ? 'text-on-surface-variant' : 'text-on-surface', invalid && 'border-error']"
+          :class="[
+            selectedOption?.description ? 'min-h-11 py-2' : heightClass,
+            selectedOption ? 'text-on-surface' : 'text-on-surface-variant',
+            invalid && 'border-error',
+          ]"
         >
-          <span class="min-w-0 truncate">{{ selectedLabel }}</span>
+          <span class="flex min-w-0 flex-1 items-center justify-between gap-x-2 gap-y-1 max-[360px]:flex-col max-[360px]:items-start">
+            <span
+              class="max-w-full min-w-0 flex-1"
+              :class="selectedOption?.description ? 'line-clamp-2 wrap-anywhere' : 'truncate'"
+              :title="selectedOption?.description ? selectedLabel : undefined"
+            >{{ selectedLabel }}</span>
+            <span
+              v-if="selectedOption?.description"
+              class="shrink-0 rounded-full border border-outline-variant px-2 py-0.5 text-caption whitespace-nowrap tabular-nums text-on-surface-variant"
+              aria-hidden="true"
+            >{{ selectedOption.description }}</span>
+          </span>
           <ChevronDown
+            aria-hidden="true"
             class="h-4 w-4 shrink-0 text-secondary transition-transform duration-200"
-            :class="{ 'rotate-180': open }"
+            :class="{ 'rotate-180': isOpen }"
             :stroke-width="2"
           />
         </ListboxButton>
+        <span
+          v-if="selectedOption?.description"
+          :id="selectionDescriptionId"
+          class="sr-only"
+        >{{ label ? `${selectedLabel}, ${selectedOption.description}` : selectedOption.description }}</span>
 
         <Teleport to="body">
           <TransitionRoot
-            :show="open"
+            :show="isOpen"
             as="template"
             enter="transition-opacity duration-150 ease-out"
             enter-from="opacity-0"
@@ -186,7 +207,7 @@ onDeactivated(() => {
           >
             <ListboxOptions
               static
-              :inert="!open"
+              :inert="!isOpen"
               :style="panelStyle"
               class="fixed z-[100] max-h-60 overflow-auto rounded-xl border border-outline-variant/80 bg-surface py-1 shadow-lg shadow-primary/10 focus:outline-none"
             >
@@ -199,20 +220,29 @@ onDeactivated(() => {
                 as="template"
               >
                 <li
-                  class="relative flex min-h-11 cursor-pointer select-none items-center px-3 py-2 text-body-sm transition-colors md:min-h-10"
+                  class="relative flex min-h-11 cursor-pointer select-none items-center gap-2 px-3 py-2 text-body-sm transition-colors md:min-h-10"
                   :class="[
                     active ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface',
                     opt.disabled ? 'cursor-not-allowed opacity-50' : '',
                   ]"
                 >
-                  <span class="flex w-full items-center justify-between gap-2">
-                    <span :class="{ 'font-semibold': selected }">{{ opt.label }}</span>
-                    <Check
-                      v-if="selected"
-                      class="h-4 w-4 shrink-0"
-                      :stroke-width="2.5"
-                    />
+                  <span class="flex min-w-0 flex-1 items-center justify-between gap-x-2 gap-y-1 max-[360px]:flex-col max-[360px]:items-start">
+                    <span
+                      class="min-w-0 flex-1 wrap-anywhere"
+                      :class="{ 'font-semibold': selected, 'line-clamp-2': opt.description }"
+                      :title="opt.description ? opt.label : undefined"
+                    >{{ opt.label }}</span>
+                    <span
+                      v-if="opt.description"
+                      class="shrink-0 text-caption font-medium whitespace-nowrap tabular-nums"
+                    >{{ opt.description }}</span>
                   </span>
+                  <Check
+                    v-if="selected"
+                    aria-hidden="true"
+                    class="h-4 w-4 shrink-0"
+                    :stroke-width="2.5"
+                  />
                 </li>
               </ListboxOption>
             </ListboxOptions>

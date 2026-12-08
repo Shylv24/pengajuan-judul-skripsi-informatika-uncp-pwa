@@ -151,7 +151,10 @@ describe('Admin assignment queue', () => {
       },
     ]
     const supervisors = [
-      { id: 'supervisor-1', full_name: 'Dosen Pertama', bidang: 'Sistem Informasi', total: 3, is_active: true },
+      {
+        id: 'supervisor-1', full_name: 'Dosen Pertama', bidang: 'Sistem Informasi',
+        nidn: '1111111111', nuptk: '2222222222222222', total: 3, is_active: true,
+      },
       { id: 'supervisor-2', full_name: 'Dosen Kedua', bidang: 'Informatika', total: 1, is_active: true },
     ]
     const selections: unknown[] = []
@@ -180,11 +183,29 @@ describe('Admin assignment queue', () => {
     expect(view.text()).not.toContain('Simpan penugasan')
     await view.get('button[aria-label="Atur pembimbing Mahasiswa 1"]').trigger('click')
     await flushPromises()
-    expect(activeDialog().textContent).toContain('Dosen Pertama · 3 mahasiswa · Sistem Informasi')
-    const secondLabel = Array.from(activeDialog().querySelectorAll('label')).find((label) => label.textContent?.trim() === 'Pembimbing II')!
+    const dialog = activeDialog()
+    const labels = Array.from(dialog.querySelectorAll('label'))
+    const firstLabel = labels.find((label) => label.textContent?.trim() === 'Pembimbing I (wajib)')!
+    const firstSelect = document.getElementById(firstLabel.htmlFor)!
+    expect(firstSelect.textContent).toMatch(/Dosen Pertama\s*3 mahasiswa/)
+    expect(firstSelect.textContent).not.toMatch(/Sistem Informasi|1111111111|2222222222222222/)
+
+    const detailsButton = Array.from(dialog.querySelectorAll('button')).find((button) =>
+      button.textContent?.trim() === 'Detail dosen terpilih',
+    )!
+    expect(detailsButton.getAttribute('aria-expanded')).toBe('false')
+    detailsButton.click()
+    await flushPromises()
+    const details = document.getElementById(detailsButton.getAttribute('aria-controls')!)
+    expect(detailsButton.getAttribute('aria-expanded')).toBe('true')
+    expect(details?.textContent).toMatch(/Sistem Informasi.*1111111111.*2222222222222222/s)
+
+    const secondLabel = labels.find((label) => label.textContent?.trim() === 'Pembimbing II')!
     document.getElementById(secondLabel.htmlFor)?.click()
     await flushPromises()
     const secondOption = Array.from(document.body.querySelectorAll<HTMLElement>('[role="option"]')).find((option) => option.textContent?.includes('Dosen Kedua'))!
+    expect(secondOption.textContent).toMatch(/Dosen Kedua\s*1 mahasiswa/)
+    expect(secondOption.textContent).not.toContain('Informatika')
     secondOption.click()
     await flushPromises()
     await submitDialog()

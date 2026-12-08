@@ -4,6 +4,7 @@ import { DialogTitle } from '@headlessui/vue'
 import { Search, UserCog, X } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
 import AppDialog from '@/components/AppDialog.vue'
+import AppDisclosure from '@/components/AppDisclosure.vue'
 import AppSelect from '@/components/AppSelect.vue'
 import TitleSimilarityResults from '@/components/TitleSimilarityResults.vue'
 import { listAcademicPeriods } from '@/lib/supabase/academicPeriods'
@@ -112,13 +113,17 @@ const visibleAssignments = computed(() => {
 
 const supervisorOptions = computed(() => supervisors.value
   .filter((item) => item.is_active || item.id === active.value?.supervisor_1_id || item.id === active.value?.supervisor_2_id)
-  .map((item) => {
-    const identifiers = [item.nidn && `NIDN ${item.nidn}`, item.nuptk && `NUPTK ${item.nuptk}`].filter(Boolean)
-    const label = [item.full_name, `${item.total} mahasiswa`, item.bidang, ...identifiers, item.is_active ? '' : 'Nonaktif']
-    return { value: item.id, label: label.filter(Boolean).join(' · ') }
-  }))
+  .map((item) => ({ value: item.id, label: item.full_name, description: `${item.total} mahasiswa` })),
+)
 const supervisor1Options = computed(() => [{ value: null, label: 'Pilih Pembimbing I' }, ...supervisorOptions.value])
 const supervisor2Options = computed(() => [{ value: null, label: 'Belum ditetapkan' }, ...supervisorOptions.value])
+const selectedSupervisors = computed(() => [
+  { id: supervisor1.value, role: 'Pembimbing I' },
+  { id: supervisor2.value, role: 'Pembimbing II' },
+].flatMap(({ id, role }) => {
+  const supervisor = id ? supervisorById.value.get(id) : undefined
+  return supervisor ? [{ role, supervisor }] : []
+}))
 
 watch([query, filter, sort], () => { page.value = 1 })
 watch(pageCount, (count) => {
@@ -543,23 +548,66 @@ async function saveAssignment() {
               />
             </div>
           </div>
-          <p class="text-body-sm text-on-surface-variant">
-            Jumlah mahasiswa menunjukkan beban bimbingan pada semester berjalan.
+          <p
+            id="assignment-supervisor-load"
+            class="text-caption text-on-surface-variant"
+          >
+            Beban bimbingan semester ini.
           </p>
-          <div class="grid gap-3">
+          <div class="grid grid-cols-1 gap-3">
             <AppSelect
               v-model="supervisor1"
               label="Pembimbing I (wajib)"
+              described-by="assignment-supervisor-load"
               :options="supervisor1Options"
               :disabled="saving"
             />
             <AppSelect
               v-model="supervisor2"
               label="Pembimbing II"
+              described-by="assignment-supervisor-load"
               :options="supervisor2Options"
               :disabled="saving"
             />
           </div>
+          <AppDisclosure
+            v-if="selectedSupervisors.length"
+            label="Detail dosen terpilih"
+            class="rounded-xl border border-outline-variant/60 px-2 text-body-sm text-on-surface"
+          >
+            <ul class="grid grid-cols-1 gap-3 px-2 pb-3 sm:grid-cols-2">
+              <li
+                v-for="{ role, supervisor } in selectedSupervisors"
+                :key="role"
+                class="min-w-0 space-y-1 rounded-lg bg-surface-container-low/50 p-2.5"
+              >
+                <p class="text-caption text-on-surface-variant">
+                  {{ role }}<span v-if="!supervisor.is_active"> · Nonaktif</span>
+                </p>
+                <p class="font-semibold wrap-anywhere">
+                  {{ supervisor.full_name }}
+                </p>
+                <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-1 text-caption text-on-surface-variant">
+                  <dt>Keahlian</dt>
+                  <dd class="wrap-anywhere">
+                    {{ supervisor.bidang || 'Belum tercatat' }}
+                  </dd>
+                  <template v-if="supervisor.nidn">
+                    <dt>NIDN</dt>
+                    <dd class="wrap-anywhere tabular-nums">
+                      {{ supervisor.nidn }}
+                    </dd>
+                  </template>
+                  <template v-if="supervisor.nuptk">
+                    <dt>NUPTK</dt>
+                    <dd class="wrap-anywhere tabular-nums">
+                      {{ supervisor.nuptk }}
+                    </dd>
+                  </template>
+                </dl>
+              </li>
+            </ul>
+          </AppDisclosure>
         </div>
         <div class="shrink-0 space-y-2 border-t border-outline-variant/60 bg-surface px-4 py-3 sm:px-5">
           <p
