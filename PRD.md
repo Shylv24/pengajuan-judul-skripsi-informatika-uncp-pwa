@@ -63,7 +63,8 @@
   - **WHEN** they choose "Masuk dengan Google" and authorize
   - **THEN** a session is created, and a student without a NIM is redirected to `/lengkapi-profil`
   - **AND** a Google account with no local profile shows the "Akun belum terdaftar" popup with "Daftar dengan NIM" / "Batal".
-- **Validation & Constraints:** Onboarding requires full name, NIM (unique), phone; `google_email` may differ from the synthetic email.
+- **Validation & Constraints:** Google profile completion requires full name, a unique NIM, phone, concentration, and cohort. `google_email` may differ from the synthetic email.
+- **Academic data:** Students can fill concentration and cohort once when completing their Google profile. Cohort choices range from the active minimum semester through an estimate of semester 14. In Ganjil, the starting cohort year is semester one, and in Genap it is semester two. Each earlier intake year adds two semesters. The form shows the estimated calendar semester. Admin verification supplies the official semester used for eligibility.
 
 #### `REQ-AUTH-02`: NIM + password sign-in and registration `(P0)` `Implemented`
 - **Description:** Students may authenticate with NIM and a password, using a synthetic email internally.
@@ -145,6 +146,7 @@
   - **WHEN** the change is saved
   - **THEN** exactly one period is `is_current` and `academic_years.is_current` stays consistent
   - **AND** schedules, stats, and proposal lists scope to that period.
+- Google onboarding also uses the active period. If the period changes before the student saves, the form reloads the options and asks the student to choose the cohort again.
 
 ### 4.3 Proposal Lifecycle
 
@@ -453,6 +455,8 @@ identity_mismatch_log (user_id, attempted_email, reason, created_at)
 
 | Operation | Input | Output / Effect | Errors | Refs |
 | :--- | :--- | :--- | :--- | :--- |
+| `get_student_onboarding_cohorts()` | — | Cohort choices with estimated semester, active period, and semester bounds | Empty when cohort choices are unavailable | `REQ-AUTH-01`, `REQ-ELIG-04` |
+| `complete_google_student_academic_profile(...)` | NIM, phone, name, concentration, cohort, and active period id | Saves the initial academic profile and completes the existing Google identity checks in one transaction | Invalid cohort, stale period, or identity conflict | `REQ-AUTH-01` |
 | `check_student_eligibility(p_student uuid)` | student id | `table(ok boolean, reason text)` → single row | RLS denied | `REQ-ELIG-01` |
 | `request_eligibility_verification(p_note text)` | optional note | `uuid` request id | not a student | `REQ-ELIG-02` |
 | `decide_proposal(p_proposal_id uuid, p_status text, p_notes text)` | proposal, target status, notes | `jsonb` proposal + audit row | invalid transition, not Kaprodi | `REQ-REV-02` |
@@ -517,6 +521,7 @@ identity_mismatch_log (user_id, attempted_email, reason, created_at)
 | [`0036_security_hardening`](supabase/migrations/0036_security_hardening.sql) | Public signup role, proposal transitions, RPC authorization, reference edit lock, private PDF Storage, and payment import correction. |
 | [`0037_proposal_title_similarity`](supabase/migrations/0037_proposal_title_similarity.sql) | Indexed archive comparison and read-only staff RPC. |
 | [`0038_reference_pdf_links`](supabase/migrations/0038_reference_pdf_links.sql) | Verified PDF URL fields, submission guard, and read-only legacy Storage access. |
+| [`0039_student_academic_onboarding`](supabase/migrations/0039_student_academic_onboarding.sql) | Calendar-based cohort choices and a restricted first-time write of concentration and cohort. |
 
 ## 6. Edge Cases & Failure Modes
 

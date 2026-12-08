@@ -240,12 +240,9 @@ export const useAuthStore = defineStore('auth', () => {
     await signOut()
   }
 
-  async function completeGoogleOnboarding(input: {
-    fullName: string
-    nim: string
-    phone: string
-  }) {
+  async function completeGoogleOnboarding(input: Parameters<typeof completeGoogleStudentProfile>[0]) {
     await completeGoogleStudentProfile({
+      ...input,
       nim: normalizeNim(input.nim),
       phone: normalizePhone(input.phone),
       fullName: input.fullName.trim(),

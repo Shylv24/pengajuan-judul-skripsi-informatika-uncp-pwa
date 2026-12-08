@@ -270,6 +270,7 @@ Admin uses two groups, **Operasional** and **Pengaturan**, in the desktop sideba
 - At 1024 px the olive cover and bordered form sit side by side. An inline open-book illustration with an amber bookmark anchors the cover. Smaller screens stack the compact cover above the form.
 - Contour lines move once for 1.5 seconds as the splash closes. Field focus and desktop cover hover shift the background, and the book leaves lift slightly. Reduced motion keeps the illustration and contours still.
 - The form keeps its 44 px touch targets. Focus highlights the active field label and icon, and registration gives inline feedback when the password meets the minimum length.
+- Google profile completion groups the concentration and cohort under **Data akademik**. The form shows the active period and displays the estimated semester when the student selects a cohort.
 
 ### Motion
 
