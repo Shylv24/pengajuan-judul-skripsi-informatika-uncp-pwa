@@ -113,19 +113,31 @@ async function main() {
     }
   }
 
-  // 4) RPC functions
-  for (const [label, fn, args] of [
-    ['RPC: is_submission_day_open', 'is_submission_day_open', {}],
-  ] as const) {
-    const { data, error } = await supabase.rpc(fn, args)
-    if (error) {
-      const hint = error.message.includes('Could not find the function')
-        ? ' — jalankan migrasi 0001 + GRANT EXECUTE'
-        : ''
-      results.push({ ok: false, label, detail: error.message + hint })
-    } else {
-      results.push({ ok: true, label, detail: `returned ${String(data)}` })
-    }
+  // 4) Public vs restricted RPC checks
+  const { data: nimAvail, error: nimErr } = await supabase.rpc('check_nim_available', {
+    p_nim: '0000000000',
+  })
+  if (nimErr) {
+    results.push({ ok: false, label: 'RPC: check_nim_available (anon)', detail: nimErr.message })
+  } else {
+    results.push({ ok: true, label: 'RPC: check_nim_available (anon)', detail: `returned ${String(nimAvail)}` })
+  }
+
+  const { error: dayErr } = await supabase.rpc('is_submission_day_open')
+  if (dayErr && (dayErr.code === '42501' || /permission denied/i.test(dayErr.message))) {
+    results.push({
+      ok: true,
+      label: 'RPC: is_submission_day_open (anon guard)',
+      detail: 'blocked for anon as expected (authenticated only)',
+    })
+  } else if (dayErr) {
+    results.push({ ok: false, label: 'RPC: is_submission_day_open', detail: dayErr.message })
+  } else {
+    results.push({
+      ok: false,
+      label: 'RPC: is_submission_day_open (anon guard)',
+      detail: 'WARNING: callable by anon (expected revoked)',
+    })
   }
 
   // 5) Seed sanity — rules readable only when authenticated; note expected value
@@ -133,16 +145,6 @@ async function main() {
     ok: true,
     label: 'Seed: expected values',
     detail: 'min_sks=130, min_semester=7, days=Senin(1)+Kamis(4) — verify in Table Editor after login',
-  })
-
-  // 6) Submission day — false on non Mon/Thu is correct
-  const { data: dayOpen } = await supabase.rpc('is_submission_day_open')
-  const dow = new Date().getDay() // local; DB uses Asia/Makassar
-  const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
-  results.push({
-    ok: true,
-    label: 'Submission day logic',
-    detail: `hari ini ${dayNames[dow]}, RPC=${String(dayOpen)} (buka hanya Senin & Kamis)`,
   })
 
   console.log('\n=== Supabase Connection Test ===\n')

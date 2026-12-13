@@ -82,7 +82,7 @@ export function getFormFieldErrors(
       errors[inputId] = `${field.label} wajib diisi.`
       continue
     }
-    if (field.min_words && field.min_words > 0) {
+    if (text && field.min_words && field.min_words > 0) {
       const count = wordCount(text)
       if (count < field.min_words) {
         errors[inputId] = `${field.label} minimal ${field.min_words} kata (saat ini ${count}).`

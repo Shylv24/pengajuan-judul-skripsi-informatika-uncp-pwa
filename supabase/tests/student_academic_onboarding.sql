@@ -1,13 +1,21 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(29);
+select plan(40);
 
 select set_config('request.jwt.claim.role', 'service_role', true);
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data)
 select ('c1000000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid,
        'cohort-test-' || i || '@example.invalid', '{}', '{}'
 from generate_series(1, 5) i;
+
+insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data)
+values (
+  'c1000000-0000-4000-8000-000000000006'::uuid,
+  '927003406@student.uncp.ac.id',
+  '{"full_name":"NIM Student","nim":"927003406","phone":"081234567896"}'::jsonb,
+  '{}'::jsonb
+);
 
 insert into auth.identities (id, user_id, provider_id, provider, identity_data)
 select gen_random_uuid(), u.id, u.id::text, 'google', jsonb_build_object('sub', u.id::text, 'email', u.email)
@@ -80,8 +88,14 @@ select ok((select cohort_year is null and concentration is null and nim is null 
   'The identity failure rolls back the academic write');
 
 select set_config('request.jwt.claim.sub', 'c1000000-0000-4000-8000-000000000003', true);
-select lives_ok($$select public.complete_google_student_profile('927003403', '081234567893', 'Original Client')$$,
-  'Older Google clients can still call the original onboarding RPC');
+select throws_ok($$select public.complete_google_student_profile('927003403', '081234567893', 'Original Client')$$,
+  '42501', null, 'Direct calls to the legacy 3-argument Google onboarding RPC are revoked from authenticated');
+select throws_ok($$update public.profiles set nim = '927003403' where id = auth.uid()$$,
+  'P0001', 'Mahasiswa tidak dapat mengubah NIM sendiri',
+  'Direct profile updates cannot set NIM even when currently NULL');
+select throws_ok($$update public.profiles set email = 'spoofed@example.invalid' where id = auth.uid()$$,
+  'P0001', 'Mahasiswa tidak dapat mengubah email sendiri',
+  'Direct profile updates cannot spoof email');
 
 select set_config('request.jwt.claim.sub', 'c1000000-0000-4000-8000-000000000005', true);
 select lives_ok($$select public.complete_google_student_academic_profile('927003405', '081234567895', 'Existing Cohort',
@@ -117,13 +131,50 @@ select is((select max(cohort_year) from public.get_student_onboarding_cohorts())
 reset role;
 update public.eligibility_rules set is_active = false where rule_key = 'min_semester';
 set local role authenticated;
-select is((select max(cohort_year) from public.get_student_onboarding_cohorts()), 2026,
-  'An inactive semester rule does not exclude the newest cohort');
+select is((select max(cohort_year) from public.get_student_onboarding_cohorts()), 2022,
+  'An inactive semester rule still applies the configured semester cutoff to onboarding cohorts');
+
+reset role;
+update public.eligibility_rules set rule_value = '7', is_active = false where rule_key = 'min_semester';
+update public.academic_periods set is_current = false where is_current;
+update public.academic_periods set is_current = true where term = 'ganjil' and academic_year_id = (
+  select id from public.academic_years where label = '2026/2027'
+);
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'c1000000-0000-4000-8000-000000000006', true);
+select throws_ok($$update public.profiles set google_email = 'victim@gmail.com' where id = auth.uid()$$,
+  'P0001', 'Mahasiswa tidak dapat mengubah Gmail yang sudah terhubung',
+  'A NIM-registered student cannot squat another user Gmail directly on profiles');
+select throws_ok($$update public.profiles set cohort_year = 2022, concentration = 'jaringan'
+  where id = auth.uid()$$, 'P0001', 'Mahasiswa tidak dapat mengubah data kelayakan sendiri',
+  'A NIM-registered student still cannot write academic fields directly');
+select throws_ok($$select public.complete_student_academic_profile('jaringan', 2024,
+  (select academic_period_id from public.get_student_onboarding_cohorts() limit 1), 'NIM Student', '081234567896')$$,
+  'P0001', 'Angkatan tidak memenuhi batas semester pada periode aktif.',
+  'The NIM academic RPC rejects cohorts below the configured minimum even when min_semester is inactive');
+select lives_ok($$select public.complete_student_academic_profile('jaringan', 2022,
+  (select academic_period_id from public.get_student_onboarding_cohorts() limit 1), 'NIM Student', '081234567896')$$,
+  'A NIM-registered student can save their initial concentration and cohort once');
+select is((select cohort_year from public.profiles where id = auth.uid()), 2022,
+  'The NIM student cohort is saved');
+select is((select concentration::text from public.profiles where id = auth.uid()), 'jaringan',
+  'The NIM student concentration is saved');
+select lives_ok($$select public.complete_student_academic_profile('jaringan', 2022,
+  (select academic_period_id from public.get_student_onboarding_cohorts() limit 1), 'NIM Student', '081234567896')$$,
+  'Retrying the NIM academic RPC with identical values succeeds');
+select throws_ok($$select public.complete_student_academic_profile('rpl', 2021,
+  (select academic_period_id from public.get_student_onboarding_cohorts() limit 1), 'NIM Student', '081234567896')$$,
+  'P0001', 'Data sudah tercatat. Hubungi Admin Prodi untuk mengubahnya.',
+  'A NIM-registered student cannot overwrite recorded academic data');
 
 reset role;
 select ok(not has_function_privilege('anon', 'public.get_student_onboarding_cohorts()', 'execute')
-  and not has_function_privilege('anon', 'public.complete_google_student_academic_profile(text,text,text,public.concentration,integer,uuid)', 'execute'),
-  'The new RPCs are authenticated only');
+  and not has_function_privilege('anon', 'public.complete_google_student_academic_profile(text,text,text,public.concentration,integer,uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.complete_student_academic_profile(public.concentration,integer,uuid,text,text)', 'execute'),
+  'All student onboarding RPCs are authenticated only');
+
+select ok(has_function_privilege('authenticated', 'public.complete_student_academic_profile(public.concentration,integer,uuid,text,text)', 'execute'),
+  'Authenticated students can invoke the NIM academic onboarding RPC');
 
 select * from finish();
 rollback;

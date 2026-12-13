@@ -238,7 +238,7 @@ async function loadAdminDashboardStatsClient(
   return fetchAdminDashboardStats(students, proposals, pendingVerification)
 }
 
-/** Prefer server RPC; fall back to lean client aggregation when RPC fails or allPeriods is set. */
+/** Prefer server RPC; fall back only when the RPC is absent (PGRST202) or allPeriods is requested. */
 export async function loadAdminDashboardStats(
   options?: LoadAdminStatsOptions,
 ): Promise<AdminDashboardStats> {
@@ -246,7 +246,10 @@ export async function loadAdminDashboardStats(
     try {
       return await fetchAdminDashboardStatsFromRpc(options?.periodId ?? null)
     } catch (err) {
-      console.warn('admin_dashboard_stats RPC failed, using client fallback:', err)
+      const code = (err as { code?: string })?.code ?? ''
+      const msg = err instanceof Error ? err.message : String(err)
+      if (code !== 'PGRST202' && !/PGRST202|could not find|does not exist/i.test(msg)) throw err
+      console.warn('admin_dashboard_stats RPC unavailable, using client fallback:', err)
     }
   }
   return loadAdminDashboardStatsClient(options)

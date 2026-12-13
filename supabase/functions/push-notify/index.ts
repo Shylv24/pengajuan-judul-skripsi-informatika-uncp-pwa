@@ -9,14 +9,17 @@
 // Auth: Bearer JWT required.
 //   - role=student broadcast: admin only
 //   - role=admin broadcast: admin only
-//   - role=kaprodi / user_id: any authenticated user (existing submit/review flows)
+//   - role=kaprodi (student): requires event='proposal_submitted' + own submitted/under_review proposal_id
+//   - user_id: admin may notify anyone; kaprodi may notify students only
 
 import webpush from 'npm:web-push@3.6.7'
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { buildCorsHeaders, jsonResponse, sanitizeRelativeUrl } from '../_shared/cors.ts'
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL')!,
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+  { auth: { persistSession: false, autoRefreshToken: false } },
 )
 
 const vapidPublic = Deno.env.get('VAPID_PUBLIC_KEY')
@@ -31,152 +34,157 @@ if (!vapidPublic || !vapidPrivate) {
   )
 }
 
+async function fetchRoleUserIds(role: string): Promise<string[]> {
+  const ids: string[] = []
+  const pageSize = 500
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('role', role)
+      .order('id')
+      .range(offset, offset + pageSize - 1)
+    if (error) throw error
+    const rows = data ?? []
+    for (const row of rows) ids.push(row.id as string)
+    if (rows.length < pageSize) break
+  }
+  return ids
+}
+
+async function fetchSubscriptions(userIds: string[]) {
+  const subs: Array<{ endpoint: string; p256dh: string; auth_key: string }> = []
+  const batchSize = 150
+  for (let i = 0; i < userIds.length; i += batchSize) {
+    const slice = userIds.slice(i, i + batchSize)
+    const { data, error } = await supabase
+      .from('push_subscriptions')
+      .select('endpoint, p256dh, auth_key')
+      .in('user_id', slice)
+    if (error) throw error
+    if (data) subs.push(...(data as typeof subs))
+  }
+  return subs
+}
+
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req) })
+  }
+  if (req.method !== 'POST') {
+    return jsonResponse(req, { error: 'Method not allowed' }, 405)
+  }
+
   try {
     const authHeader = req.headers.get('Authorization')
     if (!authHeader?.startsWith('Bearer ')) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json' },
-      })
+      return jsonResponse(req, { error: 'Unauthorized' }, 401)
     }
 
     const anon = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
       global: { headers: { Authorization: authHeader } },
+      auth: { persistSession: false, autoRefreshToken: false },
     })
     const { data: userData, error: userErr } = await anon.auth.getUser()
     if (userErr || !userData.user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json' },
-      })
+      return jsonResponse(req, { error: 'Unauthorized' }, 401)
     }
 
-    const { data: caller } = await supabase
+    const { data: caller, error: callerErr } = await supabase
       .from('profiles')
       .select('role')
       .eq('id', userData.user.id)
       .maybeSingle()
+    if (callerErr) throw callerErr
     if (!caller) {
-      return new Response(JSON.stringify({ error: 'Profile not found' }), {
-        status: 403,
-        headers: { 'Content-Type': 'application/json' },
-      })
+      return jsonResponse(req, { error: 'Profile not found' }, 403)
     }
     const callerRole = caller.role as 'student' | 'kaprodi' | 'admin'
 
-    const input = await req.json()
-    const { user_id, role, event, proposal_id } = input
-    let { title, body, url } = input
+    const input = await req.json().catch(() => null)
+    if (!input || typeof input !== 'object') {
+      return jsonResponse(req, { error: 'Invalid JSON body' }, 400)
+    }
+    const { user_id, role, event, proposal_id } = input as Record<string, unknown>
+    let title = typeof input.title === 'string' ? input.title.trim() : ''
+    let body = typeof input.body === 'string' ? input.body.trim() : ''
+    let url = sanitizeRelativeUrl(input.url, '/')
+
     if ((!user_id && !role) || !title) {
-      return new Response(JSON.stringify({ error: 'title and (user_id or role) required' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      })
+      return jsonResponse(req, { error: 'title and (user_id or role) required' }, 400)
     }
 
     if ((role === 'student' || role === 'admin') && callerRole !== 'admin') {
-      return new Response(JSON.stringify({ error: 'Admin only for this broadcast' }), {
-        status: 403,
-        headers: { 'Content-Type': 'application/json' },
-      })
+      return jsonResponse(req, { error: 'Admin only for this broadcast' }, 403)
     }
 
-    // Student submit notification: require a server-verified event and own
-    // submitted proposal; replace client-supplied content with fixed copy.
     if (callerRole === 'student' && role === 'kaprodi') {
       if (event !== 'proposal_submitted' || typeof proposal_id !== 'string') {
-        return new Response(JSON.stringify({ error: 'A proposal_submitted event is required' }), {
-          status: 403,
-          headers: { 'Content-Type': 'application/json' },
-        })
+        return jsonResponse(req, { error: 'A proposal_submitted event is required' }, 403)
       }
-      const { data: proposal } = await supabase
+      const { data: proposal, error: propErr } = await supabase
         .from('proposals')
         .select('status')
         .eq('id', proposal_id)
         .eq('student_id', userData.user.id)
         .maybeSingle()
+      if (propErr) throw propErr
       if (!proposal || !['submitted', 'under_review'].includes(proposal.status)) {
-        return new Response(JSON.stringify({ error: 'Proposal not submitted by caller' }), {
-          status: 403,
-          headers: { 'Content-Type': 'application/json' },
-        })
+        return jsonResponse(req, { error: 'Proposal not submitted by caller' }, 403)
       }
       title = 'Pengajuan Judul Baru'
       body = 'Ada pengajuan judul skripsi yang menunggu tinjauan.'
       url = '/kaprodi'
     }
 
-    // Students may only notify the Kaprodi role (submit event). They may not
-    // address an arbitrary user_id. Kaprodi may notify students; Admin may
-    // notify anyone.
     if (user_id && callerRole !== 'admin') {
       if (callerRole === 'student') {
-        return new Response(JSON.stringify({ error: 'Students cannot target a user_id' }), {
-          status: 403,
-          headers: { 'Content-Type': 'application/json' },
-        })
+        return jsonResponse(req, { error: 'Students cannot target a user_id' }, 403)
       }
-      const { data: target } = await supabase
+      const { data: target, error: targetErr } = await supabase
         .from('profiles')
         .select('role')
-        .eq('id', user_id)
+        .eq('id', String(user_id))
         .maybeSingle()
+      if (targetErr) throw targetErr
       if (!target) {
-        return new Response(JSON.stringify({ error: 'Recipient not found' }), {
-          status: 404,
-          headers: { 'Content-Type': 'application/json' },
-        })
+        return jsonResponse(req, { error: 'Recipient not found' }, 404)
       }
       if (callerRole !== 'kaprodi' || target.role !== 'student') {
-        return new Response(JSON.stringify({ error: 'Forbidden recipient' }), {
-          status: 403,
-          headers: { 'Content-Type': 'application/json' },
-        })
+        return jsonResponse(req, { error: 'Forbidden recipient' }, 403)
       }
     }
 
-    let userIds: string[] = []
-    if (user_id) {
-      userIds = [user_id]
-    } else {
-      const { data: profiles, error: profErr } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('role', role)
-      if (profErr) throw profErr
-      userIds = (profiles ?? []).map((p) => p.id)
-    }
+    const userIds =
+      typeof user_id === 'string' && user_id
+        ? [user_id]
+        : typeof role === 'string'
+          ? await fetchRoleUserIds(role)
+          : []
 
     if (userIds.length === 0) {
-      return new Response(JSON.stringify({ sent: 0 }), {
-        headers: { 'Content-Type': 'application/json' },
-      })
+      return jsonResponse(req, { sent: 0 })
     }
 
-    const { data: subs, error } = await supabase
-      .from('push_subscriptions')
-      .select('*')
-      .in('user_id', userIds)
-
-    if (error) throw error
-
-    const payload = JSON.stringify({ title, body, url: url ?? '/' })
-
-    // VAPID not configured — degrade gracefully instead of throwing per-send.
     if (!vapidPublic || !vapidPrivate) {
-      return new Response(
-        JSON.stringify({ sent: 0, skipped: 'VAPID keys not configured on this function' }),
-        { status: 503, headers: { 'Content-Type': 'application/json' } },
+      return jsonResponse(
+        req,
+        { sent: 0, skipped: 'VAPID keys not configured on this function' },
+        503,
       )
     }
 
-    // Chunk fan-out to avoid Edge memory/timeout spikes under large subscriber sets.
+    const subs = await fetchSubscriptions(userIds)
+    if (subs.length === 0) {
+      return jsonResponse(req, { sent: 0 })
+    }
+
+    const payload = JSON.stringify({ title, body, url })
+
     const CHUNK = 40
-    const results: PromiseSettledResult<unknown>[] = []
-    for (let i = 0; i < (subs ?? []).length; i += CHUNK) {
-      const slice = (subs ?? []).slice(i, i + CHUNK)
+    let fulfilled = 0
+    for (let i = 0; i < subs.length; i += CHUNK) {
+      const slice = subs.slice(i, i + CHUNK)
       const chunkResults = await Promise.allSettled(
         slice.map((s) =>
           webpush.sendNotification(
@@ -188,7 +196,7 @@ Deno.serve(async (req) => {
           ),
         ),
       )
-      results.push(...chunkResults)
+      fulfilled += chunkResults.filter((r) => r.status === 'fulfilled').length
       await Promise.all(
         chunkResults.map(async (r, j) => {
           if (
@@ -201,13 +209,9 @@ Deno.serve(async (req) => {
       )
     }
 
-    return new Response(JSON.stringify({ sent: results.length }), {
-      headers: { 'Content-Type': 'application/json' },
-    })
+    return jsonResponse(req, { sent: fulfilled })
   } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    })
+    console.error('push-notify error:', err)
+    return jsonResponse(req, { error: 'Internal server error' }, 500)
   }
 })

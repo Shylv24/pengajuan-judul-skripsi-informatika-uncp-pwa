@@ -175,11 +175,20 @@ router.beforeEach(async (to) => {
 
   if (
     auth.isAuthenticated &&
-    auth.needsGoogleOnboarding &&
+    auth.needsProfileOnboarding &&
     to.name !== 'complete-google-profile' &&
     to.name !== 'auth-callback'
   ) {
     return { name: 'complete-google-profile' }
+  }
+
+  if (
+    auth.isAuthenticated &&
+    auth.role === 'student' &&
+    !auth.needsProfileOnboarding &&
+    to.name === 'complete-google-profile'
+  ) {
+    return { name: 'student-dashboard' }
   }
 
   // Admin must not land on Kaprodi routes via deep links / back navigation.
@@ -187,12 +196,8 @@ router.beforeEach(async (to) => {
     return { name: 'admin-dashboard' }
   }
 
-  if (to.meta.roles && auth.role && !to.meta.roles.includes(auth.role)) {
-    return { name: 'home-redirect' }
-  }
-
-  const tabChild = to.matched.find((r) => r.meta.roles?.length)
-  if (tabChild?.meta.roles && auth.role && !tabChild.meta.roles.includes(auth.role)) {
+  const requiredRoles = to.meta.roles ?? to.matched.find((r) => r.meta.roles?.length)?.meta.roles
+  if (requiredRoles?.length && (!auth.role || !requiredRoles.includes(auth.role))) {
     return { name: 'home-redirect' }
   }
 

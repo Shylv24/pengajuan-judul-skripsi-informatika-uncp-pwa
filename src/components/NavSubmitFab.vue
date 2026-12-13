@@ -13,7 +13,8 @@ const emit = defineEmits<{ click: [] }>()
   <button
     type="button"
     class="group flex flex-col items-center gap-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded-2xl"
-    :aria-label="compact ? 'Ajukan judul baru' : 'Ajukan judul baru'"
+    :aria-disabled="disabled || undefined"
+    aria-label="Ajukan judul baru"
     @click="emit('click')"
   >
     <span

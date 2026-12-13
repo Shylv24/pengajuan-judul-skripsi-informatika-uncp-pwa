@@ -27,6 +27,17 @@ export async function listWritingGuides(
   return (data ?? []) as WritingGuide[]
 }
 
+function sanitizePdfFilename(rawName: string): string {
+  const cleaned = rawName
+    .normalize('NFKD')
+    .replace(/[^\w.-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 80)
+  const base = cleaned || 'panduan.pdf'
+  return /\.pdf$/i.test(base) ? base : `${base}.pdf`
+}
+
 export async function createWritingGuide(input: {
   title: string
   description: string
@@ -45,14 +56,23 @@ export async function createWritingGuide(input: {
     throw new Error('File panduan harus berformat PDF.')
   }
 
-  // Insert row first to get an ID; upload via that ID-scoped path.
+  // Upload first under a pre-generated ID so we never expose an active row with an empty file_path.
+  const guideId = crypto.randomUUID()
+  const safeName = sanitizePdfFilename(input.file.name)
+  const path = `${guideId}/${crypto.randomUUID()}-${safeName}`
+  const { error: upErr } = await supabase.storage
+    .from(BUCKET)
+    .upload(path, input.file, { upsert: false, contentType: 'application/pdf' })
+  if (upErr) throw upErr
+
   const { data: row, error: rowErr } = await supabase
     .from('writing_guides')
     .insert({
+      id: guideId,
       title: trimmedTitle,
       description: input.description.trim(),
       category: input.category,
-      file_path: '',
+      file_path: path,
       file_size_kb: Math.round(input.file.size / 1024),
       visible_after_approval: input.visibleAfterApproval ?? true,
       is_active: true,
@@ -61,27 +81,11 @@ export async function createWritingGuide(input: {
     })
     .select('*')
     .single()
-  if (rowErr) throw rowErr
-  const guide = row as WritingGuide
-
-  const path = `${guide.id}/${crypto.randomUUID()}-${input.file.name}`
-  const { error: upErr } = await supabase.storage
-    .from(BUCKET)
-    .upload(path, input.file, { upsert: false, contentType: 'application/pdf' })
-  if (upErr) {
-    // Best-effort cleanup of the row so admins can retry.
-    await supabase.from('writing_guides').delete().eq('id', guide.id)
-    throw upErr
+  if (rowErr) {
+    await supabase.storage.from(BUCKET).remove([path]).catch(() => {})
+    throw rowErr
   }
-
-  const { data: updated, error: patchErr } = await supabase
-    .from('writing_guides')
-    .update({ file_path: path, updated_at: new Date().toISOString() })
-    .eq('id', guide.id)
-    .select('*')
-    .single()
-  if (patchErr) throw patchErr
-  return updated as WritingGuide
+  return row as WritingGuide
 }
 
 export async function updateWritingGuide(

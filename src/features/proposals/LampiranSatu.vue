@@ -9,7 +9,11 @@ import { listReferences } from '@/lib/supabase/references'
 import { listActiveFormFields } from '@/lib/supabase/formFields'
 import { formatDate } from '@/lib/format'
 import { CONCENTRATION_LABELS, type Concentration } from '@/lib/supabase/types'
-import { buildLampiranSatuData, type LampiranSatuData } from './lampiranSatu'
+import {
+  buildLampiranSatuData,
+  isLampiranSatuAvailable,
+  type LampiranSatuData,
+} from './lampiranSatu'
 import { useAuthStore } from '@/stores/auth'
 import { canViewProposal } from '@/lib/proposalAccess'
 
@@ -22,6 +26,7 @@ const id = route.params.id as string
 
 const loading = ref(true)
 const data = ref<LampiranSatuData | null>(null)
+const available = ref(false)
 const notFound = ref(false)
 const accessDenied = ref(false)
 
@@ -39,6 +44,8 @@ async function load() {
       accessDenied.value = true
       return
     }
+    available.value = isLampiranSatuAvailable(proposal.status)
+    if (!available.value) return
     const [student, references, fields, academicYearLabel] = await Promise.all([
       getProfile(proposal.student_id),
       listReferences(proposal.id),
@@ -91,7 +98,7 @@ onMounted(load)
         /> Kembali
       </button>
       <AppButton
-        v-if="data"
+        v-if="available && data"
         size="sm"
         @click="print"
       >
@@ -134,6 +141,22 @@ onMounted(load)
         />
         <p class="text-body-md text-on-surface">
           Pengajuan tidak ditemukan.
+        </p>
+      </div>
+
+      <div
+        v-else-if="!available"
+        class="no-print flex flex-col items-center gap-3 rounded-2xl border border-tertiary-container/30 bg-tertiary-fixed-dim/10 py-14 text-center"
+      >
+        <FileWarning
+          class="h-10 w-10 text-on-tertiary-container"
+          :stroke-width="1.75"
+        />
+        <p class="text-body-md text-on-surface">
+          Lampiran 1 tersedia setelah pengajuan dikirim.
+        </p>
+        <p class="max-w-sm text-body-sm text-on-surface-variant">
+          Selesaikan dan kirim draf pengajuan terlebih dahulu untuk mencetak Formulir Pengusulan Tema.
         </p>
       </div>
 

@@ -68,8 +68,25 @@ async function main() {
   }
 
   const supabase = createClient(url, anonKey)
+  const adminEmail = env.ADMIN_EMAIL || process.env.ADMIN_EMAIL
+  const adminPassword = env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD
+  if (adminEmail && adminPassword) {
+    const { error: signErr } = await supabase.auth.signInWithPassword({
+      email: adminEmail,
+      password: adminPassword,
+    })
+    if (signErr) {
+      console.error('FAIL: gagal login admin untuk push-diag:', signErr.message)
+      process.exit(1)
+    }
+  }
+
   const { data, error } = await supabase.functions.invoke('push-diag')
   if (error) {
+    if (!adminEmail || !adminPassword) {
+      console.warn('SKIP: push-diag memerlukan JWT Admin (atur ADMIN_EMAIL & ADMIN_PASSWORD untuk verifikasi server).')
+      process.exit(0)
+    }
     console.error('FAIL: push-diag error:', error.message)
     console.error('Deploy: bunx supabase functions deploy push-diag')
     process.exit(1)

@@ -43,11 +43,12 @@ afterAll(() => {
   vi.unstubAllEnvs()
 })
 
-async function mountProfile() {
+async function mountProfile(customProfile?: Partial<Profile>) {
   const pinia = createPinia()
   const auth = useAuthStore(pinia)
-  auth.profile = { ...profile }
-  auth.session = { user: { id: profile.id } } as Session
+  const activeProfile = { ...profile, ...customProfile }
+  auth.profile = activeProfile
+  auth.session = { user: { id: activeProfile.id } } as Session
   const routePlaceholder = { template: '<div />' }
   const router = createRouter({
     history: createMemoryHistory(),
@@ -128,4 +129,66 @@ it('explains why cohorts are unavailable and reloads them when an active semeste
   await choose(view, 'Angkatan', '2020')
   expect(view.text()).toContain('2026/2027 Genap')
   expect(view.text()).toContain('Estimasi semester 14.')
+})
+
+it('lets a NIM-registered student complete concentration and cohort without a Google identity', async () => {
+  const writes: unknown[] = []
+  fetchFixture.mockImplementation(async (input, init) => {
+    const path = new URL(String(input)).pathname
+    if (path.endsWith('/eligibility_rules')) return Response.json(rules)
+    if (path.endsWith('/get_student_onboarding_cohorts')) return Response.json(ganjil)
+    if (path.endsWith('/complete_student_academic_profile')) {
+      writes.push(JSON.parse(String(init?.body)))
+      return new Response(null, { status: 204 })
+    }
+    return Response.json({
+      ...profile,
+      id: 'student-nim',
+      nim: '2204411184',
+      phone: '081234567890',
+      email: '2204411184@student.uncp.ac.id',
+      google_email: null,
+      concentration: 'jaringan',
+      cohort_year: 2022,
+    })
+  })
+
+  const { view, router } = await mountProfile({
+    id: 'student-nim',
+    nim: '2204411184',
+    phone: '081234567890',
+    email: '2204411184@student.uncp.ac.id',
+    google_email: null,
+  })
+  expect(router.currentRoute.value.name).toBe('complete-google-profile')
+  expect(view.text()).toContain('NIM terdaftar: 2204411184')
+  expect(view.get('#nim').attributes('disabled')).toBeDefined()
+  expect((view.get('#phone').element as HTMLInputElement).value).toBe('081234567890')
+
+  await choose(view, 'Konsentrasi', 'Jaringan Komputer')
+  await choose(view, 'Angkatan', '2022')
+  expect(view.text()).toContain('Estimasi semester 9')
+  await view.get('form').trigger('submit')
+  await flushPromises()
+
+  expect(writes).toEqual([{
+    p_concentration: 'jaringan',
+    p_cohort_year: 2022,
+    p_period_id: 'ganjil',
+    p_full_name: 'Dina Uji',
+    p_phone: '081234567890',
+  }])
+  expect(router.currentRoute.value.name).toBe('student-dashboard')
+})
+
+it('redirects a NIM student straight to the dashboard when academic data is already complete', async () => {
+  const { router } = await mountProfile({
+    nim: '2204411184',
+    phone: '081234567890',
+    email: '2204411184@student.uncp.ac.id',
+    google_email: null,
+    concentration: 'rpl',
+    cohort_year: 2022,
+  })
+  expect(router.currentRoute.value.name).toBe('student-dashboard')
 })

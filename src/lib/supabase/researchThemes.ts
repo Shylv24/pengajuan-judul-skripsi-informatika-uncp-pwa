@@ -67,14 +67,18 @@ export async function reorderResearchThemes(orderedIds: string[]): Promise<void>
   const { error } = await supabase.rpc('reorder_research_themes', {
     p_ordered_ids: orderedIds,
   })
-  if (error) {
-    await Promise.all(
-      orderedIds.map((id, index) =>
-        supabase
-          .from('research_themes')
-          .update({ sort_order: (index + 1) * 10, updated_at: new Date().toISOString() })
-          .eq('id', id),
-      ),
-    )
+  if (!error) return
+  if (!/PGRST202|could not find|function .* does not exist/i.test(error.message ?? '')) {
+    throw error
   }
+  const results = await Promise.all(
+    orderedIds.map((id, index) =>
+      supabase
+        .from('research_themes')
+        .update({ sort_order: (index + 1) * 10, updated_at: new Date().toISOString() })
+        .eq('id', id),
+    ),
+  )
+  const failed = results.find((r) => r.error)
+  if (failed?.error) throw failed.error
 }

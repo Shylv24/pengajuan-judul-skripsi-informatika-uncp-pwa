@@ -153,7 +153,10 @@ async function refreshThemes() {
   }
 }
 
-function onConcentrationChange() {
+function onConcentrationChange(next: string | number | null) {
+  const normalized = (next || null) as Concentration | null
+  if (normalized === form.concentration) return
+  form.concentration = normalized
   form.research_theme = ''
 }
 
@@ -385,7 +388,7 @@ async function doSubmit() {
       return
     }
     status.value = submitted.status
-    void deleteLocalDraft(clientId).then(sync.refreshPending).catch(() => {})
+    await deleteLocalDraft(clientId).then(sync.refreshPending).catch(() => {})
     if (auth.userId) void studentProposals.load(auth.userId, { force: true }).catch(() => {})
     try {
       await sendPushToRole({
@@ -635,7 +638,7 @@ onBeforeUnmount(() => {
             Konsentrasi Penelitian <span class="text-error">*</span>
           </label>
           <AppSelect
-            v-model="form.concentration"
+            :model-value="form.concentration"
             input-id="proposal-concentration"
             :invalid="Boolean(visibleErrors['proposal-concentration'])"
             :described-by="visibleErrors['proposal-concentration'] ? 'proposal-concentration-error' : undefined"
@@ -853,7 +856,7 @@ onBeforeUnmount(() => {
           :editable="editable"
           :disabled="controlsDisabled || !sync.online"
           :verification-errors="referenceCheckErrors"
-          @updated="referenceCount = $event"
+          @updated="referenceCount = $event; referenceCheckErrors = {}"
           @busy="referenceBusy = $event"
         />
         <p

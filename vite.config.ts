@@ -13,7 +13,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'prompt',
-      injectRegister: 'auto',
+      injectRegister: false,
       devOptions: {
         enabled: false,
         type: 'module',
@@ -46,17 +46,6 @@ export default defineConfig({
         importScripts: ['push-sw.js'],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
-          {
-            // Supabase REST/auth: prefer network, fall back to cache when offline.
-            urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'supabase-api',
-              networkTimeoutSeconds: 5,
-              expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
           {
             // Google Fonts stylesheets — revalidate in the background.
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

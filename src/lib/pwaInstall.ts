@@ -85,6 +85,8 @@ export function isAuthFlowRoute(routeName: string | null | undefined): boolean {
   return [
     'login',
     'student-login',
+    'register',
+    'auth-callback',
     'staff-login',
     'complete-google-profile',
     'home-redirect',

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { GraduationCap } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
@@ -12,6 +12,11 @@ const error = ref('')
 const ghostEmail = ref('')
 const showGhostPrompt = ref(false)
 const ghostBusy = ref(false)
+let errorRedirectTimer: number | null = null
+
+onBeforeUnmount(() => {
+  if (errorRedirectTimer !== null) window.clearTimeout(errorRedirectTimer)
+})
 
 onMounted(async () => {
   try {
@@ -29,7 +34,9 @@ onMounted(async () => {
     await router.replace({ name: 'home-redirect' })
   } catch (e) {
     error.value = formatSupabaseError(e)
-    window.setTimeout(() => router.replace({ name: 'login' }), 4000)
+    errorRedirectTimer = window.setTimeout(() => {
+      void router.replace({ name: 'login' })
+    }, 4000)
   }
 })
 

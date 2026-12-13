@@ -7,6 +7,7 @@ import {
   signInWithGoogle,
   syncGoogleEmailFromIdentity,
   completeGoogleStudentProfile,
+  completeStudentAcademicProfile,
 } from '@/lib/supabase/googleAuth'
 import {
   classifyGoogleAuthMode,
@@ -14,10 +15,11 @@ import {
   type GoogleAuthMode,
 } from '@/lib/supabase/identityIntegrity'
 import { normalizeNim, normalizePhone, resolveAuthEmail, isSyntheticStudentEmail } from '@/lib/nimAuth'
+import { disablePush } from '@/lib/push'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase/client'
 import { getProfile } from '@/lib/supabase/profiles'
 import { checkNimAvailable } from '@/lib/supabase/verification'
-import type { Profile, UserRole } from '@/lib/supabase/types'
+import type { Concentration, Profile, UserRole } from '@/lib/supabase/types'
 
 export const useAuthStore = defineStore('auth', () => {
   const session = ref<Session | null>(null)
@@ -44,6 +46,17 @@ export const useAuthStore = defineStore('auth', () => {
         (email && !isSyntheticStudentEmail(email)),
     )
   })
+
+  /** Student already has a NIM (e.g. NIM signup) but still lacks concentration or cohort. */
+  const needsAcademicOnboarding = computed(() => {
+    if (role.value !== 'student' || !profile.value?.nim) return false
+    return !profile.value.concentration || profile.value.cohort_year == null
+  })
+
+  /** Any student who must complete /lengkapi-profil before entering the dashboard. */
+  const needsProfileOnboarding = computed(
+    () => needsGoogleOnboarding.value || needsAcademicOnboarding.value,
+  )
 
   /** Student account without linked Gmail (optional link from profile). */
   const canLinkGoogle = computed(
@@ -83,11 +96,15 @@ export const useAuthStore = defineStore('auth', () => {
         const { data } = await supabase.auth.getSession()
         session.value = data.session
         await loadProfile()
-        const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, newSession) => {
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((event, newSession) => {
           session.value = newSession
           // Skip redundant profile reload on token refresh when profile is already loaded.
           if (event === 'TOKEN_REFRESHED' && profile.value) return
-          await loadProfile()
+          // Defer Supabase calls outside the onAuthStateChange callback to avoid
+          // Navigator Lock contention in supabase-js v2.
+          setTimeout(() => {
+            void loadProfile()
+          }, 0)
         })
         authSubscription = subscription
       } catch (e) {
@@ -103,24 +120,25 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function assertStudentRole() {
-    if (role.value === 'admin' || role.value === 'kaprodi') {
+    if (role.value !== 'student') {
       await signOut()
-      throw new Error('Akun staf harus masuk melalui tab Staf (email terdaftar).')
+      throw new Error('Akun staf harus masuk melalui portal staf (email terdaftar).')
     }
   }
 
   async function assertStaffRole() {
     if (role.value !== 'admin' && role.value !== 'kaprodi') {
       await signOut()
-      throw new Error('Akun ini bukan staf. Gunakan tab Mahasiswa untuk masuk.')
+      throw new Error('Akun ini bukan staf. Gunakan halaman masuk mahasiswa.')
     }
   }
 
   /** Legacy NIM+password sign-in (accounts created before Google-only). */
   async function signInStudent(identifier: string, password: string) {
     const email = resolveAuthEmail(identifier)
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) throw error
+    if (data.session) session.value = data.session
     await loadProfile()
     await assertStudentRole()
   }
@@ -151,7 +169,7 @@ export const useAuthStore = defineStore('auth', () => {
       throw new Error('NIM sudah terdaftar. Gunakan NIM lain atau hubungi admin.')
     }
 
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password: input.password,
       options: {
@@ -163,6 +181,12 @@ export const useAuthStore = defineStore('auth', () => {
       },
     })
     if (error) throw error
+    if (data.session) {
+      session.value = data.session
+      await loadProfile()
+      return { signedIn: true }
+    }
+    return { signedIn: false }
   }
 
   async function signInStaff(email: string, password: string) {
@@ -170,11 +194,12 @@ export const useAuthStore = defineStore('auth', () => {
     if (!normalized.includes('@')) {
       throw new Error('Masukkan email staf yang terdaftar.')
     }
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: normalized,
       password,
     })
     if (error) throw error
+    if (data.session) session.value = data.session
     await loadProfile()
     await assertStaffRole()
   }
@@ -250,7 +275,28 @@ export const useAuthStore = defineStore('auth', () => {
     await loadProfile()
   }
 
+  async function completeAcademicOnboarding(input: {
+    concentration: Concentration
+    cohortYear: number
+    academicPeriodId: string | null
+    fullName?: string
+    phone?: string
+  }) {
+    await completeStudentAcademicProfile({
+      ...input,
+      fullName: input.fullName?.trim(),
+      phone: input.phone ? normalizePhone(input.phone) : undefined,
+    })
+    await loadProfile()
+  }
+
   async function signOut() {
+    // Unsubscribe Web Push while the current user's JWT is still valid so
+    // shared devices never leak notifications to the next user.
+    await disablePush().catch(() => {})
+    if (typeof caches !== 'undefined') {
+      await caches.delete('supabase-api').catch(() => {})
+    }
     await supabase.auth.signOut()
     session.value = null
     profile.value = null
@@ -278,6 +324,23 @@ export const useAuthStore = defineStore('auth', () => {
     if (error) throw error
   }
 
+  async function changePasswordWithCurrent(currentPassword: string, newPassword: string) {
+    const email = session.value?.user.email ?? profile.value?.email ?? ''
+    if (!email) throw new Error('Email akun tidak ditemukan. Hubungi admin untuk dibantu.')
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password: currentPassword,
+    })
+    if (error) {
+      if (error.message.includes('Invalid login credentials')) {
+        throw new Error('Kata sandi saat ini salah.')
+      }
+      throw error
+    }
+    if (data.session) session.value = data.session
+    await changePassword(newPassword)
+  }
+
   function dispose() {
     authSubscription?.unsubscribe()
     authSubscription = null
@@ -292,6 +355,8 @@ export const useAuthStore = defineStore('auth', () => {
     userId,
     linkedGoogleEmail,
     needsGoogleOnboarding,
+    needsAcademicOnboarding,
+    needsProfileOnboarding,
     canLinkGoogle,
     isGoogleLinked,
     init,
@@ -303,9 +368,11 @@ export const useAuthStore = defineStore('auth', () => {
     startGoogleLink,
     finishOAuthCallback,
     completeGoogleOnboarding,
+    completeAcademicOnboarding,
     discardGhostAccount,
     signOut,
     changePassword,
+    changePasswordWithCurrent,
     requestPasswordResetOtp,
     verifyPasswordResetOtp,
     dispose,

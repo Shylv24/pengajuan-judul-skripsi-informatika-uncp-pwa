@@ -92,8 +92,10 @@ async function loadSchedules() {
 }
 
 async function toggle(day: number) {
-  if (!selectedPeriodId.value) return
+  if (!selectedPeriodId.value || saving.value !== null) return
   saving.value = day
+  error.value = ''
+  message.value = ''
   const nextActive = !active.value.has(day)
   try {
     await setScheduleDay(selectedPeriodId.value, day, nextActive)
@@ -109,6 +111,7 @@ async function toggle(day: number) {
 }
 
 async function activatePeriod(periodId: string) {
+  if (activating.value) return
   activating.value = periodId
   error.value = ''
   message.value = ''
@@ -125,10 +128,16 @@ async function activatePeriod(periodId: string) {
 
 async function selectPeriod(periodId: string) {
   selectedPeriodId.value = periodId
-  await loadSchedules()
+  error.value = ''
+  try {
+    await loadSchedules()
+  } catch (e) {
+    error.value = formatSupabaseError(e)
+  }
 }
 
 async function submitYear() {
+  if (creating.value) return
   if (!newYearLabel.value.trim()) {
     error.value = 'Label tahun ajaran wajib diisi.'
     return
@@ -149,6 +158,7 @@ async function submitYear() {
 }
 
 async function submitPeriod() {
+  if (creating.value) return
   if (!newPeriodYearId.value) {
     error.value = 'Pilih tahun ajaran.'
     return
@@ -224,7 +234,7 @@ onMounted(load)
 
     <section class="space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h4 class="text-title-md text-on-surface">
+        <h4 class="text-headline-md text-on-surface">
           Daftar Periode Akademik
         </h4>
         <div class="flex flex-wrap gap-2">
@@ -259,7 +269,7 @@ onMounted(load)
         @submit.prevent="submitYear"
       >
         <label class="flex min-w-0 flex-1 flex-col gap-1">
-          <span class="text-label-md text-on-surface-variant">Tahun ajaran</span>
+          <span class="text-label-sm text-on-surface-variant">Tahun ajaran</span>
           <input
             v-model="newYearLabel"
             type="text"
@@ -330,7 +340,7 @@ onMounted(load)
             </p>
             <p
               v-if="p.is_current"
-              class="text-label-md text-secondary"
+              class="text-label-sm text-secondary"
             >
               Semester berjalan
             </p>

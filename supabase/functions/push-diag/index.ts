@@ -5,6 +5,7 @@
 // Deploy: bunx supabase functions deploy push-diag
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { buildCorsHeaders, jsonResponse } from '../_shared/cors.ts'
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!
 const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
@@ -36,27 +37,18 @@ function publicKeyByteLength(key: string): number | null {
   }
 }
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
-
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...cors, 'Content-Type': 'application/json' },
-  })
-}
-
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: cors })
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req) })
+  }
+  if (req.method !== 'POST') {
+    return jsonResponse(req, { ok: false, reason: 'method_not_allowed' }, 405)
   }
 
   try {
     const authHeader = req.headers.get('Authorization')
     if (!authHeader?.startsWith('Bearer ')) {
-      return json({ ok: false, reason: 'unauthorized' }, 401)
+      return jsonResponse(req, { ok: false, reason: 'unauthorized' }, 401)
     }
 
     const anon = createClient(supabaseUrl, anonKey, {
@@ -65,16 +57,17 @@ Deno.serve(async (req) => {
     })
     const { data: userData, error: userErr } = await anon.auth.getUser()
     if (userErr || !userData.user) {
-      return json({ ok: false, reason: 'unauthorized' }, 401)
+      return jsonResponse(req, { ok: false, reason: 'unauthorized' }, 401)
     }
 
-    const { data: profile } = await admin
+    const { data: profile, error: profErr } = await admin
       .from('profiles')
       .select('role')
       .eq('id', userData.user.id)
       .maybeSingle()
+    if (profErr) throw profErr
     if (profile?.role !== 'admin') {
-      return json({ ok: false, reason: 'forbidden' }, 403)
+      return jsonResponse(req, { ok: false, reason: 'forbidden' }, 403)
     }
 
     const pub = Deno.env.get('VAPID_PUBLIC_KEY') ?? ''
@@ -82,13 +75,13 @@ Deno.serve(async (req) => {
     const subject = Deno.env.get('VAPID_SUBJECT') ?? ''
 
     if (!normalize(pub) || !normalize(priv)) {
-      return json({ ok: false, reason: 'secrets_missing' })
+      return jsonResponse(req, { ok: false, reason: 'secrets_missing' })
     }
 
     const normPub = normalize(pub)
     const bytes = publicKeyByteLength(normPub)
 
-    return json({
+    return jsonResponse(req, {
       ok: true,
       publicKeyChars: normPub.length,
       publicKeyBytes: bytes,
@@ -97,6 +90,7 @@ Deno.serve(async (req) => {
       hasSubject: Boolean(subject.trim()),
     })
   } catch (err) {
-    return json({ ok: false, reason: String(err) }, 500)
+    console.error('push-diag error:', err)
+    return jsonResponse(req, { ok: false, reason: 'internal_error' }, 500)
   }
 })

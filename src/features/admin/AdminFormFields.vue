@@ -20,10 +20,12 @@ const panel = ref<Panel>('questions')
 const fields = ref<FormField[]>([])
 const loading = ref(true)
 const savingId = ref<string | null>(null)
+const adding = ref(false)
 const message = ref('')
 const error = ref('')
 const dragFrom = ref<number | null>(null)
 const dragOver = ref<number | null>(null)
+const dragAllowedIndex = ref<number | null>(null)
 const expandedId = ref<string | null>(null)
 
 const showAdd = ref(false)
@@ -63,7 +65,15 @@ async function load() {
   }
 }
 
-async function saveField(field: FormField) {
+function toOptionalNonNegInt(val: unknown): number | null {
+  if (val === '' || val === null || val === undefined) return null
+  const n = Number(val)
+  if (!Number.isFinite(n) || n < 0) return null
+  return Math.trunc(n)
+}
+
+async function saveField(field: FormField): Promise<boolean> {
+  if (savingId.value) return false
   savingId.value = field.id
   message.value = ''
   error.value = ''
@@ -71,8 +81,8 @@ async function saveField(field: FormField) {
     const updated = await updateFormField(field.id, {
       label: field.label,
       help_text: field.help_text,
-      min_words: field.min_words,
-      min_count: field.min_count,
+      min_words: toOptionalNonNegInt(field.min_words),
+      min_count: toOptionalNonNegInt(field.min_count),
       required: field.required,
       is_active: field.is_active,
       print_on_cover: field.print_on_cover,
@@ -81,8 +91,10 @@ async function saveField(field: FormField) {
     const idx = fields.value.findIndex((f) => f.id === field.id)
     if (idx >= 0) fields.value[idx] = updated
     message.value = 'Pertanyaan tersimpan.'
+    return true
   } catch (e) {
     error.value = formatSupabaseError(e)
+    return false
   } finally {
     savingId.value = null
   }
@@ -100,6 +112,10 @@ async function persistOrder(next: FormField[]) {
 }
 
 function onDragStart(index: number, e: DragEvent) {
+  if (dragAllowedIndex.value !== index) {
+    e.preventDefault()
+    return
+  }
   dragFrom.value = index
   e.dataTransfer?.setData('text/plain', String(index))
   if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
@@ -125,15 +141,18 @@ function onDrop(index: number, e: DragEvent) {
 function onDragEnd() {
   dragFrom.value = null
   dragOver.value = null
+  dragAllowedIndex.value = null
 }
 
 async function addCustom() {
+  if (adding.value) return
   error.value = ''
   message.value = ''
   if (!draft.label.trim()) {
     error.value = 'Judul pertanyaan wajib diisi.'
     return
   }
+  adding.value = true
   const key = `custom_${Date.now().toString(36)}`
   try {
     await createCustomFormField({
@@ -141,7 +160,7 @@ async function addCustom() {
       label: draft.label.trim(),
       help_text: draft.help_text.trim(),
       field_type: draft.field_type,
-      min_words: draft.field_type === 'long_text' ? draft.min_words : null,
+      min_words: draft.field_type === 'long_text' ? toOptionalNonNegInt(draft.min_words) : null,
       required: draft.required,
       sort_order: (fields.value.length + 1) * 10,
     })
@@ -155,17 +174,16 @@ async function addCustom() {
     await load()
   } catch (e) {
     error.value = formatSupabaseError(e)
+  } finally {
+    adding.value = false
   }
 }
 
 async function deactivate(field: FormField) {
-  if (field.is_system) {
-    field.is_active = false
-    await saveField(field)
-    return
-  }
+  const previous = field.is_active
   field.is_active = false
-  await saveField(field)
+  const ok = await saveField(field)
+  if (!ok) field.is_active = previous
 }
 
 onMounted(load)
@@ -300,6 +318,7 @@ onMounted(load)
           </AppButton>
           <AppButton
             block
+            :loading="adding"
             @click="addCustom"
           >
             Tambahkan
@@ -325,7 +344,7 @@ onMounted(load)
         <li
           v-for="(field, index) in fields"
           :key="field.id"
-          draggable="true"
+          :draggable="dragAllowedIndex === index"
           class="rounded-2xl border bg-surface shadow-sm transition-all"
           :class="[
             dragOver === index ? 'border-secondary ring-2 ring-secondary/30' : 'border-secondary/25',
@@ -343,6 +362,8 @@ onMounted(load)
               type="button"
               class="flex size-11 items-center justify-center cursor-grab touch-none rounded-lg p-1.5 text-on-surface-variant hover:bg-surface-container-low active:cursor-grabbing"
               aria-label="Seret untuk mengubah urutan"
+              @pointerdown="dragAllowedIndex = index"
+              @pointerup="dragAllowedIndex = null"
               @click.stop
             >
               <GripVertical
@@ -376,16 +397,24 @@ onMounted(load)
                 class="panel-enter space-y-3 border-t border-outline-variant/50 pt-3"
               >
                 <div class="space-y-1">
-                  <label class="text-label-sm text-on-surface-variant">Judul pertanyaan</label>
+                  <label
+                    :for="`field-label-${field.id}`"
+                    class="text-label-sm text-on-surface-variant"
+                  >Judul pertanyaan</label>
                   <input
+                    :id="`field-label-${field.id}`"
                     v-model="field.label"
                     type="text"
                     class="h-11 w-full border-0 border-b border-outline-variant bg-transparent px-0 text-body-md focus:border-secondary focus:ring-0"
                   >
                 </div>
                 <div class="space-y-1">
-                  <label class="text-label-sm text-on-surface-variant">Deskripsi</label>
+                  <label
+                    :for="`field-help-${field.id}`"
+                    class="text-label-sm text-on-surface-variant"
+                  >Deskripsi</label>
                   <input
+                    :id="`field-help-${field.id}`"
                     v-model="field.help_text"
                     type="text"
                     class="h-10 w-full border-0 border-b border-outline-variant/70 bg-transparent px-0 text-body-sm focus:border-secondary focus:ring-0"
@@ -395,8 +424,12 @@ onMounted(load)
                   v-if="field.field_type === 'long_text'"
                   class="space-y-1"
                 >
-                  <label class="text-label-sm text-on-surface-variant">Minimal kata</label>
+                  <label
+                    :for="`field-min-words-${field.id}`"
+                    class="text-label-sm text-on-surface-variant"
+                  >Minimal kata</label>
                   <input
+                    :id="`field-min-words-${field.id}`"
                     v-model.number="field.min_words"
                     type="number"
                     min="0"
@@ -407,8 +440,12 @@ onMounted(load)
                   v-if="field.field_type === 'references'"
                   class="space-y-1"
                 >
-                  <label class="text-label-sm text-on-surface-variant">Minimal jumlah</label>
+                  <label
+                    :for="`field-min-count-${field.id}`"
+                    class="text-label-sm text-on-surface-variant"
+                  >Minimal jumlah</label>
                   <input
+                    :id="`field-min-count-${field.id}`"
                     v-model.number="field.min_count"
                     type="number"
                     min="0"

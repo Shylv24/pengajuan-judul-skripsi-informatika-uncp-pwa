@@ -5,7 +5,7 @@ import { useRegisterSW } from 'virtual:pwa-register/vue'
 import { Download, RefreshCw, CheckCircle2, X, Share, Smartphone } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { usePwaStore } from '@/stores/pwa'
-import { snoozeInstallPrompt } from '@/lib/pwaInstall'
+import { isAuthFlowRoute, snoozeInstallPrompt } from '@/lib/pwaInstall'
 
 const pwa = usePwaStore()
 const route = useRoute()
@@ -27,7 +27,11 @@ const { offlineReady, needRefresh, updateServiceWorker } = useRegisterSW({
 })
 
 const showInstallBanner = computed(
-  () => promptVisible.value && !needRefresh.value && (canInstall.value || iosGuide.value),
+  () =>
+    promptVisible.value &&
+    !needRefresh.value &&
+    !isAuthFlowRoute(route.name as string | undefined) &&
+    (canInstall.value || iosGuide.value),
 )
 
 const installTitle = computed(() =>
@@ -140,7 +144,7 @@ function reload() {
       <div
         v-if="showInstallBanner"
         class="pointer-events-auto w-full max-w-md overflow-hidden rounded-2xl border border-secondary/40 bg-surface shadow-2xl"
-        role="dialog"
+        role="region"
         aria-labelledby="pwa-install-title"
         aria-describedby="pwa-install-desc"
       >
@@ -167,7 +171,8 @@ function reload() {
             </p>
           </div>
           <button
-            class="shrink-0 rounded-full p-1 text-on-surface-variant hover:bg-surface-variant/60"
+            type="button"
+            class="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-variant/60"
             aria-label="Tutup"
             @click="dismissInstall('dismiss')"
           >
@@ -197,13 +202,15 @@ function reload() {
 
         <div class="flex items-center justify-end gap-2 border-t border-secondary/15 px-3 py-2.5">
           <button
-            class="rounded-lg px-3 py-1.5 text-label-sm font-semibold text-on-surface-variant hover:bg-surface-variant/50 active:scale-95"
+            type="button"
+            class="min-h-11 rounded-lg px-3 py-1.5 text-label-sm font-semibold text-on-surface-variant hover:bg-surface-variant/50 active:scale-95"
             @click="dismissInstall('later')"
           >
             Nanti
           </button>
           <button
-            class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-label-sm font-bold text-on-primary active:scale-95"
+            type="button"
+            class="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-label-sm font-bold text-on-primary active:scale-95"
             @click="install"
           >
             <Download
@@ -257,7 +264,8 @@ function reload() {
           </p>
         </div>
         <button
-          class="shrink-0 rounded-full p-1 text-on-surface-variant hover:bg-surface-variant/60"
+          type="button"
+          class="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-variant/60"
           aria-label="Tutup"
           @click="offlineDismissed = true"
         >

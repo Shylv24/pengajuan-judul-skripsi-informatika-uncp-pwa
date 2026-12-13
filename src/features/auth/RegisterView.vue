@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   User,
@@ -59,6 +59,10 @@ onMounted(() => {
   }
 })
 
+onBeforeUnmount(() => {
+  if (nimCheckTimer) clearTimeout(nimCheckTimer)
+})
+
 async function checkNimTaken() {
   nimTakenHint.value = null
   if (!isValidNim(nim.value)) return
@@ -77,6 +81,7 @@ function onNimInput() {
 }
 
 async function onSubmit() {
+  if (loading.value) return
   error.value = ''
   if (!fullName.value.trim()) {
     error.value = 'Nama lengkap wajib diisi.'
@@ -102,19 +107,24 @@ async function onSubmit() {
     error.value = 'Anda harus menyetujui syarat & ketentuan.'
     return
   }
-  await checkNimTaken()
-  if (nimTakenHint.value) {
-    error.value = 'NIM sudah terdaftar. Silakan Masuk (Login) ke akun Anda.'
-    return
-  }
+  if (nimCheckTimer) clearTimeout(nimCheckTimer)
   loading.value = true
   try {
-    await auth.signUp({
+    await checkNimTaken()
+    if (nimTakenHint.value) {
+      error.value = 'NIM sudah terdaftar. Silakan Masuk (Login) ke akun Anda.'
+      return
+    }
+    const result = await auth.signUp({
       fullName: fullName.value.trim(),
       nim: nim.value.trim(),
       phone: phone.value.trim(),
       password: password.value,
     })
+    if (result.signedIn) {
+      await router.replace({ name: 'complete-google-profile' })
+      return
+    }
     done.value = true
   } catch (e) {
     const raw = e instanceof Error ? e.message : ''
@@ -166,12 +176,12 @@ async function onGhostCancel() {
   <StudentAuthLayout
     :title="done ? 'Akun Anda telah dibuat' : 'Daftar akun mahasiswa'"
     :description="done
-      ? 'Masuk dengan NIM dan kata sandi. Data kelayakan akan diverifikasi admin.'
+      ? 'Masuk dengan NIM dan kata sandi, lalu lengkapi angkatan dan konsentrasi Anda.'
       : 'Buat akun untuk mulai mengajukan judul skripsi.'"
   >
     <form
-      novalidate
       v-if="!done"
+      novalidate
       class="flex flex-col gap-3.5"
       @submit.prevent="onSubmit"
     >
@@ -243,7 +253,8 @@ async function onGhostCancel() {
             :stroke-width="2"
           />
           <span>
-            NIM ini sudah terdaftar menggunakan Gmail
+            NIM ini sudah terdaftar menggunakan
+            {{ nimTakenHint.toLowerCase().endsWith('@student.uncp.ac.id') ? 'akun NIM' : 'Gmail' }}
             <span class="font-semibold">{{ nimTakenHint }}</span>.
             Jika itu akun Anda: masuk dengan NIM &amp; kata sandi, lalu hubungkan Gmail di Profil.
           </span>

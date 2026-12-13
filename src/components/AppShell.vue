@@ -53,15 +53,16 @@ const proposalsReady = studentProposalsReady
 provide(STUDENT_FAB_KEY, { canCreate, disabledHint, proposalsReady, proposals: studentProposals })
 
 watch(
-  () => [auth.userId, props.nav] as const,
-  async ([userId, nav], _, onCleanup) => {
+  () => [auth.userId, auth.role, props.nav] as const,
+  async ([userId, role, nav], _, onCleanup) => {
     let active = true
     onCleanup(() => { active = false })
-    if (nav !== 'student' || !userId) {
+    if (!userId || role !== 'student') {
       studentProposalsStore.clear()
       currentPeriodId.value = null
       return
     }
+    if (nav !== 'student') return
     const [period] = await Promise.all([
       getCurrentAcademicPeriodId().catch(() => null),
       studentProposalsStore.load(userId).catch(() => []),

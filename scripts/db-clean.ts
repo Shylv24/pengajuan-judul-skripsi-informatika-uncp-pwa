@@ -63,6 +63,19 @@ async function pause(rl: ReadlineInterface): Promise<void> {
  * - Heals profile roles that mismatch auth user metadata (e.g. interrupted staff creation)
  * - Removes orphaned proposal records
  */
+async function listAllAuthUsers(supabase: SupabaseClient) {
+  const allUsers: any[] = []
+  const perPage = 1000
+  for (let page = 1; ; page++) {
+    const { data, error } = await supabase.auth.admin.listUsers({ page, perPage })
+    if (error) throw error
+    const batch = data?.users ?? []
+    allUsers.push(...batch)
+    if (batch.length < perPage) break
+  }
+  return allUsers
+}
+
 async function runSelfHealingSystem(supabase: SupabaseClient, quiet = false): Promise<{ healed: number; issues: string[] }> {
   const issues: string[] = []
   let healed = 0
@@ -70,23 +83,23 @@ async function runSelfHealingSystem(supabase: SupabaseClient, quiet = false): Pr
   if (!quiet) console.log('⏳ Menjalankan Self-Healing & Diagnostic System (Auth ↔ Profiles)...')
 
   try {
-    const { data: usersData, error: usersErr } = await supabase.auth.admin.listUsers()
-    if (usersErr) throw usersErr
+    const authUsers = await listAllAuthUsers(supabase)
 
     const { data: profiles, error: profErr } = await supabase.from('profiles').select('*')
     if (profErr) throw profErr
 
-    const authUsers = usersData?.users || []
     const profileMap = new Map((profiles || []).map((p) => [p.id, p]))
 
     for (const u of authUsers) {
       const p = profileMap.get(u.id)
-      const metaRole = u.user_metadata?.role as string | undefined
+      // Security: NEVER trust attacker-controlled user_metadata.role.
+      // Only app_metadata.role (service-role-only) or existing profiles.role may grant staff roles.
+      const appRole = u.app_metadata?.role as string | undefined
       const fullName = u.user_metadata?.full_name || ''
 
       // Case A: Auth user exists but profile row is missing
       if (!p) {
-        const targetRole = (metaRole && ['student', 'kaprodi', 'admin'].includes(metaRole)) ? metaRole : 'student'
+        const targetRole = (appRole && ['student', 'kaprodi', 'admin'].includes(appRole)) ? appRole : 'student'
         const { error: insErr } = await supabase.from('profiles').upsert({
           id: u.id,
           email: u.email || null,
@@ -100,37 +113,20 @@ async function runSelfHealingSystem(supabase: SupabaseClient, quiet = false): Pr
           healed++
           issues.push(`Restored missing profile for user: ${u.email || u.id} [role: ${targetRole}]`)
         }
-      } 
-      // Case B: Profile exists but role desynced (e.g. metadata says admin/kaprodi, profile says student)
-      else if (metaRole && ['admin', 'kaprodi'].includes(metaRole) && p.role !== metaRole) {
+      }
+      // Case B: Profile exists but role desynced with service-role-only app_metadata
+      else if (appRole && ['admin', 'kaprodi'].includes(appRole) && p.role !== appRole) {
         const { error: upErr } = await supabase
           .from('profiles')
-          .update({ role: metaRole, updated_at: new Date().toISOString() })
+          .update({ role: appRole, updated_at: new Date().toISOString() })
           .eq('id', u.id)
 
         if (!upErr) {
           healed++
-          issues.push(`Healed role desync for ${u.email}: ${p.role} -> ${metaRole}`)
+          issues.push(`Healed role desync for ${u.email}: ${p.role} -> ${appRole}`)
         }
       }
     }
-
-    // Case C: Clean orphaned proposals with no valid student profile
-    const validProfileIds = new Set(authUsers.map((u) => u.id))
-    const { data: proposals } = await supabase.from('proposals').select('id, student_id')
-    
-    if (proposals) {
-      for (const prop of proposals) {
-        if (!validProfileIds.has(prop.student_id)) {
-          await supabase.from('approval_logs').delete().eq('proposal_id', prop.id)
-          await supabase.from('proposal_references').delete().eq('proposal_id', prop.id)
-          await supabase.from('proposals').delete().eq('id', prop.id)
-          healed++
-          issues.push(`Purged orphaned proposal ID: ${prop.id}`)
-        }
-      }
-    }
-
   } catch (err: any) {
     if (!quiet) console.error('  ⚠️ Self-healing warning:', formatErr(err))
   }
@@ -159,28 +155,24 @@ interface UnifiedStaffUser {
  * Robustly fetch all staff accounts by combining auth.users metadata & public.profiles
  */
 async function fetchUnifiedStaff(supabase: SupabaseClient): Promise<UnifiedStaffUser[]> {
-  const { data: usersData } = await supabase.auth.admin.listUsers()
+  const users = await listAllAuthUsers(supabase)
   const { data: profiles } = await supabase.from('profiles').select('*')
 
   const profileMap = new Map((profiles || []).map((p) => [p.id, p]))
   const staffList: UnifiedStaffUser[] = []
 
-  const users = usersData?.users || []
   for (const u of users) {
     const p = profileMap.get(u.id)
-    const metaRole = u.user_metadata?.role as string | undefined
+    const appRole = u.app_metadata?.role as string | undefined
     const email = u.email || p?.email || ''
-    const fullName = u.user_metadata?.full_name || p?.full_name || '-'
+    const fullName = p?.full_name || u.user_metadata?.full_name || '-'
 
     const isStaffByProfile = p && (p.role === 'admin' || p.role === 'kaprodi')
-    const isStaffByMeta = metaRole === 'admin' || metaRole === 'kaprodi'
-    const isStaffByEmail = email.toLowerCase().includes('admin') || email.toLowerCase().includes('kaprodi')
+    const isStaffByAppMeta = appRole === 'admin' || appRole === 'kaprodi'
 
-    if (isStaffByProfile || isStaffByMeta || isStaffByEmail) {
+    if (isStaffByProfile || isStaffByAppMeta) {
       const finalRole: 'admin' | 'kaprodi' =
-        p?.role === 'admin' || metaRole === 'admin' || email.toLowerCase().includes('admin')
-          ? 'admin'
-          : 'kaprodi'
+        p?.role === 'admin' || appRole === 'admin' ? 'admin' : 'kaprodi'
 
       const isDesynced = Boolean(p && p.role !== finalRole)
 
@@ -203,10 +195,7 @@ async function main() {
 
   const supabaseUrl = env.VITE_SUPABASE_URL || process.env.VITE_SUPABASE_URL
   let serviceRoleKey =
-    env.SUPABASE_SERVICE_ROLE_KEY ||
-    env.VITE_SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.VITE_SUPABASE_SERVICE_ROLE_KEY
+    env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
 
   console.log('\n=================================================================')
   console.log(' 👑 UNCP SKRIPSI PWA - SUPERADMIN CLI CONTROL CENTER')
@@ -241,9 +230,6 @@ async function main() {
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   })
-
-  // Run initial background scan to heal any desyncs
-  await runSelfHealingSystem(supabase, true)
 
   // Helper to purge proposal tables first to prevent Foreign Key constraint blocks on profile deletion
   const purgeProposalsAndLogs = async () => {
@@ -760,10 +746,10 @@ async function main() {
         console.log('\n🚨 PERINGATAN KERAS MAKSIMAL: Anda memilih RESET TOTAL PROYEK!')
         console.log('⏳ Menghitung total seluruh data yang akan dimusnahkan...')
 
-        const { data: allUsers } = await supabase.auth.admin.listUsers()
+        const allUsers = await listAllAuthUsers(supabase)
         const { count: totalProposals } = await supabase.from('proposals').select('*', { count: 'exact', head: true })
 
-        const totalUserCount = allUsers?.users?.length ?? 0
+        const totalUserCount = allUsers.length
 
         console.log(`\n🔥 DAMPAK KEHANCURAN DATA FACTORY RESET:`)
         console.log(` 💥 ${totalUserCount} Akun User (Mahasiswa, Admin, & Kaprodi) akan DIHAPUS TOTAL.`)
@@ -789,11 +775,10 @@ async function main() {
           await supabase.from('announcements').delete().neq('id', '00000000-0000-0000-0000-000000000000')
 
           console.log('⏳ Menghapus semua user dari Supabase Auth...')
-          const { data: usersData, error: listErr } = await supabase.auth.admin.listUsers()
-          if (listErr) throw listErr
+          const usersToDelete = await listAllAuthUsers(supabase)
 
           let deletedUsers = 0
-          for (const u of usersData.users) {
+          for (const u of usersToDelete) {
             const { error: delErr } = await supabase.auth.admin.deleteUser(u.id)
             if (delErr) {
               console.error(`  ❌ Gagal menghapus user ${u.email}: ${formatErr(delErr)}`)

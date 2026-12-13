@@ -27,6 +27,8 @@ const currentYear = new Date().getFullYear()
 const cohortOptions = computed(() => {
   const years: number[] = []
   for (let y = currentYear; y >= currentYear - 12; y--) years.push(y)
+  const selected = draft.value?.cohort_year
+  if (selected != null && !years.includes(selected)) years.push(selected)
   return years
 })
 
@@ -44,10 +46,12 @@ const fieldClass =
   'mt-1 h-10 w-full rounded-lg border border-outline-variant bg-surface px-3 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary'
 
 watch(
-  () => props.student,
-  (s) => {
-    draft.value = s ? { ...s } : null
-    error.value = ''
+  [() => props.open, () => props.student],
+  ([open, s]) => {
+    if (open) {
+      draft.value = s ? { ...s } : null
+      error.value = ''
+    }
   },
   { immediate: true },
 )
@@ -57,22 +61,32 @@ function close() {
 }
 
 async function save() {
-  if (!draft.value) return
+  if (!draft.value || saving.value) return
   error.value = ''
+  const s = draft.value
+  const totalSks = Number(s.total_sks)
+  const currentSemester = Number(s.current_semester)
+  if (!Number.isFinite(totalSks) || totalSks < 0 || !Number.isInteger(totalSks)) {
+    error.value = 'Total SKS harus berupa bilangan bulat 0 atau lebih.'
+    return
+  }
+  if (!Number.isFinite(currentSemester) || currentSemester < 1 || currentSemester > 14 || !Number.isInteger(currentSemester)) {
+    error.value = 'Semester harus berupa bilangan bulat antara 1 hingga 14.'
+    return
+  }
   saving.value = true
   try {
-    const s = draft.value
     await updateProfile(s.id, {
       nim: s.nim,
       phone: s.phone,
       cohort_year: s.cohort_year,
       concentration: s.concentration,
-      total_sks: Number(s.total_sks),
-      current_semester: Number(s.current_semester),
+      total_sks: totalSks,
+      current_semester: currentSemester,
       pdk_completed: s.pdk_completed,
       is_registered_current_semester: s.is_registered_current_semester,
     })
-    emit('saved', { ...s })
+    emit('saved', { ...s, total_sks: totalSks, current_semester: currentSemester })
     emit('close')
   } catch (e) {
     error.value = formatSupabaseError(e)

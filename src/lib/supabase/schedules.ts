@@ -29,6 +29,16 @@ export async function setScheduleDay(
 
 const INTERNAL_SYSTEM_KEYS = ['staff_login_path', 'staff_portal_enabled']
 
+export async function isStaffPortalEnabled(): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('eligibility_rules')
+    .select('rule_value')
+    .eq('rule_key', 'staff_portal_enabled')
+    .maybeSingle()
+  if (error) throw error
+  return data?.rule_value !== 'false'
+}
+
 export async function listRules(): Promise<EligibilityRule[]> {
   const { data, error } = await supabase.from('eligibility_rules').select('*').order('rule_key')
   if (error) throw error

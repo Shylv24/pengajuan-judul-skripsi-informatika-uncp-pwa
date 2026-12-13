@@ -93,12 +93,13 @@ describe('Admin verification queue', () => {
       created_at: createdAt,
       student: student(index + 1),
     }))
-    const profileWrites: unknown[] = []
+    const reviewCalls: unknown[] = []
     fetchFixture.mockImplementation(async (input, init) => {
       const url = new URL(String(input))
-      if (url.pathname.endsWith('/profiles') && init?.method === 'PATCH') {
-        profileWrites.push(JSON.parse(String(init.body)))
-        if (profileWrites.length === 1) return Response.json({ message: 'Unavailable' }, { status: 503 })
+      if (url.pathname.endsWith('/rpc/review_eligibility_verification') && init?.method === 'POST') {
+        reviewCalls.push(JSON.parse(String(init.body)))
+        if (reviewCalls.length === 1) return Response.json({ message: 'Unavailable' }, { status: 503 })
+        return Response.json(null)
       }
       if (url.pathname.endsWith('/eligibility_verification_requests') && init?.method === 'GET') {
         return pageResponse(url, rows)
@@ -109,6 +110,7 @@ describe('Admin verification queue', () => {
     const view = mountAsAdmin(AdminVerification)
     await flushPromises()
     expect(view.findAll('li')).toHaveLength(20)
+    expect(view.text()).toContain('Rekayasa Perangkat Lunak')
     await view.get('input[type="search"]').setValue('22000204')
     expect(view.findAll('li')).toHaveLength(1)
     await view.get('input[type="search"]').setValue('kelompok akhir')
@@ -129,11 +131,14 @@ describe('Admin verification queue', () => {
     expect(view.emitted('updated')).toBeUndefined()
 
     await submitDialog()
-    expect(profileWrites[1]).toMatchObject({
-      total_sks: 144,
-      current_semester: 8,
-      pdk_completed: true,
-      is_registered_current_semester: true,
+    expect(reviewCalls[1]).toMatchObject({
+      p_status: 'approved',
+      p_concentration: 'rpl',
+      p_cohort_year: 2022,
+      p_total_sks: 144,
+      p_current_semester: 8,
+      p_pdk_completed: true,
+      p_is_registered_current_semester: true,
     })
     expect(view.emitted('updated')).toHaveLength(1)
     expect(activeDialog().querySelector('h2')?.textContent).toContain('Kelompok akhir 205')
@@ -146,7 +151,7 @@ describe('Admin assignment queue', () => {
     const rows = [
       {
         id: 'proposal-1', student_id: 'student-1', student: student(1), academic_period_id: 'current-period',
-        status: 'approved', proposed_title: 'Judul penugasan', approved_at: createdAt,
+        concentration: 'rpl', status: 'approved', proposed_title: 'Judul penugasan', approved_at: createdAt,
         supervisor_1_id: 'supervisor-1', supervisor_2_id: null,
       },
     ]
@@ -180,10 +185,14 @@ describe('Admin assignment queue', () => {
     await flushPromises()
     expect(periodFilters).toEqual(['eq.current-period'])
     expect(view.text()).toContain('Dosen Pertama')
+    expect(view.text()).toContain('Angkatan 2022')
+    expect(view.text()).toContain('Rekayasa Perangkat Lunak')
     expect(view.text()).not.toContain('Simpan penugasan')
     await view.get('button[aria-label="Atur pembimbing Mahasiswa 1"]').trigger('click')
     await flushPromises()
     const dialog = activeDialog()
+    expect(dialog.textContent).toContain('Angkatan 2022')
+    expect(dialog.textContent).toContain('Rekayasa Perangkat Lunak')
     const labels = Array.from(dialog.querySelectorAll('label'))
     const firstLabel = labels.find((label) => label.textContent?.trim() === 'Pembimbing I (wajib)')!
     const firstSelect = document.getElementById(firstLabel.htmlFor)!

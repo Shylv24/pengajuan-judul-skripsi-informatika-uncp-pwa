@@ -87,6 +87,28 @@ export async function reviewVerificationRequest(input: {
   studentId: string
   reviewerId: string
 }): Promise<void> {
+  // Preferred path: atomic server RPC (migration 0041) that locks the pending
+  // request and updates profiles + verification status in a single transaction.
+  const { error: rpcError } = await supabase.rpc('review_eligibility_verification', {
+    p_request_id: input.requestId,
+    p_status: input.status,
+    p_admin_note: input.adminNote?.trim() || null,
+    p_nim: input.profilePatch.nim ?? null,
+    p_phone: input.profilePatch.phone ?? null,
+    p_cohort_year: input.profilePatch.cohort_year ?? null,
+    p_concentration: input.profilePatch.concentration ?? null,
+    p_total_sks: input.profilePatch.total_sks ?? null,
+    p_current_semester: input.profilePatch.current_semester ?? null,
+    p_pdk_completed: input.profilePatch.pdk_completed ?? null,
+    p_is_registered_current_semester: input.profilePatch.is_registered_current_semester ?? null,
+  })
+  if (!rpcError) return
+  const msg = rpcError.message ?? ''
+  if (rpcError.code !== 'PGRST202' && !/PGRST202|could not find|function .* does not exist/i.test(msg)) {
+    throw rpcError
+  }
+
+  // Fallback for pre-0041 databases.
   const now = new Date().toISOString()
 
   if (input.status === 'approved') {
@@ -107,5 +129,6 @@ export async function reviewVerificationRequest(input: {
       updated_at: now,
     })
     .eq('id', input.requestId)
+    .eq('status', 'pending')
   if (reqErr) throw reqErr
 }

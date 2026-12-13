@@ -40,12 +40,13 @@ watch(
 // Ask for Web Push once after login; Profil toggle reflects subscription state.
 watch(
   () => [auth.userId, auth.loading] as const,
-  ([userId, loading]) => {
+  ([userId, loading], _, onCleanup) => {
     if (!userId || loading) return
     // Defer so login navigation + SW registration settle first.
-    window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       void ensurePushAfterLogin(userId)
     }, 1200)
+    onCleanup(() => window.clearTimeout(timer))
   },
   { immediate: true },
 )

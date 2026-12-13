@@ -120,7 +120,10 @@ async function subscribeWithVapid(
  * Request permission, create a push subscription, and persist it. Throws a
  * user-facing (Bahasa Indonesia) error on any blocking condition.
  */
-export async function enablePush(userId: string): Promise<void> {
+export async function enablePush(
+  userId: string,
+  opts?: { checkServerConfig?: boolean },
+): Promise<void> {
   if (!isPushConfigured) throw new Error('Notifikasi belum dikonfigurasi oleh admin.')
   if (!isPushSupported()) throw new Error('Perangkat ini tidak mendukung notifikasi push.')
 
@@ -128,7 +131,9 @@ export async function enablePush(userId: string): Promise<void> {
   if (permission !== 'granted') throw new Error('Izin notifikasi ditolak.')
 
   const keyBytes = decodeVapidPublicKey(VAPID_PUBLIC_KEY)
-  await assertPushConfigAligned(VAPID_PUBLIC_KEY)
+  if (opts?.checkServerConfig) {
+    await assertPushConfigAligned(VAPID_PUBLIC_KEY)
+  }
   const reg = await ensureServiceWorkerRegistration()
 
   let sub = await reg.pushManager.getSubscription()
@@ -168,7 +173,19 @@ export async function ensurePushAfterLogin(userId: string): Promise<'enabled' | 
   if (!userId || !isPushConfigured || !isPushSupported()) return 'skipped'
 
   try {
-    if (await isPushEnabled()) return 'enabled'
+    const reg = await getRegistration()
+    const existing = reg ? await reg.pushManager.getSubscription() : null
+    if (existing) {
+      // Re-bind active browser endpoint to the signed-in user on shared devices.
+      const json = existing.toJSON()
+      await savePushSubscription({
+        userId,
+        endpoint: existing.endpoint,
+        p256dh: json.keys?.p256dh ?? '',
+        authKey: json.keys?.auth ?? '',
+      })
+      return 'enabled'
+    }
   } catch {
     // Continue — may still be able to subscribe.
   }

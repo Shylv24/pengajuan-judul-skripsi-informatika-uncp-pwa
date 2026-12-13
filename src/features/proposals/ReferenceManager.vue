@@ -118,7 +118,7 @@ watch(busy, (value) => { emit('busy', value !== null) }, { flush: 'sync' })
 
     <p
       v-if="!proposalId"
-      class="rounded-xl bg-tertiary-fixed-dim/20 px-3 py-2 text-caption text-on-tertiary-fixed-variant"
+      class="rounded-xl bg-tertiary-fixed-dim/20 px-3 py-2 text-caption text-on-tertiary-fixed-variant dark:bg-tertiary-container/40 dark:text-on-tertiary-container"
     >
       Simpan draf terlebih dahulu untuk menambahkan referensi.
     </p>

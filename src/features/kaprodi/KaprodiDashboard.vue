@@ -260,8 +260,20 @@ watch(showAllPeriods, () => {
             :key="p.id"
             class="hover:bg-surface-container-lowest/80"
           >
-            <td class="px-4 py-3 font-semibold text-primary">
-              {{ studentName(p) }}
+            <td class="px-4 py-3">
+              <p class="font-semibold text-primary">
+                {{ studentName(p) }}
+              </p>
+              <p
+                v-if="p.student?.nim || p.student?.cohort_year"
+                class="text-caption tabular-nums text-on-surface-variant"
+              >
+                {{ p.student?.nim || '' }}<template v-if="p.student?.nim && p.student?.cohort_year">
+                  ·
+                </template><template v-if="p.student?.cohort_year">
+                  Angkatan {{ p.student.cohort_year }}
+                </template>
+              </p>
             </td>
             <td class="max-w-xs truncate px-4 py-3 text-on-surface">
               {{ p.proposed_title || 'Tanpa judul' }}
@@ -304,15 +316,27 @@ watch(showAllPeriods, () => {
         class="rounded-2xl border border-secondary/25 bg-surface p-4 transition-colors hover:border-secondary/50 active:scale-[0.99] motion-reduce:transform-none"
       >
         <div class="mb-2 flex items-start justify-between gap-2">
-          <div class="flex items-center gap-2">
+          <div class="flex min-w-0 items-center gap-2">
             <span
-              class="flex h-8 w-8 items-center justify-center rounded-full bg-secondary-container text-xs font-bold text-on-secondary-container"
+              class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary-container text-xs font-bold text-on-secondary-container"
             >
               {{ initials(p) }}
             </span>
-            <span class="text-label-sm font-semibold text-on-surface">
-              {{ studentName(p) }}
-            </span>
+            <div class="min-w-0">
+              <span class="block truncate text-label-sm font-semibold text-on-surface">
+                {{ studentName(p) }}
+              </span>
+              <span
+                v-if="p.student?.nim || p.student?.cohort_year"
+                class="block truncate text-caption tabular-nums text-on-surface-variant"
+              >
+                {{ p.student?.nim || '' }}<template v-if="p.student?.nim && p.student?.cohort_year">
+                  ·
+                </template><template v-if="p.student?.cohort_year">
+                  Angkatan {{ p.student.cohort_year }}
+                </template>
+              </span>
+            </div>
           </div>
           <StatusChip
             :status="p.status"
@@ -372,13 +396,13 @@ watch(showAllPeriods, () => {
     </div>
 
     <div
-      v-if="tab === 'all' && allHasMore"
+      v-if="tab === 'all' && allHasMore && !loading"
       class="flex justify-center pt-2"
     >
       <button
         type="button"
         class="rounded-xl border border-secondary bg-surface px-5 py-2.5 text-label-sm font-semibold text-secondary transition-colors hover:border-secondary/60 disabled:opacity-60"
-        :disabled="loadingMore"
+        :disabled="loadingMore || loading"
         @click="loadMore"
       >
         {{ loadingMore ? 'Memuat…' : 'Muat lebih banyak' }}

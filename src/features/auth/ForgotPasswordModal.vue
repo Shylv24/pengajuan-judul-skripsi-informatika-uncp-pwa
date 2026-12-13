@@ -33,6 +33,7 @@ const error = ref('')
 const successMessage = ref('')
 const cooldownSeconds = ref(0)
 let timerId: ReturnType<typeof setInterval> | null = null
+let closeTimerId: ReturnType<typeof setTimeout> | null = null
 
 function startCooldown(seconds = 60) {
   cooldownSeconds.value = seconds
@@ -49,6 +50,7 @@ function startCooldown(seconds = 60) {
 
 onUnmounted(() => {
   if (timerId) clearInterval(timerId)
+  if (closeTimerId) clearTimeout(closeTimerId)
 })
 
 watch(
@@ -76,6 +78,10 @@ function resetForm() {
 }
 
 function closeModal() {
+  if (closeTimerId) {
+    clearTimeout(closeTimerId)
+    closeTimerId = null
+  }
   emit('update:modelValue', false)
 }
 
@@ -165,8 +171,10 @@ async function handleSetNewPassword() {
   loading.value = true
   try {
     await auth.changePassword(newPassword.value)
+    // End the temporary recovery session so the user signs in cleanly with the new password.
+    await auth.signOut().catch(() => {})
     successMessage.value = 'Kata sandi berhasil diperbarui! Silakan masuk kembali.'
-    setTimeout(() => {
+    closeTimerId = setTimeout(() => {
       closeModal()
     }, 2000)
   } catch (e) {
@@ -219,7 +227,8 @@ async function handleSetNewPassword() {
   <!-- Success Toast -->
   <div
     v-if="successMessage"
-    class="mb-4 flex items-center gap-2 rounded-xl bg-success-container px-4 py-3 text-caption font-medium text-on-success-container"
+    class="mb-4 flex items-center gap-2 rounded-xl bg-secondary-container px-4 py-3 text-caption font-medium text-on-secondary-container"
+    role="status"
   >
     <CheckCircle2 class="h-5 w-5 shrink-0" />
     <span>{{ successMessage }}</span>
@@ -341,6 +350,7 @@ async function handleSetNewPassword() {
         <button
           type="button"
           class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-outline hover:text-primary"
+          :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
           @click="showPassword = !showPassword"
         >
           <EyeOff v-if="showPassword" class="h-5 w-5" />

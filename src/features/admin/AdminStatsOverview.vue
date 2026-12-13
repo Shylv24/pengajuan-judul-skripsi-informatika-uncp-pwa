@@ -92,7 +92,7 @@ function trendBarPercent(count: number): number {
             class="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary-container sm:flex"
           >
             <CheckCircle2
-              class="h-5 w-5 text-success"
+              class="h-5 w-5 text-on-secondary-container"
               :stroke-width="1.75"
             />
           </span>

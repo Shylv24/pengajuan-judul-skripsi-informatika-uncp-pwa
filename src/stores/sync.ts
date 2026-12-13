@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { getLocalDraft, listDirtyDrafts, recordDraftSync, type LocalDraft } from '@/lib/db'
+import { getLocalDraft, listDirtyDrafts, recordDraftSync, saveLocalDraft, type LocalDraft } from '@/lib/db'
 import { formatSupabaseError } from '@/lib/supabase/errors'
-import { getProposalByClientId, writeProposalDraft } from '@/lib/supabase/proposals'
+import { getCurrentAcademicPeriod, getProposalByClientId, writeProposalDraft } from '@/lib/supabase/proposals'
 import type { Proposal } from '@/lib/supabase/types'
 import { isUuid } from '@/lib/uuid'
 import { useAuthStore } from './auth'
@@ -25,8 +25,17 @@ export const useSyncStore = defineStore('sync', () => {
     if (draft.student_id !== auth.userId || !isUuid(draft.client_id)) return null
     if (draft.conflict || !online.value) return null
     if (!draft.dirty) return getProposalByClientId(draft.client_id)
-    const { academic_year_id, academic_period_id, concentration } = draft
-    if (!academic_year_id || !academic_period_id || !concentration) return null
+    let { academic_year_id, academic_period_id } = draft
+    const { concentration } = draft
+    if (!concentration) return null
+    if (!academic_year_id || !academic_period_id) {
+      const period = await getCurrentAcademicPeriod().catch(() => null)
+      if (!period) return null
+      academic_year_id = period.academic_year_id
+      academic_period_id = period.id
+      draft = { ...draft, academic_year_id, academic_period_id }
+      await saveLocalDraft(draft).catch(() => {})
+    }
 
     const fields = {
       concentration,

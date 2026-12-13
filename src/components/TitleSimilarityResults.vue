@@ -85,7 +85,7 @@ watch(() => props.proposalId, load, { immediate: true })
             <p class="min-w-0 wrap-anywhere text-body-md font-semibold text-on-surface">
               {{ match.title }}
             </p>
-            <span class="shrink-0 rounded-lg bg-secondary-container px-2 py-1 text-label-md font-semibold text-on-secondary-container">
+            <span class="shrink-0 rounded-lg bg-secondary-container px-2 py-1 text-label-sm font-semibold text-on-secondary-container">
               <span class="sr-only">Skor kemiripan </span>{{ match.score }}%
             </span>
           </div>

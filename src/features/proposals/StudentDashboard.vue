@@ -70,7 +70,7 @@ const checklist = computed(() =>
   }),
 )
 const allChecksOk = computed(() => result.value?.ok ??
-  (checklist.value.length > 0 && checklist.value.every((c) => c.ok)))
+  (Boolean(auth.profile) && checklist.value.length > 0 && checklist.value.every((c) => c.ok)))
 const firstName = computed(() => (auth.profile?.full_name || 'Mahasiswa').split(' ')[0])
 
 const studentFab = inject(STUDENT_FAB_KEY, null)
@@ -105,8 +105,11 @@ const canRequestVerification = computed(
   () => !allChecksOk.value && !verificationPending.value && !requesting.value,
 )
 
-const showWritingGuides = computed(() =>
+const hasApprovedProposal = computed(() =>
   proposals.value.some((p) => p.status === 'approved' || p.status === 'completed'),
+)
+const visibleGuides = computed(() =>
+  guides.value.filter((g) => !g.visible_after_approval || hasApprovedProposal.value),
 )
 
 async function load() {
@@ -118,7 +121,7 @@ async function load() {
     await loadLocalDrafts()
     const [period, proposalList, latestVerification] = await Promise.allSettled([
       getCurrentAcademicPeriod(),
-      applySharedProposals() ? Promise.resolve(proposals.value) : studentProposals.load(userId),
+      applySharedProposals(false) ? Promise.resolve(proposals.value) : studentProposals.load(userId),
       getMyLatestVerificationRequest(),
       refresh(userId, auth.profile?.nim),
       auth.loadProfile(),
@@ -133,7 +136,7 @@ async function load() {
     if (period.status === 'rejected' || proposalList.status === 'rejected') {
       loadError.value = 'Sebagian informasi belum dapat dimuat. Periksa koneksi lalu coba lagi.'
     }
-    await maybeLoadGuides()
+    await loadGuides()
   } finally {
     loading.value = false
   }
@@ -144,24 +147,20 @@ async function loadLocalDrafts() {
   localDrafts.value = (await listLocalDrafts(auth.userId).catch(() => [])).reverse()
 }
 
-async function maybeLoadGuides() {
-  if (!showWritingGuides.value) {
-    guides.value = []
-    return
-  }
+async function loadGuides() {
   try {
-    guides.value = await listWritingGuides({ postApprovalOnly: true })
+    guides.value = await listWritingGuides({ activeOnly: true })
   } catch {
     guides.value = []
     // Best-effort — drafts/eligibility flow must remain usable if guide fetch fails.
   }
 }
 
-function applySharedProposals(): boolean {
+function applySharedProposals(stopLoading = true): boolean {
   const shared = studentFab?.proposals.value
   if (shared && proposalsReady.value) {
     proposals.value = shared
-    loading.value = false
+    if (stopLoading) loading.value = false
     return true
   }
   return false
@@ -203,6 +202,7 @@ watch(
 onActivated(() => {
   applySharedProposals()
   void loadLocalDrafts()
+  if (!guides.value.length) void loadGuides()
   chrome.setChrome({ title: `Halo, ${firstName.value}` })
 })
 </script>
@@ -293,7 +293,7 @@ onActivated(() => {
       </p>
       <p
         v-if="submissionOpen === false"
-        class="mt-3 rounded-xl bg-tertiary-fixed-dim/25 px-3 py-2 text-caption text-on-tertiary-fixed-variant"
+        class="mt-3 rounded-xl bg-tertiary-fixed-dim/25 px-3 py-2 text-caption text-on-tertiary-fixed-variant dark:bg-tertiary-container/40 dark:text-on-tertiary-container"
       >
         Hari ini bukan jadwal pengajuan. Pengajuan hanya dibuka pada hari yang ditentukan prodi.
       </p>
@@ -493,7 +493,7 @@ onActivated(() => {
     </section>
 
     <section
-      v-if="showWritingGuides && guides.length"
+      v-if="visibleGuides.length"
       class="rounded-2xl border border-secondary/25 bg-surface p-4 lg:p-5"
     >
       <h3 class="flex items-center gap-2 text-headline-md text-primary">
@@ -507,7 +507,7 @@ onActivated(() => {
       </p>
       <ul class="mt-3 space-y-2">
         <li
-          v-for="g in guides"
+          v-for="g in visibleGuides"
           :key="g.id"
           class="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-secondary/20 bg-surface-container-low/40 p-3"
         >

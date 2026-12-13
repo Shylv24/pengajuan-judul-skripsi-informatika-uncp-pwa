@@ -63,6 +63,23 @@ export async function completeGoogleStudentProfile(input: {
   if (error) throw error
 }
 
+export async function completeStudentAcademicProfile(input: {
+  concentration: Concentration
+  cohortYear: number
+  academicPeriodId: string | null
+  fullName?: string
+  phone?: string
+}): Promise<void> {
+  const { error } = await supabase.rpc('complete_student_academic_profile', {
+    p_concentration: input.concentration,
+    p_cohort_year: input.cohortYear,
+    p_period_id: input.academicPeriodId,
+    p_full_name: input.fullName ?? null,
+    p_phone: input.phone ?? null,
+  })
+  if (error) throw error
+}
+
 export async function syncGoogleEmailFromIdentity(): Promise<void> {
   const { error } = await supabase.rpc('sync_google_email_from_identity')
   if (error) throw error

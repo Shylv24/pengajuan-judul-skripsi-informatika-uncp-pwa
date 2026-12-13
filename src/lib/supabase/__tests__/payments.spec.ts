@@ -92,6 +92,18 @@ describe('parsePaymentCsv', () => {
     expect(result.invalidRows).toEqual([])
     expect(result.detectedHeader).toBe(false)
   })
+
+  it('strips UTF-8 BOM and parses DD/MM/YYYY dates', () => {
+    const { rows, invalidRows, detectedHeader } = parsePaymentCsv(
+      '\uFEFFnim,paid_at\n2204411001,15/08/2025\n2204411002,31/02/2025',
+    )
+    expect(detectedHeader).toBe(true)
+    expect(invalidRows).toHaveLength(0)
+    expect(rows).toEqual([
+      { nim: '2204411001', paid_at: '2025-08-15T00:00:00.000Z' },
+      { nim: '2204411002', paid_at: null },
+    ])
+  })
 })
 
 // ---------- importPayments (mocked RPC) ------------------------------

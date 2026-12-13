@@ -3,7 +3,7 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Lock, Mail, Shield, Eye, EyeOff } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
-import { supabase } from '@/lib/supabase/client'
+import { isStaffPortalEnabled } from '@/lib/supabase/schedules'
 import { formatSupabaseError } from '@/lib/supabase/errors'
 import AppButton from '@/components/AppButton.vue'
 import ForgotPasswordModal from '@/features/auth/ForgotPasswordModal.vue'
@@ -24,6 +24,12 @@ let robotsMeta: HTMLMetaElement | null = null
 
 const portalDisabled = ref(false)
 
+function safeRedirectPath(raw: unknown): string {
+  if (typeof raw !== 'string') return '/beranda'
+  const trimmed = raw.trim()
+  return trimmed.startsWith('/') && !trimmed.startsWith('//') ? trimmed : '/beranda'
+}
+
 onMounted(async () => {
   document.title = 'Portal Staf — Universitas Cokroaminoto Palopo'
   robotsMeta = document.createElement('meta')
@@ -33,21 +39,14 @@ onMounted(async () => {
 
   if (auth.loading) await auth.init()
   if (auth.isAuthenticated && (auth.role === 'admin' || auth.role === 'kaprodi')) {
-    const redirect = (route.query.redirect as string) || '/beranda'
-    await router.replace(redirect)
+    await router.replace(safeRedirectPath(route.query.redirect))
+    return
   }
 
   // Check if staff portal is disabled by Superadmin
   try {
-    const { data: rule } = await supabase
-      .from('eligibility_rules')
-      .select('rule_value')
-      .eq('rule_key', 'staff_portal_enabled')
-      .maybeSingle()
-
-    if (rule?.rule_value === 'false') {
-      portalDisabled.value = true
-    }
+    const enabled = await isStaffPortalEnabled()
+    if (!enabled) portalDisabled.value = true
   } catch {
     // Ignore error if offline or network issue
   }
@@ -59,6 +58,7 @@ onUnmounted(() => {
 })
 
 async function onSubmit(event: SubmitEvent) {
+  if (loading.value || portalDisabled.value) return
   error.value = ''
   const form = event.currentTarget as HTMLFormElement
   const invalid = form.querySelector<HTMLInputElement>('input:invalid')
@@ -69,9 +69,13 @@ async function onSubmit(event: SubmitEvent) {
   }
   loading.value = true
   try {
+    const enabled = await isStaffPortalEnabled().catch(() => true)
+    if (!enabled) {
+      portalDisabled.value = true
+      return
+    }
     await auth.signInStaff(staffEmail.value.trim(), password.value)
-    const redirect = (route.query.redirect as string) || '/beranda'
-    await router.push(redirect)
+    await router.push(safeRedirectPath(route.query.redirect))
   } catch (e) {
     const raw = e instanceof Error ? e.message : ''
     if (raw.includes('Invalid login credentials')) {
@@ -130,7 +134,7 @@ async function onSubmit(event: SubmitEvent) {
               required
               autocomplete="username"
               class="block h-11 w-full rounded-xl border border-outline-variant bg-surface pl-11 pr-3 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary"
-              placeholder="email@student.uncp.ac.id"
+              placeholder="staf@uncp.ac.id"
             >
           </div>
         </div>
@@ -194,7 +198,7 @@ async function onSubmit(event: SubmitEvent) {
           class="rounded-xl bg-error-container/80 p-3 text-body-sm font-medium text-on-error-container"
           role="alert"
         >
-          ⚠️ Portal Login Staf saat ini sedang ditutup / dalam pemeliharaan oleh Superadmin.
+          Portal Login Staf saat ini sedang ditutup atau dalam pemeliharaan oleh Superadmin.
         </p>
 
         <p

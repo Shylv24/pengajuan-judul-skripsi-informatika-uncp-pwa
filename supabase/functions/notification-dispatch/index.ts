@@ -1,7 +1,7 @@
 // Supabase Edge Function — notification dispatch (cron + admin).
 // Modes:
 //   cron | force_rules — evaluate enabled automation rules (+ due scheduled)
-//   send_manual — mark announcement sent + push (by announcement_id)
+//   send_manual — mark announcement sent + push (by announcement_id, admin only)
 //
 // Secrets:
 //   VAPID_* (same as push-notify)
@@ -10,10 +10,18 @@
 
 import webpush from 'npm:web-push@3.6.7'
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import {
+  buildCorsHeaders,
+  jsonResponse,
+  timingSafeEqualStrings,
+} from '../_shared/cors.ts'
+
+const EXTRA_CORS_HEADERS = ['x-cron-secret']
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL')!,
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+  { auth: { persistSession: false, autoRefreshToken: false } },
 )
 
 const vapidPublic = Deno.env.get('VAPID_PUBLIC_KEY')
@@ -37,20 +45,6 @@ type RuleRow = {
   interval_days: number | null
 }
 
-const corsHeaders: Record<string, string> = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers':
-    'authorization, x-client-info, apikey, content-type, x-cron-secret',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
-
-function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { 'Content-Type': 'application/json', ...corsHeaders },
-  })
-}
-
 function toMinutes(raw: string): number {
   const [h, m] = raw.split(':').map((p) => Number(p))
   return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0)
@@ -59,7 +53,8 @@ function toMinutes(raw: string): number {
 function isWithinSendWindow(localHm: string, sendTime: string, windowMinutes = 60): boolean {
   const now = toMinutes(localHm)
   const start = toMinutes(sendTime)
-  return now >= start && now < start + windowMinutes
+  const delta = (now - start + 1440) % 1440
+  return delta >= 0 && delta < windowMinutes
 }
 
 function zonedParts(timeZone: string, date = new Date()) {
@@ -96,39 +91,70 @@ async function assertCaller(
 ): Promise<{ ok: true; via: 'cron' | 'admin' } | { ok: false; response: Response }> {
   const cronSecret = Deno.env.get('NOTIFICATION_CRON_SECRET')
   const headerSecret = req.headers.get('x-cron-secret')
-  if (cronSecret && headerSecret && headerSecret === cronSecret) {
+  if (cronSecret && headerSecret && (await timingSafeEqualStrings(headerSecret, cronSecret))) {
     return { ok: true, via: 'cron' }
   }
 
   const authHeader = req.headers.get('Authorization')
   if (!authHeader?.startsWith('Bearer ')) {
-    return { ok: false, response: json({ error: 'Unauthorized' }, 401) }
+    return { ok: false, response: jsonResponse(req, { error: 'Unauthorized' }, 401, EXTRA_CORS_HEADERS) }
   }
 
   const anon = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
     global: { headers: { Authorization: authHeader } },
+    auth: { persistSession: false, autoRefreshToken: false },
   })
   const { data: userData, error: userErr } = await anon.auth.getUser()
   if (userErr || !userData.user) {
-    return { ok: false, response: json({ error: 'Unauthorized' }, 401) }
+    return { ok: false, response: jsonResponse(req, { error: 'Unauthorized' }, 401, EXTRA_CORS_HEADERS) }
   }
 
-  const { data: profile } = await supabase
+  const { data: profile, error: profErr } = await supabase
     .from('profiles')
     .select('role')
     .eq('id', userData.user.id)
     .maybeSingle()
+  if (profErr) throw profErr
 
   if (profile?.role !== 'admin') {
-    return { ok: false, response: json({ error: 'Admin only' }, 403) }
+    return { ok: false, response: jsonResponse(req, { error: 'Admin only' }, 403, EXTRA_CORS_HEADERS) }
   }
   return { ok: true, via: 'admin' }
 }
 
+async function fetchAllIdsByRole(role: string, verifiedOnly = false): Promise<string[]> {
+  const ids: string[] = []
+  const pageSize = 500
+  for (let offset = 0; ; offset += pageSize) {
+    let query = supabase
+      .from('profiles')
+      .select('id')
+      .eq('role', role)
+      .order('id')
+      .range(offset, offset + pageSize - 1)
+    if (verifiedOnly) query = query.not('eligibility_verified_at', 'is', null)
+    const { data, error } = await query
+    if (error) throw error
+    const rows = data ?? []
+    for (const r of rows) ids.push(r.id as string)
+    if (rows.length < pageSize) break
+  }
+  return ids
+}
+
 async function pushToUserIds(userIds: string[], title: string, body: string, url: string) {
   if (!vapidPublic || !vapidPrivate || userIds.length === 0) return 0
-  const { data: subs } = await supabase.from('push_subscriptions').select('*').in('user_id', userIds)
-  if (!subs?.length) return 0
+  const subs: Array<{ endpoint: string; p256dh: string; auth_key: string }> = []
+  const batchSize = 150
+  for (let i = 0; i < userIds.length; i += batchSize) {
+    const { data, error } = await supabase
+      .from('push_subscriptions')
+      .select('endpoint, p256dh, auth_key')
+      .in('user_id', userIds.slice(i, i + batchSize))
+    if (error) throw error
+    if (data) subs.push(...(data as typeof subs))
+  }
+  if (subs.length === 0) return 0
 
   const payload = JSON.stringify({ title, body, url })
   const CHUNK = 40
@@ -162,13 +188,8 @@ async function pushToUserIds(userIds: string[], title: string, body: string, url
 }
 
 async function pushToRole(role: string, title: string, body: string, url: string) {
-  const { data: profiles } = await supabase.from('profiles').select('id').eq('role', role)
-  return pushToUserIds(
-    (profiles ?? []).map((p) => p.id as string),
-    title,
-    body,
-    url,
-  )
+  const ids = await fetchAllIdsByRole(role)
+  return pushToUserIds(ids, title, body, url)
 }
 
 async function markAnnouncementSent(id: string) {
@@ -207,69 +228,76 @@ async function sendManualAnnouncement(announcementId: string) {
 }
 
 async function getCurrentAcademicPeriodId(): Promise<string | null> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('academic_periods')
     .select('id')
     .eq('is_current', true)
     .maybeSingle()
+  if (error) throw error
   return (data?.id as string | undefined) ?? null
 }
 
-async function getActiveSubmissionDays(): Promise<Set<number>> {
-  const { data: period } = await supabase
-    .from('academic_periods')
-    .select('id')
-    .eq('is_current', true)
-    .maybeSingle()
-  if (!period?.id) return new Set()
-  const { data: rows } = await supabase
+async function getActiveSubmissionDays(): Promise<Set<number> | null> {
+  const periodId = await getCurrentAcademicPeriodId()
+  if (!periodId) return null
+  const { data: rows, error } = await supabase
     .from('submission_schedules')
     .select('day_of_week')
-    .eq('academic_period_id', period.id)
+    .eq('academic_period_id', periodId)
     .eq('is_active', true)
+  if (error) throw error
   return new Set((rows ?? []).map((r) => r.day_of_week as number))
 }
 
-async function alreadyRanToday(ruleId: string, runDate: string): Promise<boolean> {
-  const { data } = await supabase
+/** Atomically claim (rule_id, run_date) before broadcasting so concurrent ticks cannot duplicate. */
+async function claimDailyRun(ruleId: string, runDate: string, force: boolean): Promise<boolean> {
+  if (force) {
+    const { error } = await supabase
+      .from('notification_rule_runs')
+      .upsert({ rule_id: ruleId, run_date: runDate })
+    if (error) throw error
+    return true
+  }
+  const { error } = await supabase
     .from('notification_rule_runs')
-    .select('rule_id')
-    .eq('rule_id', ruleId)
-    .eq('run_date', runDate)
-    .maybeSingle()
-  return Boolean(data)
+    .insert({ rule_id: ruleId, run_date: runDate })
+  if (error) {
+    if (error.code === '23505') return false
+    throw error
+  }
+  return true
 }
 
-async function recordRun(ruleId: string, runDate: string) {
-  await supabase.from('notification_rule_runs').upsert({
-    rule_id: ruleId,
-    run_date: runDate,
-  })
-  await supabase
-    .from('notification_rules')
-    .update({ last_run_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-    .eq('id', ruleId)
-}
-
-async function createAutomationAnnouncement(input: {
-  ruleId: string
-  title: string
-  body: string
-  targetUserId?: string | null
-}) {
+async function touchRuleLastRun(ruleId: string) {
   const now = new Date().toISOString()
-  const { error } = await supabase.from('announcements').insert({
-    title: input.title,
-    body: input.body,
+  const { error } = await supabase
+    .from('notification_rules')
+    .update({ last_run_at: now, updated_at: now })
+    .eq('id', ruleId)
+  if (error) throw error
+}
+
+async function createAutomationAnnouncements(
+  entries: Array<{ ruleId: string; title: string; body: string; targetUserId?: string | null }>,
+) {
+  if (entries.length === 0) return
+  const now = new Date().toISOString()
+  const rows = entries.map((e) => ({
+    title: e.title,
+    body: e.body,
     audience: 'student',
     source: 'automation',
-    rule_id: input.ruleId,
-    target_user_id: input.targetUserId ?? null,
+    rule_id: e.ruleId,
+    target_user_id: e.targetUserId ?? null,
     scheduled_at: null,
     sent_at: now,
     created_by: null,
-  })
-  if (error) throw error
+  }))
+  const chunkSize = 200
+  for (let i = 0; i < rows.length; i += chunkSize) {
+    const { error } = await supabase.from('announcements').insert(rows.slice(i, i + chunkSize))
+    if (error) throw error
+  }
 }
 
 async function runMassRule(
@@ -278,28 +306,30 @@ async function runMassRule(
   force: boolean,
   zoned: { dateStr: string; hm: string },
 ) {
-  // force = admin "Jalankan sekarang": skip window + once-per-day guard, still respect weekday + enabled.
-  if (!rule.is_enabled && !force) return { skipped: true, reason: 'disabled' }
+  if (!rule.is_enabled) return { skipped: true, reason: 'disabled' }
   if (!shouldFire) return { skipped: true, reason: 'day_mismatch' }
   if (!force && !isWithinSendWindow(zoned.hm, rule.send_time)) {
     return { skipped: true, reason: 'outside_window' }
   }
-  if (!force && (await alreadyRanToday(rule.id, zoned.dateStr))) {
+  const claimed = await claimDailyRun(rule.id, zoned.dateStr, force)
+  if (!claimed) {
     return { skipped: true, reason: 'already_ran' }
   }
 
-  await createAutomationAnnouncement({
-    ruleId: rule.id,
-    title: rule.title_template,
-    body: rule.body_template,
-  })
+  await createAutomationAnnouncements([
+    {
+      ruleId: rule.id,
+      title: rule.title_template,
+      body: rule.body_template,
+    },
+  ])
   const pushCount = await pushToRole(
     'student',
     rule.title_template,
     rule.body_template,
     '/notifikasi',
   )
-  await recordRun(rule.id, zoned.dateStr)
+  await touchRuleLastRun(rule.id)
   return { skipped: false, pushCount }
 }
 
@@ -308,54 +338,54 @@ async function runVerifiedNotSubmitted(
   force: boolean,
   zoned: { dateStr: string; hm: string },
 ) {
-  // force skips send window + interval; still requires enabled unless force (admin test).
-  if (!rule.is_enabled && !force) return { skipped: true, reason: 'disabled', reminded: 0 }
+  if (!rule.is_enabled) return { skipped: true, reason: 'disabled', reminded: 0 }
   if (!force && !isWithinSendWindow(zoned.hm, rule.send_time)) {
     return { skipped: true, reason: 'outside_window', reminded: 0 }
   }
 
   const interval = rule.interval_days && rule.interval_days >= 1 ? rule.interval_days : 3
-
-  const { data: students } = await supabase
-    .from('profiles')
-    .select('id')
-    .eq('role', 'student')
-    .not('eligibility_verified_at', 'is', null)
-
-  const studentIds = (students ?? []).map((s) => s.id as string)
+  const studentIds = await fetchAllIdsByRole('student', true)
   if (studentIds.length === 0) return { skipped: false, reminded: 0 }
 
   const periodId = await getCurrentAcademicPeriodId()
   if (!periodId) return { skipped: true, reason: 'no_current_period', reminded: 0 }
 
-  const { data: props } = await supabase
-    .from('proposals')
-    .select('student_id')
-    .in('student_id', studentIds)
-    .eq('academic_period_id', periodId)
-    .in('status', ['submitted', 'under_review', 'approved'])
-
-  const hasActive = new Set((props ?? []).map((p) => p.student_id as string))
-
-  const { data: recentDeliveries } = await supabase
-    .from('notification_rule_deliveries')
-    .select('user_id, delivery_date')
-    .eq('rule_id', rule.id)
-    .in('user_id', studentIds)
-    .order('delivery_date', { ascending: false })
-    .limit(Math.min(studentIds.length * 2, 5000))
-
+  const hasActive = new Set<string>()
   const lastByUser = new Map<string, string>()
-  for (const d of recentDeliveries ?? []) {
-    const uid = d.user_id as string
-    if (!lastByUser.has(uid)) lastByUser.set(uid, d.delivery_date as string)
+  const batchSize = 150
+  const cutoffDate = new Date(`${zoned.dateStr}T00:00:00Z`)
+  cutoffDate.setUTCDate(cutoffDate.getUTCDate() - interval)
+  const minRelevantDate = cutoffDate.toISOString().slice(0, 10)
+
+  for (let i = 0; i < studentIds.length; i += batchSize) {
+    const slice = studentIds.slice(i, i + batchSize)
+
+    const { data: props, error: propErr } = await supabase
+      .from('proposals')
+      .select('student_id')
+      .in('student_id', slice)
+      .eq('academic_period_id', periodId)
+      .in('status', ['submitted', 'under_review', 'approved', 'completed'])
+    if (propErr) throw propErr
+    for (const p of props ?? []) hasActive.add(p.student_id as string)
+
+    const { data: recentDeliveries, error: delivErr } = await supabase
+      .from('notification_rule_deliveries')
+      .select('user_id, delivery_date')
+      .eq('rule_id', rule.id)
+      .in('user_id', slice)
+      .gte('delivery_date', minRelevantDate)
+      .order('delivery_date', { ascending: false })
+    if (delivErr) throw delivErr
+    for (const d of recentDeliveries ?? []) {
+      const uid = d.user_id as string
+      if (!lastByUser.has(uid)) lastByUser.set(uid, d.delivery_date as string)
+    }
   }
 
-  let reminded = 0
-  for (const s of students ?? []) {
-    const uid = s.id as string
+  const targets: string[] = []
+  for (const uid of studentIds) {
     if (hasActive.has(uid)) continue
-
     const last = lastByUser.get(uid)
     if (last && !force) {
       const lastDate = new Date(`${last}T00:00:00Z`)
@@ -363,38 +393,46 @@ async function runVerifiedNotSubmitted(
       const diffDays = Math.floor((today.getTime() - lastDate.getTime()) / 86400000)
       if (diffDays < interval) continue
     }
+    targets.push(uid)
+  }
 
-    await createAutomationAnnouncement({
-      ruleId: rule.id,
-      title: rule.title_template,
-      body: rule.body_template,
-      targetUserId: uid,
-    })
-    await pushToUserIds([uid], rule.title_template, rule.body_template, '/notifikasi')
-    await supabase.from('notification_rule_deliveries').upsert({
+  if (targets.length > 0) {
+    const deliveryRows = targets.map((uid) => ({
       rule_id: rule.id,
       user_id: uid,
       delivery_date: zoned.dateStr,
-    })
-    reminded++
+    }))
+    for (let i = 0; i < deliveryRows.length; i += 200) {
+      const { error } = await supabase
+        .from('notification_rule_deliveries')
+        .upsert(deliveryRows.slice(i, i + 200))
+      if (error) throw error
+    }
+
+    await createAutomationAnnouncements(
+      targets.map((uid) => ({
+        ruleId: rule.id,
+        title: rule.title_template,
+        body: rule.body_template,
+        targetUserId: uid,
+      })),
+    )
+    await pushToUserIds(targets, rule.title_template, rule.body_template, '/notifikasi')
   }
 
-  await supabase
-    .from('notification_rules')
-    .update({ last_run_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-    .eq('id', rule.id)
-
-  return { skipped: false, reminded }
+  await touchRuleLastRun(rule.id)
+  return { skipped: false, reminded: targets.length }
 }
 
 async function processDueScheduled() {
   const now = new Date().toISOString()
-  const { data: due } = await supabase
+  const { data: due, error } = await supabase
     .from('announcements')
     .select('id')
     .is('sent_at', null)
     .not('scheduled_at', 'is', null)
     .lte('scheduled_at', now)
+  if (error) throw error
 
   const results = []
   for (const row of due ?? []) {
@@ -412,12 +450,15 @@ async function runRules(force: boolean) {
 
   for (const rule of (rules ?? []) as RuleRow[]) {
     const zoned = zonedParts(rule.timezone || 'Asia/Makassar')
-    const open = activeDays.has(zoned.dayOfWeek)
 
-    if (rule.rule_key === 'submission_open') {
-      summary.submission_open = await runMassRule(rule, open, force, zoned)
-    } else if (rule.rule_key === 'submission_closed') {
-      summary.submission_closed = await runMassRule(rule, !open, force, zoned)
+    if (rule.rule_key === 'submission_open' || rule.rule_key === 'submission_closed') {
+      if (!activeDays) {
+        summary[rule.rule_key] = { skipped: true, reason: 'no_current_period' }
+        continue
+      }
+      const open = activeDays.has(zoned.dayOfWeek)
+      const shouldFire = rule.rule_key === 'submission_open' ? open : !open
+      summary[rule.rule_key] = await runMassRule(rule, shouldFire, force, zoned)
     } else if (rule.rule_key === 'verified_not_submitted') {
       summary.verified_not_submitted = await runVerifiedNotSubmitted(rule, force, zoned)
     }
@@ -426,13 +467,14 @@ async function runRules(force: boolean) {
 }
 
 Deno.serve(async (req) => {
-  // verify_jwt=false forwards OPTIONS to the function — must answer CORS preflight.
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req, EXTRA_CORS_HEADERS) })
   }
 
   try {
-    if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
+    if (req.method !== 'POST') {
+      return jsonResponse(req, { error: 'POST only' }, 405, EXTRA_CORS_HEADERS)
+    }
 
     const auth = await assertCaller(req)
     if (!auth.ok) return auth.response
@@ -441,19 +483,24 @@ Deno.serve(async (req) => {
     const mode = (body.mode as string) ?? 'cron'
 
     if (mode === 'send_manual') {
+      if (auth.via !== 'admin') {
+        return jsonResponse(req, { error: 'Admin only' }, 403, EXTRA_CORS_HEADERS)
+      }
       const announcementId = body.announcement_id as string | undefined
-      if (!announcementId) return json({ error: 'announcement_id required' }, 400)
+      if (!announcementId) {
+        return jsonResponse(req, { error: 'announcement_id required' }, 400, EXTRA_CORS_HEADERS)
+      }
       const result = await sendManualAnnouncement(announcementId)
-      return json({ ok: true, via: auth.via, result })
+      return jsonResponse(req, { ok: true, via: auth.via, result }, 200, EXTRA_CORS_HEADERS)
     }
 
-    // Cron never forces; admin "Jalankan sekarang" passes force:true.
     const force = auth.via === 'admin' && Boolean(body.force)
     const scheduled = await processDueScheduled()
     const rules = await runRules(force)
 
-    return json({ ok: true, via: auth.via, scheduled, rules })
+    return jsonResponse(req, { ok: true, via: auth.via, scheduled, rules }, 200, EXTRA_CORS_HEADERS)
   } catch (err) {
-    return json({ error: String(err) }, 500)
+    console.error('notification-dispatch error:', err)
+    return jsonResponse(req, { error: 'Internal server error' }, 500, EXTRA_CORS_HEADERS)
   }
 })

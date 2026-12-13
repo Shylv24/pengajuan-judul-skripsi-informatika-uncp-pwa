@@ -128,11 +128,18 @@ const userEmail = computed(
 
 // Logout
 const showLogout = ref(false)
+const logoutBusy = ref(false)
 async function doLogout() {
-  showLogout.value = false
-  const role = auth.role
-  await auth.signOut()
-  router.push({ name: loginRouteNameForRole(role) })
+  if (logoutBusy.value) return
+  logoutBusy.value = true
+  try {
+    const role = auth.role
+    await auth.signOut()
+    showLogout.value = false
+    await router.push({ name: loginRouteNameForRole(role) })
+  } finally {
+    logoutBusy.value = false
+  }
 }
 
 async function install() {
@@ -221,6 +228,14 @@ async function install() {
         </template>
       </section>
 
+      <p
+        v-if="linkMsg"
+        role="status"
+        class="rounded-2xl border border-success/40 bg-secondary-container/40 px-4 py-3 text-body-sm font-medium text-on-secondary-container"
+      >
+        {{ linkMsg }}
+      </p>
+
       <section
         v-if="navRole === 'student' && auth.canLinkGoogle"
         class="rounded-2xl border border-secondary/30 bg-surface p-4"
@@ -234,14 +249,9 @@ async function install() {
           @click="linkGoogle"
         />
         <p
-          v-if="linkMsg"
-          class="mt-2 text-caption text-success"
-        >
-          {{ linkMsg }}
-        </p>
-        <p
           v-if="linkError"
           class="mt-2 text-caption text-error"
+          role="alert"
         >
           {{ linkError }}
         </p>
@@ -263,7 +273,7 @@ async function install() {
               Mode Tampilan
             </p>
             <p class="text-caption text-on-surface-variant">
-              Default mengikuti tema perangkat Anda.
+              Default tema terang. Pilih tampilan yang paling nyaman.
             </p>
           </div>
         </div>
@@ -401,24 +411,23 @@ async function install() {
       </p>
     </div>
 
-    <Teleport to="body">
-      <!-- Change password modal — OTP verification before reset -->
-      <ProfileChangePasswordModal
-        v-model="showChangePwd"
-        :email="userEmail"
-      />
+    <!-- Change password modal -->
+    <ProfileChangePasswordModal
+      v-model="showChangePwd"
+      :email="userEmail"
+    />
 
-      <!-- Logout confirm -->
-      <ConfirmModal
-        :open="showLogout"
-        title="Keluar dari akun?"
-        confirm-label="Keluar"
-        variant="danger"
-        @confirm="doLogout"
-        @cancel="showLogout = false"
-      >
-        Anda akan keluar dari sesi ini dan kembali ke halaman masuk.
-      </ConfirmModal>
-    </Teleport>
+    <!-- Logout confirm -->
+    <ConfirmModal
+      :open="showLogout"
+      title="Keluar dari akun?"
+      confirm-label="Keluar"
+      variant="danger"
+      :loading="logoutBusy"
+      @confirm="doLogout"
+      @cancel="showLogout = false"
+    >
+      Anda akan keluar dari sesi ini dan kembali ke halaman masuk.
+    </ConfirmModal>
   </div>
 </template>

@@ -87,24 +87,28 @@ export function formatSupabaseError(e: unknown): string {
         : ''
 
   if (raw.includes('Could not find the function')) {
-    return 'Fungsi database Google Auth belum terpasang. Jalankan scripts/fix-google-auth-rpc.sql di Supabase SQL Editor, lalu refresh halaman.'
+    return 'Fitur database belum tersedia di server. Hubungi admin prodi untuk memperbarui migrasi database.'
   }
 
   if (raw.includes('Failed to send a request to the Edge Function')) {
-    return 'Gagal menghubungi Edge Function (sering karena CORS/preflight). Pastikan notification-dispatch sudah di-deploy ulang, lalu coba lagi.'
+    return 'Gagal menghubungi layanan server. Periksa koneksi internet Anda, lalu coba lagi.'
   }
 
   if (raw.includes('Manual linking is disabled')) {
-    return 'Fitur pengaitan akun (Manual Linking) belum diaktifkan di Supabase Dashboard. Buka Supabase Dashboard -> Authentication -> Settings, lalu aktifkan "Allow manual linking".'
+    return 'Fitur pengaitan akun Google belum diaktifkan oleh administrator sistem.'
   }
 
   if (raw.includes('Edge Function returned a non-2xx')) {
-    return 'Edge Function menolak permintaan. Pastikan Anda login sebagai admin dan function sudah ter-deploy.'
+    return 'Permintaan ditolak oleh server. Pastikan sesi Anda masih aktif lalu coba lagi.'
   }
 
   if (raw) {
     const translated = translateMessage(raw)
     if (translated) return translated
+    // Avoid exposing raw SQL / internal stack messages directly to end users.
+    if (/postgres|pgrst|syntax error|stack|typescript|internal server error/i.test(raw)) {
+      return 'Terjadi kesalahan pada server. Silakan coba lagi beberapa saat.'
+    }
     return raw
   }
   return 'Terjadi kesalahan. Coba lagi.'

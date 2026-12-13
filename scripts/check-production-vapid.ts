@@ -116,8 +116,18 @@ async function main() {
 
   const url = env.VITE_SUPABASE_URL
   const anonKey = env.VITE_SUPABASE_ANON_KEY
-  if (url && anonKey) {
+  const adminEmail = env.ADMIN_EMAIL || process.env.ADMIN_EMAIL
+  const adminPassword = env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD
+  if (url && anonKey && adminEmail && adminPassword) {
     const supabase = createClient(url, anonKey)
+    const { error: signErr } = await supabase.auth.signInWithPassword({
+      email: adminEmail,
+      password: adminPassword,
+    })
+    if (signErr) {
+      console.error('FAIL: login admin untuk push-diag gagal:', signErr.message)
+      process.exit(1)
+    }
     const { data, error } = await supabase.functions.invoke('push-diag')
     if (!error && data?.ok) {
       console.log(`Supabase secrets:  ${data.publicKeyChars} chars, fingerprint ${data.fingerprint}`)
@@ -130,6 +140,8 @@ async function main() {
       console.log('\nOK: Production, Supabase, dan (jika ada) .env.local — fingerprint sama.')
       console.log('Jika browser masih error FCM: masalah jaringan/Google (VPN, firewall, Brave). Coba Chrome biasa.')
     }
+  } else if (url && anonKey) {
+    console.log('INFO: Lewati pemeriksaan push-diag server (memerlukan ADMIN_EMAIL & ADMIN_PASSWORD karena admin-only sejak 0036).')
   }
 }
 

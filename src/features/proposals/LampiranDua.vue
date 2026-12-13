@@ -228,7 +228,7 @@ onMounted(load)
           </tbody>
         </table>
 
-        <div class="mb-10 flex justify-end text-[15px]">
+        <div class="mb-10 flex justify-end text-[15px] break-inside-avoid">
           <div class="w-[280px]">
             <p>Palopo, {{ data.approvedAt ? formatDate(data.approvedAt) : today }}</p>
             <p class="mb-20">Mahasiswa,</p>
@@ -236,18 +236,18 @@ onMounted(load)
           </div>
         </div>
 
-        <div class="flex justify-between text-[15px]">
+        <div class="flex justify-between text-[15px] break-inside-avoid">
           <div class="w-[280px]">
             <p class="mb-20">Pembimbing I,</p>
             <p class="font-bold">
-              <span v-if="data.supervisor1" class="underline underline-offset-4 decoration-1">{{ data.supervisor1 }}</span>
+              <span v-if="data.supervisor1 && data.supervisor1 !== '—'" class="underline underline-offset-4 decoration-1">{{ data.supervisor1 }}</span>
               <span v-else class="font-normal italic text-black/60">(Dosen pembimbing belum ditentukan)</span>
             </p>
           </div>
           <div class="w-[280px]">
             <p class="mb-20">Pembimbing II,</p>
             <p class="font-bold">
-              <span v-if="data.supervisor2" class="underline underline-offset-4 decoration-1">{{ data.supervisor2 }}</span>
+              <span v-if="data.supervisor2 && data.supervisor2 !== '—'" class="underline underline-offset-4 decoration-1">{{ data.supervisor2 }}</span>
               <span v-else class="font-normal italic text-black/60">(Dosen pembimbing belum ditentukan)</span>
             </p>
           </div>

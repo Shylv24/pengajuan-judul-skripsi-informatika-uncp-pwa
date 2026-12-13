@@ -36,12 +36,21 @@ export async function updateNotificationRule(
   return data as NotificationRule
 }
 
+export interface NotificationDispatchResult {
+  ok: boolean
+  via?: 'cron' | 'admin'
+  scheduled?: unknown[]
+  rules?: Record<string, unknown>
+  result?: Record<string, unknown>
+  error?: string
+}
+
 /** Invoke Edge Function to run automation / send pending announcements. */
 export async function runNotificationDispatch(input?: {
   mode?: 'cron' | 'send_manual' | 'force_rules'
   announcementId?: string
   force?: boolean
-}): Promise<{ ok: boolean; summary?: Record<string, unknown>; error?: string }> {
+}): Promise<NotificationDispatchResult> {
   const { data, error } = await supabase.functions.invoke('notification-dispatch', {
     body: {
       mode: input?.mode ?? 'force_rules',
@@ -50,5 +59,5 @@ export async function runNotificationDispatch(input?: {
     },
   })
   if (error) throw error
-  return (data ?? { ok: true }) as { ok: boolean; summary?: Record<string, unknown>; error?: string }
+  return (data ?? { ok: true }) as NotificationDispatchResult
 }

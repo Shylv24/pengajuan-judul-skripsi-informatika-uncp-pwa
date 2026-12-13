@@ -71,7 +71,13 @@ export function usePwaInstallPrompt() {
 
   watch(
     () => route.name,
-    () => {
+    (name) => {
+      if (isAuthFlowRoute(name as string | undefined)) {
+        clearOpenTimer()
+        clearLoginTimer()
+        if (pwa.promptVisible) pwa.hidePrompt()
+        return
+      }
       if (pwa.promptVisible) return
       scheduleOpenPrompt(PWA_PROMPT_DELAY_MS)
     },

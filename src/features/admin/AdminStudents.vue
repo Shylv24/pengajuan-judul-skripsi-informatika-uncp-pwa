@@ -12,9 +12,11 @@ import { buildChecklist } from '@/composables/useEligibility'
 import { getCurrentAcademicPeriodId, listAcademicPeriods, TERM_LABELS } from '@/lib/supabase/academicPeriods'
 import { searchStudents, getStudentPeriodLabels } from '@/lib/supabase/profiles'
 import { listApprovedForAssignment } from '@/lib/supabase/proposals'
+import { listRules } from '@/lib/supabase/schedules'
 import { formatSupabaseError } from '@/lib/supabase/errors'
 import { listSupervisors } from '@/lib/supabase/supervisors'
-import { CONCENTRATION_LABELS, type AcademicPeriod, type Profile } from '@/lib/supabase/types'
+import { CONCENTRATION_LABELS, type AcademicPeriod, type EligibilityRule, type Profile } from '@/lib/supabase/types'
+import AppButton from '@/components/AppButton.vue'
 import StudentEditModal from './StudentEditModal.vue'
 
 type PeriodFilterKey = 'current' | 'all' | string
@@ -30,7 +32,11 @@ type SortKey =
   | 'eligibility'
   | 'supervisor'
 
+const PAGE_SIZE = 100
 const students = ref<Profile[]>([])
+const rules = ref<EligibilityRule[]>([])
+const page = ref(1)
+const hasNextPage = ref(false)
 const periods = ref<AcademicPeriod[]>([])
 const periodFilter = ref<PeriodFilterKey>('current')
 const periodLabels = ref(new Map<string, string>())
@@ -97,7 +103,7 @@ let debounceTimer: ReturnType<typeof setTimeout> | null = null
 const eligibilityById = computed(() => {
   const map = new Map<string, { ok: number; total: number; verified: boolean }>()
   for (const s of students.value) {
-    const items = buildChecklist(s)
+    const items = buildChecklist(s, { rules: rules.value })
     map.set(s.id, {
       ok: items.filter((i) => i.ok).length,
       total: items.length,
@@ -245,7 +251,7 @@ async function loadAssignments() {
   }
 }
 
-async function load(q = '') {
+async function load(q = '', targetPage = page.value) {
   const request = ++studentsRequest
   const filter = periodFilter.value
   loading.value = true
@@ -258,22 +264,34 @@ async function load(q = '') {
       periodId = filter
     }
 
-    const rows = await searchStudents(q, {
-      limit: 100,
+    const offset = (targetPage - 1) * PAGE_SIZE
+    const fetched = await searchStudents(q, {
+      limit: PAGE_SIZE + 1,
+      offset,
       periodId,
     })
+    const nextExists = fetched.length > PAGE_SIZE
+    const rows = nextExists ? fetched.slice(0, PAGE_SIZE) : fetched
     const labels = rows.length ? await getStudentPeriodLabels(rows.map((s) => s.id)) : new Map()
     if (request !== studentsRequest) return
     students.value = rows
+    hasNextPage.value = nextExists
+    page.value = targetPage
     periodLabels.value = labels
     if (!q) totalHint.value = rows.length
   } catch (e) {
     if (request !== studentsRequest) return
     loadError.value = formatSupabaseError(e)
     students.value = []
+    hasNextPage.value = false
   } finally {
     if (request === studentsRequest) loading.value = false
   }
+}
+
+function goToPage(nextPage: number) {
+  if (nextPage < 1 || loading.value) return
+  void load(query.value, nextPage)
 }
 
 async function loadPeriods() {
@@ -286,18 +304,21 @@ async function loadPeriods() {
 watch(query, (q) => {
   if (debounceTimer) clearTimeout(debounceTimer)
   debounceTimer = setTimeout(() => {
-    void load(q)
+    void load(q, 1)
   }, 300)
 })
 
 watch(periodFilter, () => {
-  void load(query.value)
+  void load(query.value, 1)
   void loadAssignments()
 })
 
 onMounted(async () => {
-  await loadPeriods()
-  void load()
+  await Promise.all([
+    loadPeriods(),
+    listRules().then((r) => { rules.value = r }).catch(() => {}),
+  ])
+  void load('', 1)
   void loadAssignments()
 })
 onUnmounted(() => {
@@ -565,6 +586,7 @@ onUnmounted(() => {
             <p class="truncate text-caption text-on-surface-variant">
               {{ s.nim || 'Tanpa NIM' }}
               <span v-if="s.cohort_year"> · Angkatan {{ s.cohort_year }}</span>
+              <span v-if="s.concentration"> · {{ CONCENTRATION_LABELS[s.concentration] }}</span>
             </p>
             <p class="mt-1 text-caption text-outline">
               SKS {{ s.total_sks }} · Sem {{ s.current_semester }}
@@ -616,6 +638,31 @@ onUnmounted(() => {
         Tidak ada mahasiswa yang cocok.
       </template>
     </p>
+
+    <div
+      v-if="!loading && (page > 1 || hasNextPage)"
+      class="flex items-center justify-between gap-3 pt-1"
+    >
+      <AppButton
+        variant="ghost"
+        size="sm"
+        :disabled="page <= 1"
+        @click="goToPage(page - 1)"
+      >
+        Sebelumnya
+      </AppButton>
+      <span class="text-caption text-on-surface-variant">
+        Halaman {{ page }}
+      </span>
+      <AppButton
+        variant="ghost"
+        size="sm"
+        :disabled="!hasNextPage"
+        @click="goToPage(page + 1)"
+      >
+        Berikutnya
+      </AppButton>
+    </div>
 
     <StudentEditModal
       :open="modalOpen"

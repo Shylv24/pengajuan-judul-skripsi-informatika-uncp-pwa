@@ -2,10 +2,12 @@
 import { computed, inject, onActivated, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Calendar, FileText, FileDown } from 'lucide-vue-next'
+import AppButton from '@/components/AppButton.vue'
 import NavSlidingHighlight from '@/components/NavSlidingHighlight.vue'
 import StatusChip from '@/components/StatusChip.vue'
 import { useAuthStore } from '@/stores/auth'
-import { listMyProposals } from '@/lib/supabase/proposals'
+import { useStudentProposalsStore } from '@/stores/studentProposals'
+import { formatSupabaseError } from '@/lib/supabase/errors'
 import { STUDENT_FAB_KEY } from '@/composables/studentFabContext'
 import { CONCENTRATION_LABELS, type Proposal, type ProposalStatus } from '@/lib/supabase/types'
 import { formatDate } from '@/lib/format'
@@ -14,9 +16,11 @@ defineOptions({ name: 'ProposalListView' })
 
 const auth = useAuthStore()
 const router = useRouter()
+const studentProposals = useStudentProposalsStore()
 
 const proposals = ref<Proposal[]>([])
 const loading = ref(true)
+const loadError = ref('')
 const filter = ref<'all' | 'active' | 'history'>('all')
 
 const activeStatuses: ProposalStatus[] = ['draft', 'submitted', 'under_review', 'revision_required']
@@ -45,9 +49,10 @@ const proposalsReady = computed(() => studentFab?.proposalsReady.value ?? true)
 
 function applySharedProposals() {
   const shared = studentFab?.proposals.value
-  if (shared?.length) {
+  if (shared && proposalsReady.value) {
     proposals.value = shared
     loading.value = false
+    loadError.value = ''
     return true
   }
   return false
@@ -55,8 +60,11 @@ function applySharedProposals() {
 
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
-    if (auth.userId) proposals.value = await listMyProposals(auth.userId)
+    if (auth.userId) proposals.value = await studentProposals.load(auth.userId, { force: true })
+  } catch (cause) {
+    loadError.value = formatSupabaseError(cause)
   } finally {
     loading.value = false
   }
@@ -67,11 +75,12 @@ function openProposal(p: Proposal) {
 }
 
 watch(
-  () => studentFab?.proposals.value,
+  [() => studentFab?.proposals.value, proposalsReady],
   () => {
-    if (studentFab?.proposals.value.length) {
+    if (studentFab && proposalsReady.value) {
       proposals.value = studentFab.proposals.value
       loading.value = false
+      loadError.value = ''
     }
   },
 )
@@ -118,6 +127,23 @@ onActivated(() => {
         {{ f.label }}
       </button>
     </NavSlidingHighlight>
+
+    <div
+      v-if="loadError"
+      class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface p-4"
+      role="alert"
+    >
+      <p class="text-body-sm text-error">
+        {{ loadError }}
+      </p>
+      <AppButton
+        variant="ghost"
+        size="sm"
+        @click="load"
+      >
+        Coba Lagi
+      </AppButton>
+    </div>
 
     <div
       v-if="loading"

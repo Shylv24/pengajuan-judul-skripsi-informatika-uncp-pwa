@@ -9,7 +9,7 @@ const router = useRouter()
 
 onMounted(async () => {
   if (!auth.profile) await auth.loadProfile()
-  if (auth.needsGoogleOnboarding) {
+  if (auth.needsProfileOnboarding) {
     router.replace({ name: 'complete-google-profile' })
     return
   }

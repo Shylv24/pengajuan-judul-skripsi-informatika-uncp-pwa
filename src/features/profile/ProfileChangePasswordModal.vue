@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { DialogTitle } from '@headlessui/vue'
 import AppDialog from '@/components/AppDialog.vue'
-import { ref, watch, nextTick, onUnmounted } from 'vue'
+import { computed, ref, watch, nextTick, onUnmounted } from 'vue'
 import { KeyRound, Mail, Lock, Eye, EyeOff, X, ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
 import { useAuthStore } from '@/stores/auth'
+import { isSyntheticStudentEmail } from '@/lib/nimAuth'
 import { formatSupabaseError } from '@/lib/supabase/errors'
 
 const props = defineProps<{
@@ -18,9 +19,11 @@ const emit = defineEmits<{
 
 const auth = useAuthStore()
 
+const isSyntheticAccount = computed(() => isSyntheticStudentEmail(props.email))
 const step = ref<1 | 2 | 3>(1)
 const otpDigits = ref(['', '', '', '', '', ''])
 const digitInputRefs = ref<(HTMLInputElement | null)[]>([])
+const currentPassword = ref('')
 const newPassword = ref('')
 const confirmPassword = ref('')
 const showPassword = ref(false)
@@ -30,6 +33,14 @@ const error = ref('')
 const successMessage = ref('')
 const cooldownSeconds = ref(0)
 let timerId: ReturnType<typeof setInterval> | null = null
+let closeTimerId: number | null = null
+
+function clearCloseTimer() {
+  if (closeTimerId) {
+    window.clearTimeout(closeTimerId)
+    closeTimerId = null
+  }
+}
 
 function startCooldown(seconds = 60) {
   cooldownSeconds.value = seconds
@@ -46,18 +57,22 @@ function startCooldown(seconds = 60) {
 
 onUnmounted(() => {
   if (timerId) clearInterval(timerId)
+  clearCloseTimer()
 })
 
 watch(
   () => props.modelValue,
   (open) => {
     if (open) resetForm()
+    else clearCloseTimer()
   },
 )
 
 function resetForm() {
+  clearCloseTimer()
   step.value = 1
   otpDigits.value = ['', '', '', '', '', '']
+  currentPassword.value = ''
   newPassword.value = ''
   confirmPassword.value = ''
   error.value = ''
@@ -66,7 +81,37 @@ function resetForm() {
 }
 
 function closeModal() {
+  clearCloseTimer()
   emit('update:modelValue', false)
+}
+
+async function handleSyntheticChangePassword() {
+  if (loading.value) return
+  error.value = ''
+  if (!currentPassword.value) {
+    error.value = 'Masukkan kata sandi saat ini.'
+    return
+  }
+  if (newPassword.value.length < 8) {
+    error.value = 'Kata sandi baru minimal 8 karakter.'
+    return
+  }
+  if (newPassword.value !== confirmPassword.value) {
+    error.value = 'Konfirmasi kata sandi tidak cocok.'
+    return
+  }
+  loading.value = true
+  try {
+    await auth.changePasswordWithCurrent(currentPassword.value, newPassword.value)
+    successMessage.value = 'Kata sandi berhasil diperbarui.'
+    closeTimerId = window.setTimeout(() => {
+      closeModal()
+    }, 1500)
+  } catch (e) {
+    error.value = formatSupabaseError(e)
+  } finally {
+    loading.value = false
+  }
 }
 
 async function handleSendOtp() {
@@ -137,6 +182,7 @@ async function handleVerifyOtp() {
 }
 
 async function handleSetNewPassword() {
+  if (loading.value) return
   error.value = ''
   if (newPassword.value.length < 8) {
     error.value = 'Kata sandi minimal 8 karakter'
@@ -150,7 +196,7 @@ async function handleSetNewPassword() {
   try {
     await auth.changePassword(newPassword.value)
     successMessage.value = 'Kata sandi berhasil diperbarui.'
-    window.setTimeout(() => {
+    closeTimerId = window.setTimeout(() => {
       closeModal()
     }, 1500)
   } catch (e) {
@@ -182,10 +228,13 @@ async function handleSetNewPassword() {
       <KeyRound class="h-7 w-7" :stroke-width="1.75" />
     </div>
     <DialogTitle class="text-headline-md font-bold text-primary">
-      {{ step === 1 ? 'Ganti Kata Sandi' : step === 2 ? 'Verifikasi Kode OTP' : 'Kata Sandi Baru' }}
+      {{ isSyntheticAccount ? 'Ganti Kata Sandi' : step === 1 ? 'Ganti Kata Sandi' : step === 2 ? 'Verifikasi Kode OTP' : 'Kata Sandi Baru' }}
     </DialogTitle>
     <p class="mt-1 text-body-sm text-on-surface-variant">
-      <template v-if="step === 1">
+      <template v-if="isSyntheticAccount">
+        Masukkan kata sandi saat ini untuk memverifikasi identitas akun NIM Anda.
+      </template>
+      <template v-else-if="step === 1">
         Untuk keamanan, kami akan mengirim kode verifikasi 6-digit ke email terdaftar Anda.
       </template>
       <template v-else-if="step === 2">
@@ -215,7 +264,85 @@ async function handleSetNewPassword() {
   </div>
 
   <form
-    v-if="step === 1"
+    v-if="isSyntheticAccount"
+    novalidate
+    class="panel-enter space-y-4"
+    @submit.prevent="handleSyntheticChangePassword"
+  >
+    <div class="space-y-1.5">
+      <label class="text-label-sm font-semibold text-on-surface" for="profile-pwd-current">Kata Sandi Saat Ini</label>
+      <div class="group relative">
+        <Lock class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-outline transition-colors group-focus-within:text-primary" :stroke-width="1.75" />
+        <input
+          id="profile-pwd-current"
+          v-model="currentPassword"
+          name="current_password"
+          :type="showPassword ? 'text' : 'password'"
+          required
+          autocomplete="current-password"
+          class="block h-12 w-full rounded-xl border border-secondary/35 bg-surface-container-lowest/60 pl-11 pr-11 text-body-sm text-on-surface transition-all focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20"
+          placeholder="Masukkan kata sandi lama"
+        >
+        <button
+          type="button"
+          class="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-outline hover:text-primary"
+          :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+          @click="showPassword = !showPassword"
+        >
+          <EyeOff v-if="showPassword" class="h-5 w-5" />
+          <Eye v-else class="h-5 w-5" />
+        </button>
+      </div>
+    </div>
+
+    <div class="space-y-1.5">
+      <label class="text-label-sm font-semibold text-on-surface" for="profile-pwd-new-nim">Kata Sandi Baru</label>
+      <div class="group relative">
+        <Lock class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-outline transition-colors group-focus-within:text-primary" :stroke-width="1.75" />
+        <input
+          id="profile-pwd-new-nim"
+          v-model="newPassword"
+          name="new_password"
+          :type="showPassword ? 'text' : 'password'"
+          required
+          minlength="8"
+          autocomplete="new-password"
+          class="block h-12 w-full rounded-xl border border-secondary/35 bg-surface-container-lowest/60 pl-11 pr-11 text-body-sm text-on-surface transition-all focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20"
+          placeholder="Minimal 8 karakter"
+        >
+      </div>
+    </div>
+
+    <div class="space-y-1.5">
+      <label class="text-label-sm font-semibold text-on-surface" for="profile-pwd-confirm-nim">Konfirmasi Kata Sandi Baru</label>
+      <div class="group relative">
+        <Lock class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-outline transition-colors group-focus-within:text-primary" :stroke-width="1.75" />
+        <input
+          id="profile-pwd-confirm-nim"
+          v-model="confirmPassword"
+          name="confirm_password"
+          :type="showPassword ? 'text' : 'password'"
+          required
+          minlength="8"
+          autocomplete="new-password"
+          class="block h-12 w-full rounded-xl border border-secondary/35 bg-surface-container-lowest/60 pl-11 pr-11 text-body-sm text-on-surface transition-all focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20"
+          placeholder="Ulangi kata sandi baru"
+        >
+      </div>
+    </div>
+
+    <AppButton
+      type="submit"
+      class="w-full"
+      size="lg"
+      :loading="loading"
+    >
+      Simpan Kata Sandi Baru
+    </AppButton>
+  </form>
+
+  <form
+    v-else-if="step === 1"
     class="panel-enter space-y-4"
     @submit.prevent="handleSendOtp"
   >
@@ -262,7 +389,8 @@ async function handleSetNewPassword() {
         type="text"
         inputmode="numeric"
         maxlength="1"
-        class="h-12 w-11 rounded-xl border-2 border-secondary/35 bg-surface-container-lowest/60 text-center text-title-lg font-bold text-primary transition-all focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20"
+        :aria-label="`Digit kode OTP ke-${i + 1}`"
+        class="h-12 w-11 rounded-xl border-2 border-secondary/35 bg-surface-container-lowest/60 text-center text-headline-md font-bold text-primary transition-all focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/20"
         @input="onDigitInput(i, $event)"
         @keydown="onDigitKeyDown(i, $event)"
       >

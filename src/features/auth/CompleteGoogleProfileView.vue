@@ -16,27 +16,30 @@ import StudentAuthLayout from '@/components/auth/StudentAuthLayout.vue'
 const auth = useAuthStore()
 const router = useRouter()
 
+const recordedNim = computed(() => auth.profile?.nim || null)
+const isAcademicOnly = computed(() => Boolean(recordedNim.value))
 const fullName = ref(auth.profile?.full_name || '')
-const nim = ref('')
-const phone = ref('')
+const nim = ref(auth.profile?.nim || '')
+const phone = ref(auth.profile?.phone || '')
 const error = ref('')
 const loading = ref(false)
-const recordedConcentration = auth.profile?.concentration ?? null
-const recordedCohort = auth.profile?.cohort_year ?? null
-const concentration = ref<Concentration | null>(recordedConcentration)
-const cohortYear = ref<number | null>(recordedCohort)
+const exiting = ref(false)
+const recordedConcentration = computed(() => auth.profile?.concentration ?? null)
+const recordedCohort = computed(() => auth.profile?.cohort_year ?? null)
+const concentration = ref<Concentration | null>(recordedConcentration.value)
+const cohortYear = ref<number | null>(recordedCohort.value)
 const cohorts = ref<StudentOnboardingCohort[]>([])
 const cohortLoading = ref(true)
 const cohortLoadFailed = ref(false)
 
 const concentrationOptions = Object.entries(CONCENTRATION_LABELS).map(([value, label]) => ({ value, label }))
-const cohortOptions = computed(() => recordedCohort !== null
-  ? [{ value: recordedCohort, label: String(recordedCohort) }]
+const cohortOptions = computed(() => recordedCohort.value !== null
+  ? [{ value: recordedCohort.value, label: String(recordedCohort.value) }]
   : cohorts.value.map((cohort) => ({ value: cohort.cohort_year, label: String(cohort.cohort_year) })),
 )
 const period = computed(() => cohorts.value[0])
 const selectedCohort = computed(() => cohorts.value.find((cohort) => cohort.cohort_year === cohortYear.value))
-const needsCohort = recordedCohort === null
+const needsCohort = computed(() => recordedCohort.value === null)
 
 /** NIM already registered — masked gmail hint from the server (e.g. jo***oe@gmail.com). */
 const nimTakenHint = ref<string | null>(null)
@@ -47,10 +50,13 @@ const googleEmail = computed(
 )
 
 onMounted(() => {
-  // This page is the Google registration form — without a Google identity
-  // there is nothing to complete (direct URL access or stale session).
-  if (!auth.linkedGoogleEmail && !auth.profile?.google_email) {
+  // Without a recorded NIM or Google identity there is nothing to complete.
+  if (!isAcademicOnly.value && !auth.linkedGoogleEmail && !auth.profile?.google_email) {
     void router.replace({ name: 'login' })
+    return
+  }
+  if (isAcademicOnly.value && recordedConcentration.value !== null && recordedCohort.value !== null) {
+    void router.replace({ name: 'student-dashboard' })
     return
   }
   void loadCohorts()
@@ -72,7 +78,7 @@ async function loadCohorts() {
 
     cohorts.value = choices.flatMap((choice) => {
       const minimumSemester = Math.max(configuredMinimum, choice.minimum_semester)
-      return choice.estimated_semester >= minimumSemester || choice.cohort_year === recordedCohort
+      return choice.estimated_semester >= minimumSemester || choice.cohort_year === recordedCohort.value
         ? [{ ...choice, minimum_semester: minimumSemester }]
         : []
     })
@@ -80,7 +86,7 @@ async function loadCohorts() {
     cohorts.value = []
     cohortLoadFailed.value = true
   } finally {
-    if (needsCohort && !selectedCohort.value) cohortYear.value = null
+    if (needsCohort.value && !selectedCohort.value) cohortYear.value = null
     cohortLoading.value = false
   }
 }
@@ -98,6 +104,7 @@ async function checkNimTaken() {
 }
 
 function onNimInput() {
+  if (isAcademicOnly.value) return
   nimTakenHint.value = null
   if (nimCheckTimer) clearTimeout(nimCheckTimer)
   nimCheckTimer = setTimeout(() => void checkNimTaken(), 450)
@@ -106,7 +113,7 @@ function onNimInput() {
 async function onSubmit() {
   if (loading.value) return
   error.value = ''
-  if (!isValidNim(nim.value)) {
+  if (!isAcademicOnly.value && !isValidNim(nim.value)) {
     error.value = 'NIM harus berupa 6–14 digit angka.'
     return
   }
@@ -124,31 +131,41 @@ async function onSubmit() {
     error.value = 'Pilih konsentrasi Anda.'
     return
   }
-  if (year === null || (needsCohort && !selectedCohort.value)) {
+  if (year === null || (needsCohort.value && !selectedCohort.value)) {
     error.value = 'Pilih angkatan Anda.'
     return
   }
   if (nimCheckTimer) clearTimeout(nimCheckTimer)
   loading.value = true
   try {
-    await checkNimTaken()
-    if (nimTakenHint.value) {
-      error.value = 'NIM sudah terdaftar pada akun lain. Gunakan NIM Anda sendiri.'
-      return
+    if (isAcademicOnly.value) {
+      await auth.completeAcademicOnboarding({
+        fullName: fullName.value.trim(),
+        phone: phone.value.trim(),
+        concentration: selectedConcentration,
+        cohortYear: year,
+        academicPeriodId: selectedCohort.value?.academic_period_id ?? null,
+      })
+    } else {
+      await checkNimTaken()
+      if (nimTakenHint.value) {
+        error.value = 'NIM sudah terdaftar pada akun lain. Gunakan NIM Anda sendiri.'
+        return
+      }
+      await auth.completeGoogleOnboarding({
+        fullName: fullName.value.trim(),
+        nim: nim.value.trim(),
+        phone: phone.value.trim(),
+        concentration: selectedConcentration,
+        cohortYear: year,
+        academicPeriodId: selectedCohort.value?.academic_period_id ?? null,
+      })
     }
-    await auth.completeGoogleOnboarding({
-      fullName: fullName.value.trim(),
-      nim: nim.value.trim(),
-      phone: phone.value.trim(),
-      concentration: selectedConcentration,
-      cohortYear: year,
-      academicPeriodId: selectedCohort.value?.academic_period_id ?? null,
-    })
     await router.replace({ name: 'student-dashboard' })
   } catch (e) {
     const message = formatSupabaseError(e)
     if (message.startsWith('Periode akademik aktif berubah') || message.startsWith('Angkatan tidak memenuhi batas semester')) {
-      if (needsCohort) cohortYear.value = null
+      if (needsCohort.value) cohortYear.value = null
       await loadCohorts()
     }
     error.value = message
@@ -156,12 +173,32 @@ async function onSubmit() {
     loading.value = false
   }
 }
+
+async function onSignOutOrCancel() {
+  if (loading.value || exiting.value) return
+  error.value = ''
+  exiting.value = true
+  try {
+    if (!isAcademicOnly.value) {
+      await auth.discardGhostAccount()
+    } else {
+      await auth.signOut()
+    }
+    await router.replace({ name: 'login' })
+  } catch (e) {
+    error.value = formatSupabaseError(e)
+  } finally {
+    exiting.value = false
+  }
+}
 </script>
 
 <template>
   <StudentAuthLayout
     title="Lengkapi profil"
-    description="Isi data mahasiswa untuk menyelesaikan pendaftaran."
+    :description="isAcademicOnly
+      ? 'Lengkapi angkatan dan konsentrasi sebelum melanjutkan ke beranda.'
+      : 'Isi data mahasiswa untuk menyelesaikan pendaftaran.'"
   >
     <form
       novalidate
@@ -169,7 +206,12 @@ async function onSubmit() {
       @submit.prevent="onSubmit"
     >
       <div class="rounded-xl bg-surface-container-low/70 px-3 py-2.5 text-caption text-on-surface-variant">
-        Gmail terhubung: <span class="font-semibold text-on-surface">{{ googleEmail }}</span>
+        <template v-if="isAcademicOnly">
+          NIM terdaftar: <span class="font-semibold tabular-nums text-on-surface">{{ recordedNim }}</span>
+        </template>
+        <template v-else>
+          Gmail terhubung: <span class="font-semibold text-on-surface">{{ googleEmail }}</span>
+        </template>
       </div>
 
       <div class="space-y-1.5">
@@ -214,8 +256,8 @@ async function onSubmit() {
             type="text"
             inputmode="numeric"
             required
-            :disabled="loading"
-            class="block h-12 w-full rounded-xl border border-outline bg-surface-container-lowest pl-11 pr-3 text-base text-on-surface placeholder:text-on-surface-variant transition-all duration-200 focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/50"
+            :disabled="loading || isAcademicOnly"
+            class="block h-12 w-full rounded-xl border border-outline bg-surface-container-lowest pl-11 pr-3 text-base text-on-surface placeholder:text-on-surface-variant transition-all duration-200 focus:border-primary focus:bg-surface focus:ring-2 focus:ring-primary/50 disabled:cursor-not-allowed disabled:bg-surface-container-low/60 disabled:text-on-surface-variant"
             placeholder="Contoh: 2204411184"
             @input="onNimInput"
           >
@@ -230,7 +272,7 @@ async function onSubmit() {
             :stroke-width="2"
           />
           <span>
-            NIM ini sudah terdaftar pada akun lain (Gmail
+            NIM ini sudah terdaftar pada akun lain ({{ nimTakenHint.toLowerCase().endsWith('@student.uncp.ac.id') ? 'akun NIM' : 'Gmail' }}
             <span class="font-semibold">{{ nimTakenHint }}</span>).
             Jika itu NIM Anda, masuk dengan NIM &amp; kata sandi, lalu hubungkan Gmail di Profil.
           </span>
@@ -262,7 +304,7 @@ async function onSubmit() {
       </div>
 
       <fieldset class="min-w-0 space-y-2.5 border-t border-outline-variant/60 pt-2">
-        <legend class="pr-2 text-label-md font-semibold text-on-surface">
+        <legend class="pr-2 text-label-sm font-semibold text-on-surface">
           Data akademik
         </legend>
         <p
@@ -339,9 +381,21 @@ async function onSubmit() {
         size="lg"
         block
         :loading="loading"
-        :disabled="needsCohort && (cohortLoading || !cohortOptions.length)"
+        :disabled="exiting || (needsCohort && (cohortLoading || !cohortOptions.length))"
       >
         Simpan &amp; Lanjutkan
+      </AppButton>
+
+      <AppButton
+        type="button"
+        variant="ghost"
+        size="md"
+        block
+        :loading="exiting"
+        :disabled="loading"
+        @click="onSignOutOrCancel"
+      >
+        {{ isAcademicOnly ? 'Keluar / Ganti Akun' : 'Batal & Ganti Akun' }}
       </AppButton>
     </form>
   </StudentAuthLayout>

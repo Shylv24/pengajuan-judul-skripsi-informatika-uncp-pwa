@@ -57,7 +57,7 @@ function onFocusIn(event: FocusEvent) {
   }
   inputFocused.value = true
   syncKeyboardState()
-  if (event.target instanceof HTMLElement) {
+  if (isMobileViewport() && event.target instanceof HTMLElement) {
     scrollFieldIntoView(event.target)
   }
 }

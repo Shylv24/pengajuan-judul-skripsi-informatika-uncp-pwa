@@ -68,7 +68,7 @@ async function load() {
 }
 
 async function sendAnnouncement() {
-  if (!auth.userId) return
+  if (!auth.userId || sending.value) return
   if (!draft.title.trim()) {
     error.value = 'Judul pengumuman wajib diisi.'
     return
@@ -83,6 +83,7 @@ async function sendAnnouncement() {
   sending.value = true
   message.value = ''
   error.value = ''
+  let created = false
   try {
     const scheduledAt = scheduled?.toISOString() ?? null
 
@@ -92,6 +93,7 @@ async function sendAnnouncement() {
       createdBy: auth.userId,
       scheduledAt,
     })
+    created = true
 
     if (!scheduledAt) {
       await runNotificationDispatch({ mode: 'send_manual', announcementId: row.id })
@@ -105,21 +107,33 @@ async function sendAnnouncement() {
     draft.scheduleMode = false
     draft.scheduledDate = ''
     draft.scheduledTime = ''
-    history.value = await listAnnouncements(40)
   } catch (e) {
     error.value = formatSupabaseError(e)
   } finally {
+    if (created) {
+      history.value = await listAnnouncements(40).catch(() => history.value)
+    }
     sending.value = false
   }
 }
 
 async function saveRule(rule: NotificationRule) {
+  if (savingRuleId.value) return
   message.value = ''
   error.value = ''
   const time = timeInputValue(rule.send_time)
   if (!isClockTime(time)) {
     error.value = 'Isi jam pengiriman dalam format 24 jam, misalnya 08:30.'
     return
+  }
+  let intervalDays: number | null = null
+  if (rule.rule_key === 'verified_not_submitted') {
+    const n = Number(rule.interval_days)
+    if (!Number.isInteger(n) || n < 1 || n > 30) {
+      error.value = 'Interval pengingat harus bilangan bulat antara 1 hingga 30 hari.'
+      return
+    }
+    intervalDays = n
   }
   savingRuleId.value = rule.id
   try {
@@ -128,7 +142,7 @@ async function saveRule(rule: NotificationRule) {
       title_template: rule.title_template,
       body_template: rule.body_template,
       send_time: time + ':00',
-      interval_days: rule.rule_key === 'verified_not_submitted' ? rule.interval_days : null,
+      interval_days: intervalDays,
     })
     const idx = rules.value.findIndex((r) => r.id === rule.id)
     if (idx >= 0) rules.value[idx] = updated
@@ -141,6 +155,7 @@ async function saveRule(rule: NotificationRule) {
 }
 
 async function runNow(force = true) {
+  if (running.value) return
   running.value = true
   message.value = ''
   error.value = ''

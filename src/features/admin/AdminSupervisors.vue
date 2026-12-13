@@ -45,6 +45,7 @@ const editError = ref('')
 const deletionTarget = ref<SupervisorWithLoad | null>(null)
 const deleting = ref(false)
 const editBusy = ref(false)
+const togglingId = ref<string | null>(null)
 const dosenQuery = ref('')
 const dosenSort = ref<{ key: DosenSortKey; dir: 'asc' | 'desc' }>({ key: 'total', dir: 'asc' })
 const inputClass =
@@ -80,7 +81,7 @@ function toggleDosenSort(key: DosenSortKey) {
   if (dosenSort.value.key === key) {
     dosenSort.value = { key, dir: dosenSort.value.dir === 'asc' ? 'desc' : 'asc' }
   } else {
-    dosenSort.value = { key, dir: key === 'name' || key === 'nidn' || key === 'nuptk' || key === 'bidang' ? 'asc' : 'asc' }
+    dosenSort.value = { key, dir: 'asc' }
   }
 }
 
@@ -148,6 +149,7 @@ function resetAddForm() {
 }
 
 async function add() {
+  if (busy.value) return
   formError.value = ''
   const input = {
     full_name: name.value,
@@ -188,7 +190,7 @@ function cancelEdit() {
 }
 
 async function saveEdit() {
-  if (!editingId.value) return
+  if (!editingId.value || editBusy.value) return
   editError.value = ''
   const input = {
     full_name: editForm.name,
@@ -215,8 +217,17 @@ async function saveEdit() {
 }
 
 async function toggle(s: SupervisorWithLoad) {
-  await setSupervisorActive(s.id, !s.is_active)
-  await load()
+  if (togglingId.value) return
+  togglingId.value = s.id
+  editError.value = ''
+  try {
+    await setSupervisorActive(s.id, !s.is_active)
+    await load()
+  } catch (e) {
+    editError.value = formatSupabaseError(e)
+  } finally {
+    togglingId.value = null
+  }
 }
 
 async function removeDosen() {
@@ -305,24 +316,28 @@ watch(panel, (value) => {
           <input
             v-model="name"
             type="text"
+            aria-label="Nama lengkap dosen"
             placeholder="Nama lengkap *"
             :class="inputClass"
           >
           <input
             v-model="nidn"
             type="text"
+            aria-label="NIDN dosen"
             placeholder="NIDN"
             :class="inputClass"
           >
           <input
             v-model="nuptk"
             type="text"
+            aria-label="NUPTK dosen"
             placeholder="NUPTK"
             :class="inputClass"
           >
           <input
             v-model="bidang"
             type="text"
+            aria-label="Bidang keahlian dosen"
             placeholder="Bidang * (mis. Machine Learning)"
             :class="inputClass"
           >

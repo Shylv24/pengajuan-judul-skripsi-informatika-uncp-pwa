@@ -128,8 +128,13 @@ describe('adminStats', () => {
     expect(stats.monthlyTrend[5]?.count).toBe(2)
   })
 
-  it('loadAdminDashboardStats falls back when RPC fails', async () => {
-    rpcMock.mockResolvedValue({ data: null, error: new Error('rpc missing') })
+  it('loadAdminDashboardStats falls back when RPC is absent (PGRST202)', async () => {
+    rpcMock.mockResolvedValue({
+      data: null,
+      error: Object.assign(new Error('Could not find the function public.admin_dashboard_stats'), {
+        code: 'PGRST202',
+      }),
+    })
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
     const { loadAdminDashboardStats } = await import('@/lib/supabase/adminStats')
@@ -137,5 +142,15 @@ describe('adminStats', () => {
     expect(stats.totalProposals).toBe(0)
     expect(stats.monthlyTrend).toHaveLength(6)
     warn.mockRestore()
+  })
+
+  it('loadAdminDashboardStats propagates non-PGRST202 errors', async () => {
+    rpcMock.mockResolvedValue({
+      data: null,
+      error: Object.assign(new Error('Forbidden'), { code: '42501' }),
+    })
+
+    const { loadAdminDashboardStats } = await import('@/lib/supabase/adminStats')
+    await expect(loadAdminDashboardStats()).rejects.toThrow('Forbidden')
   })
 })

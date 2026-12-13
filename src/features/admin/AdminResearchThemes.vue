@@ -4,6 +4,7 @@ import { GripVertical, Plus, Trash2 } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
 import AppToggle from '@/components/AppToggle.vue'
 import AppSelect from '@/components/AppSelect.vue'
+import ConfirmModal from '@/components/ConfirmModal.vue'
 import { formatSupabaseError } from '@/lib/supabase/errors'
 import { getCurrentAcademicYearId } from '@/lib/supabase/proposals'
 import {
@@ -26,10 +27,16 @@ const yearId = ref<string | null>(null)
 const concentration = ref<Concentration>('desain_web')
 const themes = ref<ResearchTheme[]>([])
 const loading = ref(true)
+const adding = ref(false)
+const savingId = ref<string | null>(null)
+const deleting = ref(false)
+const deletionTarget = ref<ResearchTheme | null>(null)
 const message = ref('')
 const error = ref('')
 const dragFrom = ref<number | null>(null)
 const dragOver = ref<number | null>(null)
+const dragAllowedIndex = ref<number | null>(null)
+let themeLoadRequest = 0
 
 const draft = reactive({
   title: '',
@@ -64,32 +71,40 @@ async function loadYears() {
 }
 
 async function loadThemes() {
+  const req = ++themeLoadRequest
   if (!yearId.value) {
     themes.value = []
+    loading.value = false
     return
   }
   loading.value = true
   error.value = ''
   try {
-    themes.value = await listResearchThemes({
+    const rows = await listResearchThemes({
       academicYearId: yearId.value,
       concentration: concentration.value,
       activeOnly: false,
     })
+    if (req !== themeLoadRequest) return
+    themes.value = rows
   } catch (e) {
+    if (req !== themeLoadRequest) return
     error.value = formatSupabaseError(e)
     themes.value = []
   } finally {
-    loading.value = false
+    if (req === themeLoadRequest) loading.value = false
   }
 }
 
 async function addTheme() {
+  if (adding.value) return
   if (!yearId.value || !draft.title.trim()) {
     error.value = 'Judul tema wajib diisi.'
     return
   }
+  adding.value = true
   error.value = ''
+  message.value = ''
   try {
     await createResearchTheme({
       academic_year_id: yearId.value,
@@ -104,31 +119,51 @@ async function addTheme() {
     await loadThemes()
   } catch (e) {
     error.value = formatSupabaseError(e)
+  } finally {
+    adding.value = false
   }
 }
 
 async function saveTheme(theme: ResearchTheme) {
+  if (savingId.value) return
+  if (!theme.title.trim()) {
+    error.value = 'Judul tema tidak boleh kosong.'
+    return
+  }
+  savingId.value = theme.id
   error.value = ''
+  message.value = ''
   try {
     await updateResearchTheme(theme.id, {
-      title: theme.title,
-      description: theme.description,
+      title: theme.title.trim(),
+      description: theme.description.trim(),
       is_active: theme.is_active,
     })
+    theme.title = theme.title.trim()
+    theme.description = theme.description.trim()
     message.value = 'Tema disimpan.'
   } catch (e) {
     error.value = formatSupabaseError(e)
+  } finally {
+    savingId.value = null
   }
 }
 
-async function removeTheme(theme: ResearchTheme) {
+async function confirmRemoveTheme() {
+  const theme = deletionTarget.value
+  if (!theme || deleting.value) return
+  deleting.value = true
   error.value = ''
+  message.value = ''
   try {
     await deleteResearchTheme(theme.id)
     message.value = 'Tema dihapus.'
+    deletionTarget.value = null
     await loadThemes()
   } catch (e) {
     error.value = formatSupabaseError(e)
+  } finally {
+    deleting.value = false
   }
 }
 
@@ -144,6 +179,10 @@ async function persistOrder(next: ResearchTheme[]) {
 }
 
 function onDragStart(index: number, e: DragEvent) {
+  if (dragAllowedIndex.value !== index) {
+    e.preventDefault()
+    return
+  }
   dragFrom.value = index
   e.dataTransfer?.setData('text/plain', String(index))
   if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
@@ -169,6 +208,7 @@ function onDrop(index: number, e: DragEvent) {
 function onDragEnd() {
   dragFrom.value = null
   dragOver.value = null
+  dragAllowedIndex.value = null
 }
 
 watch([yearId, concentration], () => {
@@ -177,7 +217,7 @@ watch([yearId, concentration], () => {
 
 onMounted(async () => {
   await loadYears()
-  await loadThemes()
+  if (!yearId.value) await loadThemes()
 })
 </script>
 
@@ -233,6 +273,7 @@ onMounted(async () => {
       >
       <AppButton
         size="sm"
+        :loading="adding"
         @click="addTheme"
       >
         <Plus
@@ -260,7 +301,7 @@ onMounted(async () => {
       <li
         v-for="(theme, index) in themes"
         :key="theme.id"
-        draggable="true"
+        :draggable="dragAllowedIndex === index"
         class="flex items-start gap-2 rounded-xl border bg-surface p-3"
         :class="dragOver === index ? 'border-secondary ring-2 ring-secondary/30' : 'border-secondary/25'"
         @dragstart="onDragStart(index, $event)"
@@ -272,6 +313,8 @@ onMounted(async () => {
           type="button"
           class="mt-1 cursor-grab rounded-lg p-1 text-on-surface-variant hover:bg-surface-container-low"
           aria-label="Seret urutan"
+          @pointerdown="dragAllowedIndex = index"
+          @pointerup="dragAllowedIndex = null"
         >
           <GripVertical
             class="h-4 w-4"
@@ -302,6 +345,7 @@ onMounted(async () => {
             <AppButton
               size="sm"
               variant="ghost"
+              :loading="savingId === theme.id"
               @click="saveTheme(theme)"
             >
               Simpan
@@ -310,7 +354,7 @@ onMounted(async () => {
               type="button"
               class="rounded-lg p-1.5 text-error hover:bg-error-container/30"
               aria-label="Hapus tema"
-              @click="removeTheme(theme)"
+              @click="deletionTarget = theme"
             >
               <Trash2
                 class="h-4 w-4"
@@ -328,5 +372,16 @@ onMounted(async () => {
     >
       Belum ada tema untuk konsentrasi ini. Tambahkan sesuai surat edaran prodi.
     </p>
+    <ConfirmModal
+      :open="Boolean(deletionTarget)"
+      :loading="deleting"
+      title="Hapus tema penelitian?"
+      confirm-label="Hapus tema"
+      variant="danger"
+      @cancel="deletionTarget = null"
+      @confirm="confirmRemoveTheme"
+    >
+      Tema <strong>{{ deletionTarget?.title }}</strong> akan dihapus dari daftar pilihan.
+    </ConfirmModal>
   </div>
 </template>

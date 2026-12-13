@@ -13,7 +13,12 @@ export const PROPOSAL_NOTIFY_COLUMNS =
 export type ProposalListItem = Proposal
 
 export type ProposalWithStudent = Proposal & {
-  student?: { id: string; full_name: string; nim?: string | null } | null
+  student?: {
+    id: string
+    full_name: string
+    nim?: string | null
+    cohort_year?: number | null
+  } | null
 }
 
 export async function getAcademicYearLabel(id: string): Promise<string> {
@@ -122,12 +127,13 @@ export async function listReviewQueue(opts?: {
 }): Promise<ProposalWithStudent[]> {
   let query = supabase
     .from('proposals')
-    .select(`${PROPOSAL_LIST_COLUMNS}, student:profiles!proposals_student_id_fkey(id, full_name)`)
+    .select(`${PROPOSAL_LIST_COLUMNS}, student:profiles!proposals_student_id_fkey(id, full_name, nim, cohort_year)`)
     .in('status', ['submitted', 'under_review'])
     .order('submitted_at', { ascending: true })
   if (!opts?.allPeriods) {
     const periodId = opts?.periodId ?? (await getCurrentAcademicPeriodId())
-    if (periodId) query = query.eq('academic_period_id', periodId)
+    if (!periodId) return []
+    query = query.eq('academic_period_id', periodId)
   }
   const { data, error } = await query
   if (error) throw error
@@ -144,12 +150,13 @@ export async function listAllProposals(opts?: {
   const offset = opts?.offset ?? 0
   let query = supabase
     .from('proposals')
-    .select(`${PROPOSAL_LIST_COLUMNS}, student:profiles!proposals_student_id_fkey(id, full_name)`)
+    .select(`${PROPOSAL_LIST_COLUMNS}, student:profiles!proposals_student_id_fkey(id, full_name, nim, cohort_year)`)
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1)
   if (!opts?.allPeriods) {
     const periodId = opts?.periodId ?? (await getCurrentAcademicPeriodId())
-    if (periodId) query = query.eq('academic_period_id', periodId)
+    if (!periodId) return []
+    query = query.eq('academic_period_id', periodId)
   }
   const { data, error } = await query
   if (error) throw error
@@ -166,7 +173,8 @@ export async function countProposalsByStatuses(
     .in('status', statuses)
   if (!opts?.allPeriods) {
     const periodId = opts?.periodId ?? (await getCurrentAcademicPeriodId())
-    if (periodId) query = query.eq('academic_period_id', periodId)
+    if (!periodId) return 0
+    query = query.eq('academic_period_id', periodId)
   }
   const { count, error } = await query
   if (error) throw error
@@ -175,9 +183,8 @@ export async function countProposalsByStatuses(
 
 interface DecisionInput {
   id: string
-  status: Extract<ProposalStatus, 'approved' | 'revision_required' | 'rejected' | 'under_review'>
+  status: Extract<ProposalStatus, 'approved' | 'revision_required' | 'rejected'>
   notes?: string | null
-  submissionStage?: string | null
   actorId: string
 }
 
@@ -197,16 +204,13 @@ export async function decideProposal(input: DecisionInput): Promise<Proposal> {
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     // RPC missing (function not deployed) — PostgREST returns 404 PGRST202.
-    if (!/PGRST202|function .* does not exist|not found/i.test(msg)) throw err
+    if (!/PGRST202|could not find|function .* does not exist/i.test(msg)) throw err
   }
 
   const patch: Partial<Proposal> = { status: input.status }
   if (input.status === 'approved') {
     patch.approved_by = input.actorId
     patch.approved_at = new Date().toISOString()
-    if (input.submissionStage !== undefined) {
-      patch.submission_stage = input.submissionStage
-    }
   }
   if (input.status === 'revision_required' || input.status === 'rejected') {
     patch.revision_notes = input.notes ?? null
@@ -251,7 +255,7 @@ export async function assignProposalSupervisors(input: {
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     // RPC missing (function not deployed) — PostgREST returns 404 PGRST202.
-    if (!/PGRST202|function .* does not exist|not found/i.test(msg)) throw err
+    if (!/PGRST202|could not find|function .* does not exist/i.test(msg)) throw err
   }
 
   const bothAssigned = Boolean(input.supervisor1Id && input.supervisor2Id)
@@ -291,7 +295,7 @@ export async function listApprovedForAssignment(opts?: {
   const limit = opts?.limit ?? 200
   let query = supabase
     .from('proposals')
-    .select(`${PROPOSAL_LIST_COLUMNS}, student:profiles!proposals_student_id_fkey(id, full_name, nim)`)
+    .select(`${PROPOSAL_LIST_COLUMNS}, student:profiles!proposals_student_id_fkey(id, full_name, nim, cohort_year)`)
     .in('status', ['approved', 'completed'])
     .order('approved_at', { ascending: false })
   const offset = opts?.offset
@@ -300,7 +304,8 @@ export async function listApprovedForAssignment(opts?: {
     : query.order('id').range(offset, offset + limit - 1)
   if (!opts?.allPeriods) {
     const periodId = opts?.periodId ?? (await getCurrentAcademicPeriodId())
-    if (periodId) query = query.eq('academic_period_id', periodId)
+    if (!periodId) return []
+    query = query.eq('academic_period_id', periodId)
   }
   const { data, error } = await query
   if (error) throw error
@@ -323,7 +328,8 @@ export async function listApprovedNeedingSupervisors(opts?: {
     .limit(limit)
   if (!opts?.allPeriods) {
     const periodId = opts?.periodId ?? (await getCurrentAcademicPeriodId())
-    if (periodId) query = query.eq('academic_period_id', periodId)
+    if (!periodId) return []
+    query = query.eq('academic_period_id', periodId)
   }
   const { data, error } = await query
   if (error) throw error
@@ -385,7 +391,7 @@ function normalizeFullRow(row: Record<string, unknown>): Proposal {
 
 function normalizeStaffRow(row: Record<string, unknown>): ProposalWithStudent {
   const student = row.student as
-    | { id: string; full_name: string; nim?: string | null }
+    | { id: string; full_name: string; nim?: string | null; cohort_year?: number | null }
     | null
     | undefined
   const base = normalizeListRow(row)

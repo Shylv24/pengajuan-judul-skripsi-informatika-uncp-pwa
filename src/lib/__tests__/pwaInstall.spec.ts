@@ -12,6 +12,9 @@ describe('pwaInstall', () => {
   it('detects auth flow routes', () => {
     expect(isAuthFlowRoute('login')).toBe(true)
     expect(isAuthFlowRoute('student-login')).toBe(true)
+    expect(isAuthFlowRoute('register')).toBe(true)
+    expect(isAuthFlowRoute('auth-callback')).toBe(true)
+    expect(isAuthFlowRoute('complete-google-profile')).toBe(true)
     expect(isAuthFlowRoute('student-dashboard')).toBe(false)
   })
 

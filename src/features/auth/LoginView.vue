@@ -41,13 +41,18 @@ onMounted(() => {
   }
 })
 
+function safeRedirectPath(raw: unknown): string {
+  if (typeof raw !== 'string') return '/beranda'
+  const trimmed = raw.trim()
+  return trimmed.startsWith('/') && !trimmed.startsWith('//') ? trimmed : '/beranda'
+}
+
 async function afterAuthRedirect() {
   if (auth.needsGoogleOnboarding && (auth.linkedGoogleEmail || auth.profile?.google_email)) {
     openGhostPrompt()
     return
   }
-  const redirect = (route.query.redirect as string) || '/beranda'
-  await router.push(redirect)
+  await router.push(safeRedirectPath(route.query.redirect))
 }
 
 async function onSubmitNim() {
@@ -91,9 +96,11 @@ async function onGhostCancel() {
   ghostBusy.value = true
   try {
     await auth.discardGhostAccount()
+    showGhostPrompt.value = false
     await router.replace({ name: 'login' })
   } catch (e) {
     error.value = formatSupabaseError(e)
+  } finally {
     ghostBusy.value = false
   }
 }

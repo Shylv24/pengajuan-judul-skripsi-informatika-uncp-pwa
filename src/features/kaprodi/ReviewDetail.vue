@@ -113,6 +113,7 @@ async function approve() {
       status: 'approved',
       actorId: auth.userId,
     })
+    showApprove.value = false
     await notify(
       'Pengajuan Disetujui',
       'Judul skripsi Anda telah disetujui. Penugasan pembimbing akan dilakukan oleh Admin.',
@@ -122,7 +123,6 @@ async function approve() {
     error.value = formatSupabaseError(e)
   } finally {
     busy.value = false
-    showApprove.value = false
   }
 }
 
@@ -133,6 +133,8 @@ async function decide(status: 'revision_required' | 'rejected') {
   error.value = ''
   try {
     proposal.value = await decideProposal({ id: proposal.value.id, status, notes: decisionNotes, actorId: auth.userId })
+    showRevise.value = false
+    showReject.value = false
     await notify(
       status === 'rejected' ? 'Pengajuan Ditolak' : 'Perlu Revisi',
       decisionNotes || 'Silakan periksa catatan Kaprodi.',
@@ -142,8 +144,6 @@ async function decide(status: 'revision_required' | 'rejected') {
     error.value = formatSupabaseError(e)
   } finally {
     busy.value = false
-    showRevise.value = false
-    showReject.value = false
   }
 }
 
@@ -234,6 +234,8 @@ onMounted(load)
         <p class="mt-2 text-body-sm text-on-surface-variant">
           {{ student?.full_name }}<template v-if="student?.nim">
             · {{ student.nim }}
+          </template><template v-if="student?.cohort_year">
+            · Angkatan {{ student.cohort_year }}
           </template>
         </p>
       </section>
@@ -278,6 +280,14 @@ onMounted(load)
             </p>
             <p class="text-body-md font-medium text-on-surface">
               {{ student?.nim || '—' }}
+            </p>
+          </div>
+          <div>
+            <p class="text-label-sm text-on-surface-variant">
+              Angkatan
+            </p>
+            <p class="text-body-md font-medium tabular-nums text-on-surface">
+              {{ student?.cohort_year ?? '—' }}
             </p>
           </div>
           <div>
@@ -490,7 +500,7 @@ onMounted(load)
           class="px-2 text-error"
           block
           :disabled="busy"
-          @click="rejectionNotes = ''; showReject = true"
+          @click="error = ''; rejectionNotes = ''; showReject = true"
         >
           <X
             class="hidden h-5 w-5 sm:block"
@@ -502,7 +512,7 @@ onMounted(load)
           class="px-2"
           block
           :disabled="busy"
-          @click="revisionNotes = ''; showRevise = true"
+          @click="error = ''; revisionNotes = ''; showRevise = true"
         >
           <RotateCcw
             class="hidden h-5 w-5 sm:block"
@@ -513,7 +523,7 @@ onMounted(load)
           class="px-2"
           block
           :disabled="busy"
-          @click="showApprove = true"
+          @click="error = ''; showApprove = true"
         >
           <Check
             class="hidden h-5 w-5 sm:block"
@@ -545,6 +555,13 @@ onMounted(load)
           Menyetujui judul saja. Penugasan Pembimbing I &amp; II dilakukan oleh Admin setelah
           persetujuan.
         </p>
+        <p
+          v-if="error"
+          class="rounded-xl bg-error-container px-3 py-2 text-caption text-on-error-container"
+          role="alert"
+        >
+          {{ error }}
+        </p>
       </div>
     </ConfirmModal>
 
@@ -558,13 +575,22 @@ onMounted(load)
       @confirm="decide('revision_required')"
       @cancel="showRevise = false"
     >
-      <textarea
-        v-model="revisionNotes"
-        aria-label="Catatan revisi"
-        rows="4"
-        placeholder="Catatan revisi untuk mahasiswa…"
-        :class="modalInputClass"
-      />
+      <div class="space-y-3">
+        <textarea
+          v-model="revisionNotes"
+          aria-label="Catatan revisi"
+          rows="4"
+          placeholder="Catatan revisi untuk mahasiswa…"
+          :class="modalInputClass"
+        />
+        <p
+          v-if="error"
+          class="rounded-xl bg-error-container px-3 py-2 text-left text-caption text-on-error-container"
+          role="alert"
+        >
+          {{ error }}
+        </p>
+      </div>
     </ConfirmModal>
 
     <!-- Reject modal -->
@@ -577,13 +603,22 @@ onMounted(load)
       @confirm="decide('rejected')"
       @cancel="showReject = false"
     >
-      <textarea
-        v-model="rejectionNotes"
-        aria-label="Alasan penolakan"
-        rows="4"
-        placeholder="Alasan penolakan…"
-        :class="modalInputClass"
-      />
+      <div class="space-y-3">
+        <textarea
+          v-model="rejectionNotes"
+          aria-label="Alasan penolakan"
+          rows="4"
+          placeholder="Alasan penolakan…"
+          :class="modalInputClass"
+        />
+        <p
+          v-if="error"
+          class="rounded-xl bg-error-container px-3 py-2 text-left text-caption text-on-error-container"
+          role="alert"
+        >
+          {{ error }}
+        </p>
+      </div>
     </ConfirmModal>
   </AppShell>
 </template>

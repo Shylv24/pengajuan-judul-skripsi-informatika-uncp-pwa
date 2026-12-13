@@ -87,7 +87,11 @@ onMounted(() => {
   void loadStats()
 })
 
-onActivated(syncChrome)
+onActivated(() => {
+  syncChrome()
+  void refreshPendingCount()
+  if (tab.value === 'overview') void loadStats()
+})
 
 watch(tab, (t) => {
   if (route.name !== 'admin-dashboard') return

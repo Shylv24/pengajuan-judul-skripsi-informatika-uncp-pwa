@@ -32,6 +32,7 @@ const auth = useAuthStore()
 const guides = ref<WritingGuide[]>([])
 const loading = ref(true)
 const saving = ref(false)
+const togglingId = ref<string | null>(null)
 const deleting = ref<string | null>(null)
 const deletionTarget = ref<WritingGuide | null>(null)
 const error = ref('')
@@ -89,6 +90,16 @@ function openCreate() {
 }
 
 function processFile(f: File) {
+  error.value = ''
+  message.value = ''
+  if (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) {
+    error.value = 'File harus berekstensi .pdf'
+    return
+  }
+  if (f.size > 10 * 1024 * 1024) {
+    error.value = 'Ukuran maksimal PDF 10 MB'
+    return
+  }
   file.value = f
   fileLabel.value = f.name
 }
@@ -102,18 +113,8 @@ function onFileSelected(event: Event) {
 
 function onDrop(event: DragEvent) {
   isDragging.value = false
-  error.value = ''
-  message.value = ''
   const f = event.dataTransfer?.files?.[0]
   if (!f) return
-  if (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) {
-    error.value = 'File harus berekstensi .pdf'
-    return
-  }
-  if (f.size > 10 * 1024 * 1024) {
-    error.value = 'Ukuran maksimal PDF 10 MB'
-    return
-  }
   processFile(f)
 }
 
@@ -122,6 +123,7 @@ function triggerFileInput() {
 }
 
 async function saveDraft() {
+  if (saving.value) return
   error.value = ''
   message.value = ''
   if (!draft.value.title.trim()) {
@@ -208,12 +210,17 @@ async function removeGuide() {
 }
 
 async function toggleActive(g: WritingGuide) {
+  if (togglingId.value) return
+  togglingId.value = g.id
+  error.value = ''
   try {
     const updated = await updateWritingGuide(g.id, { is_active: !g.is_active })
     const idx = guides.value.findIndex((x) => x.id === updated.id)
     if (idx >= 0) guides.value[idx] = updated
   } catch (e) {
     error.value = formatSupabaseError(e)
+  } finally {
+    togglingId.value = null
   }
 }
 
@@ -223,9 +230,8 @@ onMounted(load)
 <template>
   <div class="space-y-5">
     <p class="text-body-sm text-on-surface-variant">
-      Unggah dokumen panduan (PDF) yang dapat diunduh mahasiswa setelah pengajuannya disetujui
-      Kaprodi. Panduan hanya tampil bagi mahasiswa bila status proposalnya <em>approved</em>
-      atau <em>completed</em>.
+      Unggah dokumen panduan (PDF) bagi mahasiswa. Pilih apakah panduan selalu tampil di beranda
+      mahasiswa atau hanya muncul setelah judul disetujui Kaprodi.
     </p>
 
     <p
@@ -318,6 +324,7 @@ onMounted(load)
               <span class="mr-2 text-label-sm text-on-surface">Aktif</span>
               <AppToggle
                 :model-value="g.is_active"
+                :disabled="togglingId === g.id"
                 :aria-label="'Aktifkan panduan: ' + g.title"
                 @update:model-value="toggleActive(g)"
               />
@@ -326,6 +333,7 @@ onMounted(load)
               :href="guideDownloadUrl(g.file_path)"
               target="_blank"
               rel="noopener noreferrer"
+              :aria-label="'Unduh panduan ' + g.title"
               class="inline-flex items-center justify-center gap-2 rounded-xl border border-secondary px-3 py-2 text-label-sm font-semibold text-secondary hover:bg-secondary-container"
             >
               <Download
@@ -445,6 +453,7 @@ onMounted(load)
           tabindex="0"
           @click="triggerFileInput"
           @keydown.enter.prevent="triggerFileInput"
+          @keydown.space.prevent="triggerFileInput"
           @dragover.prevent="isDragging = true"
           @dragenter.prevent="isDragging = true"
           @dragleave.prevent="isDragging = false"

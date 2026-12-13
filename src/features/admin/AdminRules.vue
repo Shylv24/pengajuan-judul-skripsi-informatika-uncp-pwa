@@ -4,6 +4,7 @@ import { CheckCircle2 } from 'lucide-vue-next'
 import AppButton from '@/components/AppButton.vue'
 import AppToggle from '@/components/AppToggle.vue'
 import { listRules, updateRule, updateRuleFull } from '@/lib/supabase/schedules'
+import { formatSupabaseError } from '@/lib/supabase/errors'
 import type { EligibilityRule } from '@/lib/supabase/types'
 
 const RULE_LABELS: Record<string, string> = {
@@ -30,34 +31,66 @@ const rules = ref<EligibilityRule[]>([])
 const loading = ref(true)
 const savingKey = ref<string | null>(null)
 const message = ref('')
+const error = ref('')
 
 function isBoolean(key: string): boolean {
   return BOOLEAN_KEYS.includes(key)
 }
 
+function validateRuleValue(key: string, raw: string): string | null {
+  const trimmed = raw.trim()
+  if (key === 'min_sks') {
+    if (!/^\d+$/.test(trimmed)) return 'SKS minimal harus berupa bilangan bulat non-negatif.'
+    const n = Number(trimmed)
+    if (n < 0 || n > 300) return 'SKS minimal harus antara 0 hingga 300.'
+  }
+  if (key === 'min_semester') {
+    if (!/^\d+$/.test(trimmed)) return 'Semester minimal harus berupa bilangan bulat 1–14.'
+    const n = Number(trimmed)
+    if (n < 1 || n > 14) return 'Semester minimal harus antara 1 hingga 14.'
+  }
+  return null
+}
+
 async function load() {
   loading.value = true
+  error.value = ''
   try {
     rules.value = await listRules()
+  } catch (e) {
+    error.value = formatSupabaseError(e)
   } finally {
     loading.value = false
   }
 }
 
 async function saveValue(rule: EligibilityRule) {
-  savingKey.value = rule.rule_key
+  if (savingKey.value) return
   message.value = ''
+  error.value = ''
+  const validationError = validateRuleValue(rule.rule_key, rule.rule_value)
+  if (validationError) {
+    error.value = validationError
+    return
+  }
+  savingKey.value = rule.rule_key
   try {
-    await updateRule(rule.rule_key, rule.rule_value)
+    const clean = rule.rule_value.trim()
+    await updateRule(rule.rule_key, clean)
+    rule.rule_value = clean
     message.value = 'Kriteria tersimpan.'
+  } catch (e) {
+    error.value = formatSupabaseError(e)
   } finally {
     savingKey.value = null
   }
 }
 
 async function toggleActive(rule: EligibilityRule, value: boolean) {
+  if (savingKey.value) return
   savingKey.value = rule.rule_key
   message.value = ''
+  error.value = ''
   try {
     // Boolean rules are enforced solely by `is_active`; keep rule_value in
     // sync so the stored data never contradicts the toggle.
@@ -67,6 +100,8 @@ async function toggleActive(rule: EligibilityRule, value: boolean) {
     rule.is_active = value
     if (patch.ruleValue) rule.rule_value = patch.ruleValue
     message.value = value ? 'Kriteria diaktifkan.' : 'Kriteria dinonaktifkan.'
+  } catch (e) {
+    error.value = formatSupabaseError(e)
   } finally {
     savingKey.value = null
   }
@@ -80,6 +115,14 @@ onMounted(load)
     <p class="text-body-sm text-on-surface-variant">
       Kriteria kelayakan yang diperiksa saat mahasiswa mengirim pengajuan. Nonaktifkan kriteria
       yang tidak ingin diperiksa — mahasiswa hanya melihat kriteria yang aktif pada dashboard-nya.
+    </p>
+
+    <p
+      v-if="error"
+      role="alert"
+      class="rounded-xl bg-error-container px-4 py-3 text-body-sm text-on-error-container"
+    >
+      {{ error }}
     </p>
 
     <div
@@ -105,7 +148,10 @@ onMounted(load)
       >
         <div class="flex items-center gap-3">
           <div class="min-w-0 flex-1">
-            <label class="block text-body-md font-medium text-on-surface">
+            <label
+              :for="isBoolean(rule.rule_key) ? undefined : `rule-${rule.rule_key}`"
+              class="block text-body-md font-medium text-on-surface"
+            >
               {{ RULE_LABELS[rule.rule_key] ?? rule.rule_key }}
             </label>
             <p
@@ -138,10 +184,11 @@ onMounted(load)
           class="mt-2 flex gap-2"
         >
           <input
+            :id="`rule-${rule.rule_key}`"
             v-model="rule.rule_value"
             type="text"
             inputmode="numeric"
-            :disabled="!rule.is_active"
+            :disabled="!rule.is_active || savingKey === rule.rule_key"
             class="h-11 flex-1 rounded-xl border border-secondary bg-surface px-3 text-body-sm text-on-surface focus:border-secondary focus:ring-2 focus:ring-secondary disabled:opacity-50"
           >
           <AppButton

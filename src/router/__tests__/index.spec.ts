@@ -6,6 +6,7 @@ const mockAuth = vi.hoisted(() => ({
   isAuthenticated: true,
   role: 'student' as 'student' | 'kaprodi' | 'admin' | null,
   needsGoogleOnboarding: false,
+  needsProfileOnboarding: false,
   userId: 'user-1',
 }))
 
@@ -18,6 +19,7 @@ describe('router guards', () => {
     mockAuth.loading = false
     mockAuth.isAuthenticated = true
     mockAuth.needsGoogleOnboarding = false
+    mockAuth.needsProfileOnboarding = false
     mockAuth.role = 'student'
     vi.resetModules()
   })
@@ -52,6 +54,27 @@ describe('router guards', () => {
     mockAuth.role = 'admin'
     const router = await getRouter()
     await router.push('/lampiran/abc')
+    expect(router.currentRoute.value.name).toBe('home-redirect')
+  })
+
+  it('redirects students who still need profile onboarding to /lengkapi-profil', async () => {
+    mockAuth.needsProfileOnboarding = true
+    const router = await getRouter()
+    await router.push('/mahasiswa')
+    expect(router.currentRoute.value.name).toBe('complete-google-profile')
+  })
+
+  it('redirects completed students away from /lengkapi-profil to the dashboard', async () => {
+    mockAuth.needsProfileOnboarding = false
+    const router = await getRouter()
+    await router.push('/lengkapi-profil')
+    expect(router.currentRoute.value.name).toBe('student-dashboard')
+  })
+
+  it('blocks authenticated users with null role from role-restricted routes', async () => {
+    mockAuth.role = null
+    const router = await getRouter()
+    await router.push('/admin')
     expect(router.currentRoute.value.name).toBe('home-redirect')
   })
 })

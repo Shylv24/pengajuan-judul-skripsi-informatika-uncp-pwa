@@ -11,7 +11,7 @@ import { listAcademicPeriods } from '@/lib/supabase/academicPeriods'
 import { sendPushNotification } from '@/lib/supabase/notify'
 import { assignProposalSupervisors, listApprovedForAssignment, type ProposalWithStudent } from '@/lib/supabase/proposals'
 import { listSupervisorsWithLoad, type SupervisorWithLoad } from '@/lib/supabase/supervisors'
-import type { AcademicPeriod } from '@/lib/supabase/types'
+import { CONCENTRATION_LABELS, type AcademicPeriod } from '@/lib/supabase/types'
 import { useAuthStore } from '@/stores/auth'
 import AdminQueuePagination from './AdminQueuePagination.vue'
 import { ADMIN_QUEUE_PAGE_SIZE, readAdminQueue } from './adminQueue'
@@ -402,7 +402,13 @@ async function saveAssignment() {
                 {{ proposal.student?.full_name || 'Mahasiswa' }}
               </p>
               <p class="text-caption tabular-nums text-on-surface-variant">
-                {{ proposal.student?.nim || 'Tanpa NIM' }}
+                {{ proposal.student?.nim || 'Tanpa NIM' }}<span v-if="proposal.student?.cohort_year"> · Angkatan {{ proposal.student.cohort_year }}</span>
+              </p>
+              <p
+                v-if="proposal.concentration"
+                class="truncate text-caption text-on-surface-variant"
+              >
+                {{ CONCENTRATION_LABELS[proposal.concentration] }}
               </p>
             </div>
             <p class="col-span-2 line-clamp-2 wrap-anywhere text-on-surface lg:col-span-1">
@@ -505,7 +511,13 @@ async function saveAssignment() {
               Atur pembimbing
             </DialogTitle>
             <p class="wrap-anywhere text-body-sm text-on-surface-variant">
-              {{ active.student?.full_name || 'Mahasiswa' }}<span v-if="active.student?.nim"> · {{ active.student.nim }}</span>
+              {{ active.student?.full_name || 'Mahasiswa' }}<span v-if="active.student?.nim"> · {{ active.student.nim }}</span><span v-if="active.student?.cohort_year"> · Angkatan {{ active.student.cohort_year }}</span>
+            </p>
+            <p
+              v-if="active.concentration"
+              class="text-caption text-on-surface-variant"
+            >
+              {{ CONCENTRATION_LABELS[active.concentration] }}
             </p>
           </div>
           <AppButton

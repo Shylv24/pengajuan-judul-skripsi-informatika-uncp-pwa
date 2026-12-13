@@ -1,5 +1,6 @@
 import { supabase } from './client'
-import type { PaymentImport, PaymentImportResult, PaymentRecord } from './types'
+import { formatPeriodLabel, TERM_LABELS } from './academicPeriods'
+import type { AcademicTerm, PaymentImport, PaymentImportResult, PaymentRecord } from './types'
 
 // ---------- CSV parsing ----------------------------------------------
 
@@ -21,8 +22,8 @@ export interface PaymentCsvParseResult {
  * one column or a header row `nim[,paid_at]`.
  */
 export function parsePaymentCsv(text: string): PaymentCsvParseResult {
-  // Normalise line endings; the parser handles \n internally.
-  const source = text.replace(/\r\n?/g, '\n')
+  // Strip UTF-8 BOM (Excel CSV UTF-8 export) and normalise line endings.
+  const source = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
   const rows: string[][] = []
   let field = ''
   let row: string[] = []
@@ -115,9 +116,22 @@ export function parsePaymentCsv(text: string): PaymentCsvParseResult {
     if (paidAtIndex >= 0) {
       const rawPaid = (cols[paidAtIndex] ?? '').trim()
       if (rawPaid) {
-        const parsed = Date.parse(rawPaid)
-        if (!Number.isNaN(parsed)) {
-          paidAt = new Date(parsed).toISOString()
+        const dmy = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(rawPaid)
+        if (dmy) {
+          const day = Number(dmy[1])
+          const month = Number(dmy[2])
+          const year = Number(dmy[3])
+          if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+            const dt = new Date(Date.UTC(year, month - 1, day))
+            if (dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day) {
+              paidAt = dt.toISOString()
+            }
+          }
+        } else {
+          const parsed = Date.parse(rawPaid)
+          if (!Number.isNaN(parsed)) {
+            paidAt = new Date(parsed).toISOString()
+          }
         }
       }
     }
@@ -145,7 +159,11 @@ export async function importPayments(
     p_file_name: fileName,
   })
   if (error) throw error
-  return data as PaymentImportResult
+  const result = data as Partial<PaymentImportResult> | null
+  if (!result || !result.importId) {
+    throw new Error('Hasil import pembayaran tidak valid.')
+  }
+  return result as PaymentImportResult
 }
 
 export type PaymentImportWithRelations = PaymentImport & {
@@ -169,7 +187,18 @@ export async function listPaymentImports(limit = 20): Promise<PaymentImportWithR
     .order('created_at', { ascending: false })
     .limit(limit)
   if (error) throw error
-  return (data ?? []) as PaymentImportWithRelations[]
+  return ((data ?? []) as PaymentImportWithRelations[]).map((item) => {
+    if (!item.academic_period) return item
+    const yearLabel = item.academic_period.academic_year?.label ?? ''
+    const term = item.academic_period.term as AcademicTerm
+    return {
+      ...item,
+      academic_period: {
+        ...item.academic_period,
+        label: yearLabel ? formatPeriodLabel(yearLabel, term) : TERM_LABELS[term],
+      },
+    }
+  })
 }
 
 export async function listPaymentRecordsByImport(importId: string): Promise<PaymentRecord[]> {

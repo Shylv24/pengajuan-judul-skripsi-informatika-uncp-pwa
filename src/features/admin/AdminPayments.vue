@@ -27,7 +27,7 @@ import { formatSupabaseError } from '@/lib/supabase/errors'
 import { formatDate } from '@/lib/format'
 import type { AcademicPeriod, PaymentImportResult } from '@/lib/supabase/types'
 
-defineEmits<{ updated: [] }>()
+const emit = defineEmits<{ updated: [] }>()
 
 const periods = ref<AcademicPeriod[]>([])
 const currentPeriod = ref<AcademicPeriod | null>(null)
@@ -158,7 +158,7 @@ function openImportConfirm() {
 }
 
 async function doImport() {
-  if (!selectedPeriodId.value) return
+  if (!selectedPeriodId.value || importing.value) return
   importing.value = true
   error.value = ''
   message.value = ''
@@ -167,7 +167,9 @@ async function doImport() {
     lastResult.value = result
     message.value = `Import selesai: ${result.matched} NIM cocok, ${result.unmatchedCount} tidak ditemukan, ${result.autoApproved} verifikasi otomatis disetujui.`
     rows.value = []
+    invalidRows.value = []
     fileName.value = ''
+    emit('updated')
     await loadImports()
   } catch (e) {
     error.value = formatSupabaseError(e)
@@ -243,6 +245,7 @@ onMounted(load)
           tabindex="0"
           @click="csvInputRef?.click()"
           @keydown.enter.prevent="csvInputRef?.click()"
+          @keydown.space.prevent="csvInputRef?.click()"
           @dragover.prevent="isDragging = true"
           @dragenter.prevent="isDragging = true"
           @dragleave.prevent="isDragging = false"
@@ -453,7 +456,7 @@ onMounted(load)
               </span>
               <span
                 v-if="imp.unmatched_count > 0"
-                class="inline-flex items-center gap-1 rounded-full bg-tertiary-fixed-dim/30 px-2.5 py-0.5 text-label-sm text-on-tertiary-fixed-variant"
+                class="inline-flex items-center gap-1 rounded-full bg-tertiary-fixed-dim/30 px-2.5 py-0.5 text-label-sm text-on-tertiary-fixed-variant dark:bg-tertiary-container/50 dark:text-on-tertiary-container"
               >
                 <AlertTriangle
                   class="h-3.5 w-3.5"

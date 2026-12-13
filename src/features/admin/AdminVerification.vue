@@ -75,7 +75,9 @@ const concentrationSelectOptions = [
 const filteredRequests = computed(() => {
   const value = query.value.trim().toLowerCase()
   return requests.value.filter(({ student }) =>
-    !value || student?.full_name.toLowerCase().includes(value) || student?.nim?.includes(value),
+    !value ||
+    student?.full_name.toLowerCase().includes(value) ||
+    student?.nim?.toLowerCase().includes(value),
   )
 })
 const pageCount = computed(() => Math.max(1, Math.ceil(filteredRequests.value.length / ADMIN_QUEUE_PAGE_SIZE)))
@@ -297,7 +299,7 @@ onMounted(load)
                 {{ request.student?.full_name || 'Mahasiswa' }}
               </p>
               <p class="text-caption tabular-nums text-on-surface-variant">
-                {{ request.student?.nim || 'Tanpa NIM' }}
+                {{ request.student?.nim || 'Tanpa NIM' }}<span v-if="request.student?.concentration"> · {{ CONCENTRATION_LABELS[request.student.concentration] }}</span>
               </p>
             </div>
             <p class="hidden text-on-surface-variant md:block">

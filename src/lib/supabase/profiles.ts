@@ -63,8 +63,9 @@ export async function searchStudents(
     if (error) throw error
     return (Array.isArray(data) ? data : []) as Profile[]
   } catch (err) {
+    const code = (err as { code?: string })?.code ?? ''
     const msg = err instanceof Error ? err.message : String(err)
-    if (!/PGRST202|function .* does not exist|not found/i.test(msg)) throw err
+    if (code !== 'PGRST202' && !/PGRST202|function .* does not exist/i.test(msg)) throw err
   }
 
   // Legacy fallback (pre-0021): two-step fetch + filter.

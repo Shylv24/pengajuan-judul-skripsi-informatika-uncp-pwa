@@ -61,7 +61,15 @@ function studentNotification(p: Proposal): NotificationItem | null {
         id: `prop-${p.id}-approved`,
         kind: 'success',
         title: 'Proposal Disetujui',
-        body: `Judul "${p.proposed_title}" telah disetujui. Silakan cek detail untuk langkah berikutnya.`,
+        body: `Judul "${p.proposed_title}" telah disetujui. Menunggu penetapan pembimbing oleh Admin.`,
+      }
+    case 'completed':
+      return {
+        ...base,
+        id: `prop-${p.id}-completed`,
+        kind: 'success',
+        title: 'Pembimbing Ditetapkan',
+        body: `Judul "${p.proposed_title}" sudah lengkap dengan pembimbing. Lampiran 2 siap dicetak.`,
       }
     case 'revision_required':
       return {
@@ -132,7 +140,7 @@ export const useNotificationStore = defineStore('notifications', () => {
       if (role === 'student') {
         const studentProposals = useStudentProposalsStore()
         const [proposals, announcements, announcementReads] = await Promise.all([
-          studentProposals.load(userId),
+          studentProposals.load(userId, { force: true }),
           listMyAnnouncements(),
           listMyAnnouncementReadIds(),
         ])
@@ -216,7 +224,7 @@ export const useNotificationStore = defineStore('notifications', () => {
     persistReadIds(readIds.value)
     items.value = items.value.map((n) => ({ ...n, read: true }))
     if (currentUserId.value && announcementIds.length) {
-      void markAnnouncementsRead(announcementIds, currentUserId.value)
+      void markAnnouncementsRead(announcementIds, currentUserId.value).catch(() => {})
     }
   }
 
@@ -227,7 +235,7 @@ export const useNotificationStore = defineStore('notifications', () => {
     if (target) {
       target.read = true
       if (target.announcementId && currentUserId.value) {
-        void markAnnouncementRead(target.announcementId, currentUserId.value)
+        void markAnnouncementRead(target.announcementId, currentUserId.value).catch(() => {})
       }
     }
   }
