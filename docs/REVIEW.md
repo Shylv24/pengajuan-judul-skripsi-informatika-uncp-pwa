@@ -633,7 +633,10 @@ Audit menyeluruh dilakukan pada tiga lapisan secara paralel (Frontend, Backend/E
 | `bun run build` (dengan `TEMP` writable di Windows) | **PASS (`dist/sw.js`, 73 precache entries)** |
 | `bun run test:e2e` (`e2e@0.26.1` + `@e2e-dev/web@0.17.2`, Chromium) | **4 files / 16 tests PASS** (8.50s) |
 
-### Catatan deploy lanjutan
+### Deploy produksi & verifikasi remote (2026-12-13)
 
-Migrasi `0040`–`0041` dan keempat Edge Function yang diperbarui (`push-notify`, `notification-dispatch`, `delete-ghost-user`, `push-diag`) telah siap di repositori dan perlu diterapkan ke Supabase remote (`db push --remote` + `functions deploy`) saat jendela deploy backend berikutnya.
+- **Supabase Produksi (`skripsi-proposal-ucp` / `jskixyjnkeuvfqqtvdvs`):** Migrasi `0040` dan `0041` diterapkan (`41/41` lokal = remote). Keempat Edge Function diperbarui bersama `_shared/cors.ts`: `delete-ghost-user` (v4), `push-notify` (v14), `push-diag` (v7), dan `notification-dispatch` (v8); seluruh 5 fungsi berstatus `ACTIVE`.
+- **Verifikasi remote:** `db advisors` turun dari 58 WARN menjadi **49 WARN / 0 ERROR** (hanya `check_nim_available` dan `get_nim_registration_info` yang dapat diakses `anon` sesuai kontrak); `bun run test:db` **12/12 PASS**; preflight `OPTIONS` `push-notify` mengembalikan HTTP `204` dengan `Access-Control-Allow-Origin: https://pengajuskripsiuncp.vercel.app`; keempat Edge Function mengembalikan HTTP `401` untuk panggilan anonim.
+- **Vercel Produksi (`https://pengajuskripsiuncp.vercel.app`):** HTTP `200` dengan seluruh 6 header keamanan OWASP (`Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`) dan `/push-sw.js` `Cache-Control: public, max-age=0, must-revalidate`.
+- **Catatan Staging (`evwppajopjpdwiwcfvay`):** `cli/login-role` mengembalikan `28P01` pada lingkungan staging sehingga migrasi `0040`–`0041` belum diterapkan ke staging.
 
