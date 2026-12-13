@@ -4,7 +4,7 @@ import vueTsEslintConfig from '@vue/eslint-config-typescript'
 
 export default [
   {
-    ignores: ['dist/**', 'dev-dist/**', 'node_modules/**', '.agents/**', 'scripts/**'],
+    ignores: ['dist/**', 'dev-dist/**', 'node_modules/**', '.e2e/**', 'scripts/**'],
   },
   js.configs.recommended,
   ...pluginVue.configs['flat/recommended'],

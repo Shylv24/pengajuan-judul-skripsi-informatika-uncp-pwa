@@ -23,8 +23,6 @@ bun.lockb
 supabase/.temp
 supabase/.branches
 
-# Stitch (local secrets — never commit API key)
-.stitch/local.env
-.cursor/mcp.json
-
-graphify-out/.graphify_python
+# E2E test outputs & local QA scratch
+.e2e/
+.frontend-qa.local/
