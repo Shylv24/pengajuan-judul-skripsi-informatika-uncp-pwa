@@ -1,8 +1,0 @@
-export { supabase, isSupabaseConfigured } from './client'
-export * from './types'
-export * as profilesApi from './profiles'
-export * as proposalsApi from './proposals'
-export * as referencesApi from './references'
-export * as supervisorsApi from './supervisors'
-export * as schedulesApi from './schedules'
-export * as academicPeriodsApi from './academicPeriods'

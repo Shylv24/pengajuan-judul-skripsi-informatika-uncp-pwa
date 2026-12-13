@@ -1,5 +1,0 @@
-{
-  "idempotent_upsert_rows": 1,
-  "active_pipeline_race_success": 20,
-  "active_pipeline_race_rows": 1
-}

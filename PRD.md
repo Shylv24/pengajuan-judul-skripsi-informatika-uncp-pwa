@@ -1,6 +1,6 @@
 # PRD.md — UNCP Skripsi Proposal PWA
 
-> **Milestone:** v1.0 (thesis proposal submission) · **Doc Status:** `Implemented` · **Last Synced:** `2026-11-26`
+> **Milestone:** v1.0 (thesis proposal submission) · **Doc Status:** `Implemented` · **Last Synced:** `2026-12-13`
 > **Connected Contracts:** [`AGENTS.md`](AGENTS.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`DESIGN.md`](DESIGN.md) · [`TASKS.md`](TASKS.md)
 > **Status legend:** `Draft` · `Approved` · `Implemented` (code shipped) · `Verified` (targeted test or production evidence exists).
 
@@ -64,16 +64,17 @@
   - **THEN** a session is created, and a student without a NIM is redirected to `/lengkapi-profil`
   - **AND** a Google account with no local profile shows the "Akun belum terdaftar" popup with "Daftar dengan NIM" / "Batal".
 - **Validation & Constraints:** Google profile completion requires full name, a unique NIM, phone, concentration, and cohort. `google_email` may differ from the synthetic email.
-- **Academic data:** Students can fill concentration and cohort once when completing their Google profile. The cohort picker shows estimates from the configured semester minimum through semester 14. It uses the stored minimum even when the proposal eligibility rule is inactive. In Ganjil, the starting cohort year is semester one, and in Genap it is semester two. Each earlier intake year adds two semesters. Admin verification supplies the official semester used for eligibility.
+- **Academic data:** Students must fill concentration and cohort once during `/lengkapi-profil` regardless of registration method (Google OAuth or NIM + password). The cohort picker shows estimates from the configured semester minimum through semester 14. It uses the stored minimum even when the proposal eligibility rule is inactive. In Ganjil, the starting cohort year is semester one, and in Genap it is semester two. Each earlier intake year adds two semesters. Admin verification supplies the official semester used for eligibility. Recorded concentration and cohort are prefilled in Admin verification and shown on Admin and Kaprodi review surfaces.
 
 #### `REQ-AUTH-02`: NIM + password sign-in and registration `(P0)` `Implemented`
-- **Description:** Students may authenticate with NIM and a password, using a synthetic email internally.
+- **Description:** Students may authenticate with NIM and a password, using a synthetic email internally, and complete their academic profile (concentration & cohort) on `/lengkapi-profil` before entering the student dashboard.
 - **Acceptance Criteria:**
   - **GIVEN** a student registers with NIM, name, phone, password
   - **WHEN** the form is submitted
   - **THEN** the profile is created with role `student` and synthetic email `{nim}@student.uncp.ac.id`
+  - **AND** the student is routed to `/lengkapi-profil` (immediately if a session starts on signup, or on first sign-in) to select concentration and cohort
   - **AND** duplicate NIM / already-registered email returns a friendly Indonesian error.
-- **Validation & Constraints:** NIM must be free; password minimum length enforced by Supabase Auth.
+- **Validation & Constraints:** NIM must be free; password minimum length enforced by Supabase Auth. NIM stays locked on `/lengkapi-profil` while initial concentration and cohort are saved once via `complete_student_academic_profile`.
 
 #### `REQ-AUTH-03`: Separate staff portal `(P0)` `Implemented`
 - **Description:** Kaprodi and Admin log in through a dedicated staff page with email + password.
@@ -93,14 +94,14 @@
   - **AND** the public NIM check returns a server-masked email (`jo***oe@gmail.com`), never the raw address.
 - **Validation & Constraints:** Trigger-based self-heal for the first identity; ghost OAuth accounts are deleted by `delete-ghost-user` only when they have no NIM and no proposal.
 
-#### `REQ-AUTH-05`: OTP-verified password changes and recovery `(P1)` `Implemented`
-- **Description:** Password changes in the profile and forgotten-password recovery both use a 6-digit email OTP.
+#### `REQ-AUTH-05`: Verified password changes and recovery `(P1)` `Verified`
+- **Description:** Real-email accounts (Google-linked students and staff) use a 6-digit email OTP for forgotten-password recovery and profile password changes. Synthetic NIM accounts (`@student.uncp.ac.id`), which cannot receive external email, re-authenticate with their current password inside the profile password modal (`changePasswordWithCurrent`).
 - **Acceptance Criteria:**
   - **GIVEN** an authenticated user wants a new password
-  - **WHEN** they request a code, verify it, and submit the new password
-  - **THEN** the password changes only after OTP verification
-  - **AND** the OTP expires after its configured window and cannot be reused.
-- **Validation & Constraints:** OTP flow reuses `requestPasswordResetOtp` / `verifyPasswordResetOtp` / `changePassword`.
+  - **WHEN** a real-email account requests and verifies an email OTP, OR a synthetic NIM account re-authenticates with its current password
+  - **THEN** the password updates only after verification succeeds
+  - **AND** forgotten-password recovery signs out the temporary recovery session after resetting the password so the user logs in fresh.
+- **Validation & Constraints:** Uses `requestPasswordResetOtp` / `verifyPasswordResetOtp` / `changePassword` for real emails and `changePasswordWithCurrent` for synthetic `@student.uncp.ac.id` emails.
 
 #### `REQ-AUTH-06`: Role escalation is service-role only `(P0)` `Implemented`
 - **Description:** Public signup can only create `student`; staff roles require the Superadmin CLI.
@@ -166,7 +167,7 @@
   - **WHEN** the student submits
   - **THEN** the client blocks with an inline count
   - **AND** a crafted direct write is rejected by the database (`enforce_proposal_rules` / `word_count`).
-- **Validation & Constraints:** Minimums come from `form_fields.min_words`, not hard-coded literals.
+- **Validation & Constraints:** Minimums come from `form_fields.min_words`, not hard-coded literals. Optional (`required: false`) `long_text` fields with `min_words` allow empty input and enforce `min_words` only when non-empty (both in `formValidation.ts` and `enforce_proposal_rules()`).
 
 #### `REQ-PROP-03` Written citations and verified PDF links `(P0)` `Implemented`
 
@@ -194,8 +195,8 @@
   - **AND** the server rejects a crafted submit that violates the same gate
   - **AND** a new proposal is rejected when the period already contains an `approved`/`completed` title ("Anda sudah memiliki judul yang disetujui pada semester ini").
 
-#### `REQ-PROP-06`: Constrained status transitions `(P0)` `Implemented`
-- **Description:** A student submits from `draft` or `revision_required`. The database also permits `revision_required→draft`. Kaprodi decides from `submitted` or `under_review` using `decide_proposal`. Admin moves `approved→completed` by setting both supervisors and returns `completed→approved` by clearing either assignment.
+#### `REQ-PROP-06`: Constrained status transitions `(P0)` `Verified`
+- **Description:** A student submits from `draft` or `revision_required`. Once submitted, a proposal cannot regress back to `draft` (`revision_required→draft` closed in migration `0041`) and drafts can only be deleted before first submission (`submitted_at is null`). Kaprodi decides from `submitted` or `under_review` using `decide_proposal`. Admin moves `approved→completed` by setting both supervisors (Pembimbing I required, distinct from Pembimbing II) and returns `completed→approved` by clearing Pembimbing II.
 - **Acceptance Criteria:**
   - **GIVEN** a proposal in `approved`
   - **WHEN** an actor attempts an illegal transition
@@ -288,14 +289,14 @@
   - **THEN** `notification-dispatch` sends only to eligible recipients and records deliveries
   - **AND** announcements appear in-app and optionally by push.
 
-#### `REQ-ADM-06`: Writing guides after approval `(P1)` `Verified`
-- **Description:** Admin CRUDs PDF guides; students see them after approval.
+#### `REQ-ADM-06`: Writing guides `(P1)` `Verified`
+- **Description:** Admin CRUDs PDF guides (PDF-only, max 10 MB enforced both client-side and on the `guides` Storage bucket) and controls whether each guide is always visible or shown only after proposal approval.
 - **Acceptance Criteria:**
-  - **GIVEN** an active guide with `visible_after_approval`
-  - **WHEN** a student has an `approved`/`completed` proposal
-  - **THEN** "Panduan Penulisan" lists the guide with a "Lihat" link
-  - **AND** students without approval do not see it.
-- **Validation & Constraints:** Deleting requires typing `HAPUS PANDUAN <title>`; uploads use the `<div role="button">` drop-zone pattern.
+  - **GIVEN** an active guide with `visible_after_approval = false`
+  - **WHEN** any student opens the dashboard
+  - **THEN** "Panduan Penulisan" lists the guide immediately
+  - **AND** guides with `visible_after_approval = true` appear only once the student has an `approved`/`completed` proposal.
+- **Validation & Constraints:** Deleting requires typing `HAPUS PANDUAN <title>`; uploads upload Storage objects before inserting the row and use the `<div role="button">` drop-zone pattern.
 
 #### `REQ-ADM-07`: Eligibility rules management `(P0)` `Verified`
 - **Description:** Every rule has an active toggle; numeric rules also have a value input.
@@ -457,6 +458,9 @@ identity_mismatch_log (user_id, attempted_email, reason, created_at)
 | :--- | :--- | :--- | :--- | :--- |
 | `get_student_onboarding_cohorts()` | — | Cohort choices with estimated semester, active period, and semester bounds | Empty when cohort choices are unavailable | `REQ-AUTH-01`, `REQ-ELIG-04` |
 | `complete_google_student_academic_profile(...)` | NIM, phone, name, concentration, cohort, and active period id | Saves the initial academic profile and completes the existing Google identity checks in one transaction | Invalid cohort, stale period, or identity conflict | `REQ-AUTH-01` |
+| `complete_student_academic_profile(...)` | concentration, cohort, active period id, optional name/phone | Saves initial concentration and cohort once for NIM + password students on `/lengkapi-profil` | Invalid cohort, stale period, or already completed | `REQ-AUTH-02` |
+| `review_eligibility_verification(...)` | request id, status, admin note, profile patch fields | Atomically locks the pending request (`FOR UPDATE`), updates profile + `eligibility_verified_at` (when approved), and marks the request reviewed | Not admin, request already processed | `REQ-ELIG-02` |
+| `upsert_my_push_subscription(...)` | endpoint, p256dh, auth, user_agent | Safely re-binds a shared-device push endpoint to `auth.uid()` without cross-user hijack | Unauthenticated | `REQ-NOTIF-02` |
 | `check_student_eligibility(p_student uuid)` | student id | `table(ok boolean, reason text)` → single row | RLS denied | `REQ-ELIG-01` |
 | `request_eligibility_verification(p_note text)` | optional note | `uuid` request id | not a student | `REQ-ELIG-02` |
 | `decide_proposal(p_proposal_id uuid, p_status text, p_notes text)` | proposal, target status, notes | `jsonb` proposal + audit row | invalid transition, not Kaprodi | `REQ-REV-02` |
@@ -522,6 +526,8 @@ identity_mismatch_log (user_id, attempted_email, reason, created_at)
 | [`0037_proposal_title_similarity`](supabase/migrations/0037_proposal_title_similarity.sql) | Indexed archive comparison and read-only staff RPC. |
 | [`0038_reference_pdf_links`](supabase/migrations/0038_reference_pdf_links.sql) | Verified PDF URL fields, submission guard, and read-only legacy Storage access. |
 | [`0039_student_academic_onboarding`](supabase/migrations/0039_student_academic_onboarding.sql) | Calendar-based cohort choices and a restricted first-time write of concentration and cohort. |
+| [`0040_student_academic_onboarding_all_methods`](supabase/migrations/0040_student_academic_onboarding_all_methods.sql) | Unified `/lengkapi-profil` RPC (`complete_student_academic_profile`) for NIM signups, stored `min_semester` cohort range, transaction-local RPC marker, and hardened profile field guard. |
+| [`0041_db_audit_hardening`](supabase/migrations/0041_db_audit_hardening.sql) | Full DB/RLS audit remediation: proposal column/status guards, non-rejected period uniqueness, row-locked `decide_proposal`/`assign_proposal_supervisors`, atomic `review_eligibility_verification` & `upsert_my_push_subscription`, current-period-gated `import_payments` & rollover sync, revoked anon function leaks, narrowed `TO authenticated` RLS policies, `guides` bucket limits, FK `ON DELETE SET NULL`, and hot-query index cleanup. |
 
 ## 6. Edge Cases & Failure Modes
 
@@ -544,9 +550,10 @@ identity_mismatch_log (user_id, attempted_email, reason, created_at)
 
 ## 7. Non-Functional Requirements
 
-- **Performance:** Lighthouse mobile Performance ≥ 80, FCP < 1.8s on 4G, and initial JS (gzip) < 200 KB. The 26 November 2026 login audit measured Performance 99 and Accessibility 100 in Chromium. The production build generated 67 Workbox precache entries. [Audit evidence](docs/REVIEW.md#14-modernisasi-ui-dan-audit-frontend-2026-11-26)
+- **Performance:** Lighthouse mobile Performance ≥ 80, FCP < 1.8s on 4G, and initial JS (gzip) < 200 KB. The 26 November 2026 login audit measured Performance 99 and Accessibility 100 in Chromium. The current production build generates 73 Workbox precache entries (`dist/sw.js`). [Audit evidence](docs/REVIEW.md#17-audit-menyeluruh-full-stack-dan-pengujian-e2e-2026-12-13)
 - **Offline durability:** zero data loss on connection drop during edit; drafts always readable locally.
-- **Security:** RLS on every table; no anon writes to proposals; no `service_role` in the client; secrets only in `.env.local` / Supabase secrets; RLS baseline 58 advisor warnings (audit 2026-08-12).
+- **Security:** RLS on every table (`TO authenticated` with `(select auth.uid())`); no anon writes to proposals; no `service_role` in the client; no `supabase-api` response caching in the Service Worker; OWASP headers + CSP in `vercel.json`; secrets only in `.env.local` / Supabase secrets.
+- **Verification baseline:** 37 Vitest files / 182 unit tests + 4 `e2e-inc/e2e` browser files / 16 cross-role E2E tests.
 - **Accessibility:** WCAG 2.1 AA for forms, modals, focus rings, and contrast; keyboard-operable selects; `prefers-reduced-motion` respected.
 - **Compatibility:** Chrome Android and Safari iOS 16.4+ (installed for push); desktop Chromium/Firefox/Safari.
 - **Scalability:** staff dashboard uses RPC aggregation; lists paginate; notification fan-out chunks recipients (~40).

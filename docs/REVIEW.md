@@ -609,3 +609,31 @@ Matriks Chrome dengan data sintetis mencakup 27 tampilan per peran dan rute, lim
 Uji regresi mencakup tambah dan hapus sitasi, PDF publik, tombol luring, pengiriman setelah verifikasi ulang, hasil kemiripan dan tombol coba lagi, serta URL PDF di hasil cetak Lampiran 1. Build PWA menghasilkan service worker dengan 72 entri precache. Suite Vitest lulus 161 tes. Lint kode sumber mencatat 0 galat dan 590 peringatan.
 
 Bukti audit dan tangkapan layar ada di `.frontend-qa.local/frontend-theme-motion/`. Pengujian browser memakai simulasi ukuran layar di Chrome. Android dan iOS fisik masih tercatat pada tugas UAT.
+
+## 17. Audit menyeluruh full-stack dan pengujian E2E (2026-12-13)
+
+Audit menyeluruh dilakukan pada tiga lapisan secara paralel (Frontend, Backend/Edge Functions/PWA/CLI, dan Database/RLS migrasi `0001`–`0040`) setelah implementasi onboarding akademik terpadu (Google + NIM → `/lengkapi-profil`). Seluruh temuan P0–P3 yang terkonfirmasi diperbaiki dengan praktik terbaik dan diverifikasi melalui unit test serta suite E2E browser baru berbasis [`e2e-inc/e2e`](https://github.com/e2e-inc/e2e) (`e2e@0.26.1` + `@e2e-dev/web@0.17.2`).
+
+### Perbaikan utama per lapisan
+
+| Lapisan | File utama | Perbaikan yang diterapkan |
+| --- | --- | --- |
+| **Database & RLS** | `0040_student_academic_onboarding_all_methods.sql`, `0041_db_audit_hardening.sql`, `supabase/tests/*.sql` | Penanda lokal-transaksi onboarding RPC; pencabutan overload 3-arg `complete_google_student_profile`; pengerasan guard kolom/status proposal (`revision_required→draft` ditutup, hapus draf mensyaratkan `submitted_at is null`); indeks unik `one_non_rejected_proposal_per_period`; validasi `min_words` hanya saat kolom opsional tidak kosong; perbaikan 3VL `NULL <>` + `FOR UPDATE` pada `decide_proposal` & `assign_proposal_supervisors`; RPC atomik `review_eligibility_verification` & `upsert_my_push_subscription`; proteksi periode aktif & batas 5000 baris pada `import_payments` + resync rollover pada `set_current_academic_period`; pencabutan 5 privilege bocor `anon`/`PUBLIC`; penyempitan 10 policy `TO PUBLIC` → `TO authenticated`; batas 10 MB PDF di bucket `guides`; FK staf `ON DELETE SET NULL`; dan pembersihan indeks duplikat/panas. |
+| **Edge Functions, PWA & Hosting** | `supabase/functions/_shared/cors.ts`, `push-notify`, `notification-dispatch`, `delete-ghost-user`, `push-diag`, `public/push-sw.js`, `vercel.json`, `vite.config.ts` | CORS allowlist bersama + `OPTIONS` preflight di `push-notify`; perbandingan `x-cron-secret` constant-time; blokir `send_manual` dari cron; klaim atomik `notification_rule_runs` (`23505`); paginasi & chunking 150-ID `push-notify`; cek `eligibility_verification_requests` di `delete-ghost-user`; sanitasi URL klik & error 500; header keamanan OWASP + CSP & `no-cache` `/push-sw.js` di `vercel.json`; penghapusan cache Workbox `supabase-api` untuk mencegah kebocoran PII perangkat bersama; serta pengerasan `scripts/db-clean.ts` (hapus auto-heal destruktif & eskalasi `user_metadata.role`). |
+| **Frontend & Layanan Klien** | `stores/auth.ts`, `stores/sync.ts`, `stores/notifications.ts`, `router/index.ts`, `lib/formValidation.ts`, `lib/supabase/*`, seluruh view auth/mahasiswa/profil/Kaprodi/Admin | Penutupan bypass `assertStudentRole` & `router` saat `role === null`; penutupan `showGhostPrompt` & tombol "Keluar / Ganti Akun" di `/lengkapi-profil`; penutupan pengecualian FW-01 (`StaffLoginView.vue` memakai `isStaffPortalEnabled()`); dukungan ganti kata sandi berbasis kata sandi lama untuk akun NIM sintetis (`@student.uncp.ac.id`); pemindahan banner `?linked=1` di `ProfileView`; dukungan panduan `"Tampil selalu"` di `StudentDashboard`; penyelesaian periode otomatis pada draf luring di `sync.ts`; dukungan status `'completed'` di `notifications.ts`; fallback dosen belum ditentukan & `break-inside-avoid` pada `LampiranDua`; validasi `min_semester`/`min_sks`, paginasi server `AdminStudents`, `emit('updated')` + UTF-8 BOM + `DD/MM/YYYY` di `AdminPayments`, dialog konfirmasi hapus tema & guard drag-vs-select di Admin; dan perbaikan kontras mode gelap. |
+| **Kebersihan Repositori** | Workspace & `scripts/` | Penghapusan artefak lokal/cache yang tidak terpakai (`.frontend-qa.local/`, `dev-dist/`, `graphify-out/`, `scripts/audit-results/`), 18 skrip usang/berbahaya (termasuk `scripts/fix-*.sql` dan skrip Stitch Python), 4 berkas mati di `src/`, serta pensiun toolchain Stitch (`.agents/`, `.stitch/`, `.cursor/`, `skills-lock.json`). Dokumen skripsi di `docs/` tetap dipertahankan utuh. |
+
+### Verifikasi
+
+| Gate | Hasil |
+| --- | --- |
+| `bun run typecheck` (`vue-tsc --noEmit`) | **PASS (0 errors)** |
+| `bun run lint` (`eslint . --ext .ts,.vue`) | **PASS (0 errors)** |
+| `bunx vitest run --no-file-parallelism` | **37 files / 182 tests PASS** |
+| `bun run build` (dengan `TEMP` writable di Windows) | **PASS (`dist/sw.js`, 73 precache entries)** |
+| `bun run test:e2e` (`e2e@0.26.1` + `@e2e-dev/web@0.17.2`, Chromium) | **4 files / 16 tests PASS** (8.50s) |
+
+### Catatan deploy lanjutan
+
+Migrasi `0040`–`0041` dan keempat Edge Function yang diperbarui (`push-notify`, `notification-dispatch`, `delete-ghost-user`, `push-diag`) telah siap di repositori dan perlu diterapkan ke Supabase remote (`db push --remote` + `functions deploy`) saat jendela deploy backend berikutnya.
+

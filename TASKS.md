@@ -1,11 +1,13 @@
 # TASKS.md — UNCP Skripsi Proposal PWA Execution & Session Memory
 
-> **Active Milestone:** v1.0 title-submission PWA · **Last Updated:** `2026-12-08`
+> **Active Milestone:** v1.0 title-submission PWA · **Last Updated:** `2026-12-13`
 > **Contract Links:** [`AGENTS.md`](AGENTS.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`PRD.md`](PRD.md) · [`DESIGN.md`](DESIGN.md)
 
 ## 1. 🔄 Session State & Handoff
 
-- **Current Active Task:** `Task 6.2 — On-device UAT sign-off`.
+- **Current Active Task:** `Task 6.2 — On-device UAT sign-off` (plus Supabase remote push for migrations `0040`–`0041` and updated Edge Functions).
+- **Full-stack audit, hardening, E2E suite, and cleanup (2026-12-13).** Completed full-stack Frontend, Backend/Edge Functions, and Database/RLS audit after unified academic onboarding (`0040`), created append-only hardening migration `0041_db_audit_hardening.sql` + `supabase/tests/security_invariants.sql`, added shared Edge Function CORS/security utilities (`_shared/cors.ts`), added OWASP headers + CSP in `vercel.json`, removed shared-device `supabase-api` SW runtime cache, closed FW-01 (`StaffLoginView.vue`), fixed NIM password changes (`changePasswordWithCurrent`), always-visible writing guides, optional `min_words`, Lampiran 1/2 guards, dark contrast, and all Admin/Kaprodi/Student form/race/validation defects. Installed `e2e@0.26.1` + `@e2e-dev/web@0.17.2` and added a 16-test cross-role E2E suite (`e2e/*.e2e.ts`). Removed obsolete scripts, 4 dead `src/` files, temp/cache folders, and retired the legacy Stitch toolchain (preserving all thesis files in `docs/`). Verified `typecheck` (0 errors), `lint` (0 errors), Vitest (37 files / 182 tests), PWA build (`dist/sw.js`, 73 precache entries), and `bun run test:e2e` (4 files / 16 tests PASS). Note: migrations `0040`–`0041` and updated Edge Functions (`push-notify`, `notification-dispatch`, `delete-ghost-user`, `push-diag`) still require manual Supabase remote deployment. [Audit log](docs/REVIEW.md#17-audit-menyeluruh-full-stack-dan-pengujian-e2e-2026-12-13)
+- **Unified student academic onboarding (2026-12-13).** Extended `/lengkapi-profil` (`CompleteGoogleProfileView.vue`), `useAuthStore` (`needsAcademicOnboarding`, `needsProfileOnboarding`), router guards, `RoleRedirect.vue`, and `RegisterView.vue` so **both** Google and NIM + password signups must fill **Konsentrasi** and **Angkatan** once before entering `/mahasiswa`. Added migration `0040_student_academic_onboarding_all_methods.sql` with `complete_student_academic_profile`, aligned `get_student_onboarding_cohorts()` to read stored `min_semester` even when inactive, and updated `guard_student_profile_fields()`. Surfaced student cohort and concentration across Admin (`AdminVerification.vue`, `AdminStudents.vue`, `AdminSupervisorAssignments.vue`) and Kaprodi (`proposals.ts`, `KaprodiDashboard.vue`, `ReviewDetail.vue`).
 - **Onboarding cohort picker (2026-12-08).** The user clarified that the semester minimum applies to the displayed cohort choices. The profile view reads the stored minimum from `min_semester` even when the proposal eligibility toggle is off. For `2026/2027 Ganjil` with the stored value `7`, the visible range is `2020`–`2023`. Focused Vitest, lint, and typecheck passed.
 - **Production Supabase (2026-12-08).** Applied and verified migrations `0037`–`0039` on `skripsi-proposal-ucp`. Deployed `verify-reference-pdf` and confirmed it is active and returns HTTP 401 for an anonymous request. Verified the title similarity and PDF RPCs exist, with both onboarding RPCs executable by `authenticated` and restricted from `anon`. Production reports `2025/2026 Ganjil` as the active period and a stored but inactive `min_semester` rule of `7`.
 - **Student cohort onboarding (2026-12-08).** `CompleteGoogleProfileView.vue` shows concentration and cohort choices with an estimate from the active `min_semester` rule through semester 14. Migration `0039` validates the range and saves the initial academic data in the Google identity transaction. Admin verification supplies the official semester. The semester cap passed typecheck, focused lint, two focused Vitest tests, 29 SQL fixture checks, and Chrome verification at 320, 390, and 1440 px. Evidence is in `.frontend-qa.local/student-cohort-cap-evidence/`.
@@ -20,9 +22,14 @@
 - **2026-11-26 orientation:** Reviewed the project contracts and traced draft saving, online submission, Kaprodi decisions, and Admin supervisor assignment through the Vue and SQL implementation. `TASKS.md` was the only file edited. Typecheck passed and lint reported 0 errors and 647 warnings. Tasks 6.2 and 6.7c are still open.
 - **2026-11-26 Git and documentation check:** GitHub `main` pointed to `dbb2adb`. Local `main` was two screenshot documentation commits ahead at `efac315`. README, deployment instructions, architecture map, and PRD migration history stop at `0035`. The PRD also predates the `0036` staff guard and current push authorization. Its offline conflict rule still needs the B-05 check. Follow up on these documentation differences alongside the open release checks.
 - **Active Worktree / Branch:** `main` includes the frontend modernization and updated setup, deployment, and design documentation.
-- **Last Completed Task:** Cross-role theme and motion audit and frontend fixes (2026-11-27).
+- **Last Completed Task:** Full-stack audit, hardening (`0040`–`0041` + Edge + Frontend), `e2e-inc/e2e` suite, workspace cleanup, and documentation sync (2026-12-13).
 - **Cross-role UX audit (2026-11-27):** Chromium covered 270 route, viewport, and theme combinations. Local evidence is in `.frontend-qa.local/ux-evidence/`.
 - **Recently Modified Files:**
+  - `supabase/migrations/0040_student_academic_onboarding_all_methods.sql`, `supabase/migrations/0041_db_audit_hardening.sql`, `supabase/tests/student_academic_onboarding.sql`, `supabase/tests/security_invariants.sql` — unified onboarding + full DB/RLS hardening + pgTAP tests.
+  - `supabase/functions/_shared/cors.ts`, `push-notify`, `notification-dispatch`, `delete-ghost-user`, `push-diag`, `public/push-sw.js`, `vercel.json`, `vite.config.ts`, `scripts/db-clean.ts` — backend/PWA/CLI security & reliability fixes.
+  - `src/stores/*`, `src/router/index.ts`, `src/lib/*`, `src/features/*`, `src/components/*` — unified onboarding, P0–P3 frontend fixes, FW-01 closure, and regression specs (`formValidation.spec.ts`, `payments.spec.ts`, `adminQueues.spec.ts`, `adminStats.spec.ts`, `pwaInstall.spec.ts`, `router/index.spec.ts`).
+  - `e2e.config.ts`, `e2e/support/mockSupabase.ts`, `e2e/*.e2e.ts` — 16-test cross-role E2E suite using `e2e-inc/e2e` + `@e2e-dev/web`.
+  - `AGENTS.md`, `ARCHITECTURE.md`, `PRD.md`, `README.md`, `TASKS.md`, `docs/DEPLOY.md`, `docs/REVIEW.md` — full doc sync + §17 audit record.
   - `src/components/AppDialog.vue`, `AppDisclosure.vue`, `ConfirmModal.vue`, `AppSelect.vue`, and `src/style.css` — shared controls, keyboard focus, and motion.
   - `docs/DEPLOY.md` — staging environment, explicit CLI targets, and fresh database prerequisites.
   - `docs/screenshoot/` — refreshed the 27 role-based combined screenshots and aligned the page descriptions and manifest with the current frontend.
@@ -52,7 +59,7 @@
 - **Fixed during modernization:** the student dashboard loads the current academic period independently of the cached proposal list. The browser fixture asserts the semester label after the student submits and returns to the dashboard.
 - **Compaction Rule:** after completing 1–2 tasks (or at 50–60% context), commit a clean checkpoint, update this block, and start a fresh session with the Resume Prompt below.
 - **Next Immediate Step (Resume Prompt):**
-  > *"Read `AGENTS.md` and `TASKS.md`. Connect Vercel Preview to Supabase staging and run **Task 6.2** on Android Chrome and an installed iOS PWA."*
+  > *"Read `AGENTS.md` and `TASKS.md`. Push Supabase migrations `0040`–`0041` (`db push --remote`), redeploy Edge Functions (`push-notify`, `notification-dispatch`, `delete-ghost-user`, `push-diag`), then run **Task 6.2** on Android Chrome and an installed iOS PWA."*
 
 ## 2. 📊 Milestone Overview
 
@@ -175,14 +182,14 @@
 | 2026-11-23 | Docs review | DESIGN token names drifted from `src/style.css` (invented `text-muted`/`border-subtle`); two code comments still pointed at deleted docs; Lighthouse claims lacked artifacts | Aligned YAML with real `--color-*` tokens; retargeted comments; metrics re-based on committed reports | `Promoted` — DESIGN sync rule + this migration |
 | 2026-11-23 | Release build | `bun run build` fails at the Workbox service-worker step with `EPERM` temp-dir on Windows | Point `TEMP`/`TMP` at a writable folder; build emits `dist/sw.js` (68 precache entries) | `Promoted` — AGENTS/README Windows note |
 | 2026-11-26 | Student auth | Opening email recovery copied the NIM into an email-only field and blocked OTP submission | Start the student recovery field empty | `Promoted` — `LoginView.spec.ts` |
+| 2026-12-13 | Full-stack audit | Synthetic `@student.uncp.ac.id` accounts could not receive email OTP for profile password change | Added `changePasswordWithCurrent` re-auth flow for synthetic emails in `ProfileChangePasswordModal.vue` | `Promoted` — `e2e/student-flows.e2e.ts` |
+| 2026-12-13 | Full-stack audit | Optional `long_text` fields with `min_words` rejected blank answers; writing guides with `visible_after_approval=false` never loaded pre-approval | Guarded `min_words` on non-empty text (client + SQL `0041`); loaded all active guides and filtered by approval state | `Promoted` — `formValidation.spec.ts`, `e2e/student-flows.e2e.ts` |
+| 2026-12-13 | E2E Windows | Playwright Chromium fails with `EPERM` on default Windows `TEMP` and `0x80000003` sandbox crash in restricted shell | Set `chromiumSandbox: false` in `e2e.config.ts` and writable workspace `TEMP`/`TMP` | `Promoted` — `AGENTS.md` + `e2e.config.ts` |
 
 ## 5. 🗂️ Backlog & Deferred Items
 
-- **Dashboard semester label when proposal cache is warm** — `StudentDashboard.load()` early-returns before fetching the current academic period; fix the early path and add a regression test.
 - **Form-field versioning snapshot** — deactivated fields currently leave old `extra_answers` readable; snapshot answers at submit if the campus needs a strict audit of old forms.
 - **SIAKAD integration** — deferred by design (non-goal). Revisit only if an official API appears.
 - **Lecturer login / bimbingan tracking / hard quotas** — explicit non-goals (ADR-05); do not schedule without a PRD scope change.
-- **Retire Stitch tooling** — `docs/STITCH_*.md` are removed, but `.agents/skills/stitch-*`, `.stitch/` reference HTML, `skills-lock.json`, and `.cursor/mcp.json` remain. Decide whether to keep the design-reference archive or remove the whole toolchain once it is confirmed unused.
 - **Email templates** — OTP and notification emails still use Supabase defaults; brand them if the campus wants a consistent identity.
-- **`push-notify` abuse surface** — any authenticated user can trigger `role=kaprodi` or `user_id` pushes (intentional for submit/review flows); add rate limiting or server-side invocation checks.
-- **FW-01 exception** — `StaffLoginView.vue` imports the Supabase client directly; move sign-in into `lib/supabase/` and enable the ESLint import firewall.
+- **`push-notify` abuse surface** — student requests are strictly scoped to `proposal_submitted` on owned submitted proposals with server-overridden copy; add per-user rate limiting if high-volume traffic appears.

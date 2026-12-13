@@ -45,7 +45,7 @@
 | 🎓   | **Mahasiswa** | Dasbor kelayakan, draf luring, sitasi atau tautan PDF terverifikasi, pemeriksaan sebelum kirim, dan cetak Lampiran 1 dan 2 |
 | 📋   | **Kaprodi**   | Antrian tinjauan, skor kemiripan dengan arsip judul, keputusan yang tercatat di log audit, dan cetak formulir |
 | ⚙️ | **Admin**     | Jadwal, kelayakan, verifikasi, mahasiswa, dosen, hasil kemiripan saat penugasan pembimbing, formulir, notifikasi, impor pembayaran CSV, dan unggah panduan PDF |
-| 🔔   | **Semua**     | Notifikasi in-app + Web Push, profil & ganti kata sandi (verifikasi OTP email), PWA install prompt, sinkronisasi offline, **mode tampilan Terang / Gelap / Sistem** (di Profil) |
+| 🔔   | **Semua**     | Notifikasi in-app + Web Push, profil & ganti kata sandi (OTP email untuk akun email/Google, kata sandi lama untuk akun NIM), PWA install prompt, sinkronisasi offline, **mode tampilan Terang / Gelap / Sistem** (di Profil) |
 
 ---
 
@@ -185,7 +185,7 @@ Opsional:
 
 > ⚠️ `.env.local` jangan pernah di-commit — sudah di `.gitignore`.
 
-### 4️⃣ Terapkan skema database (36 migrasi)
+### 4️⃣ Terapkan skema database (41 migrasi)
 
 **Cara A — Supabase CLI (disarankan):**
 
@@ -197,7 +197,7 @@ bunx supabase@3.2.0 db push --remote
 bunx supabase@3.2.0 migration list --remote
 ```
 
-Ganti `PROJECT_REF` dengan referensi proyek di Supabase Dashboard. Periksa target dan daftar migrasi dari dry run sebelum menerapkan perubahan. Riwayat remote untuk versi ini mencakup `0001` sampai `0038`. Untuk pemasangan baru, periksa juga hak akses tabel Data API. [Panduan deploy](docs/DEPLOY.md#3-supabase-database)
+Ganti `PROJECT_REF` dengan referensi proyek di Supabase Dashboard. Periksa target dan daftar migrasi dari dry run sebelum menerapkan perubahan. Riwayat migrasi lengkap mencakup `0001` sampai `0041`. Untuk pemasangan baru, periksa juga hak akses tabel Data API. [Panduan deploy](docs/DEPLOY.md#3-supabase-database)
 
 ### 5️⃣ Buat akun staf (Admin & Kaprodi)
 
@@ -260,7 +260,7 @@ flowchart TD
     A --> A1["Clone + bun install"]
     A1 --> A2["Salin nilai .env.local lama"]
     A2 --> DONE["✅ Selesai — DB & produksi tak terpengaruh"]
-    B --> B1["db push --remote · migrasi 0001–0036"]
+    B --> B1["db push --remote · migrasi 0001–0041"]
     B1 --> B2["Auth: Site URL + Redirect + Google OAuth"]
     B2 --> B3["superadmin: buat ulang akun staf"]
     B3 --> B4["Secrets VAPID/cron + deploy Edge Functions"]
@@ -304,7 +304,7 @@ flowchart TD
 
 ## Database (Supabase)
 
-Skema dan RLS tercatat di [migrasi Supabase](supabase/migrations/). Migrasi `0037` menambahkan kemiripan judul dari arsip PWA. Migrasi `0038` menambahkan validasi referensi PDF publik. Pemilik pengajuan dan staf membuka unggahan lama melalui tautan bertanda tangan yang berlaku 10 menit. Panduan penulisan disimpan di bucket `guides`.
+Skema dan RLS tercatat di [migrasi Supabase](supabase/migrations/) (`0001`–`0041`). Migrasi `0037`–`0038` menambahkan kemiripan judul dan validasi PDF publik, `0039`–`0040` mewajibkan onboarding **Konsentrasi & Angkatan** untuk semua metode pendaftaran mahasiswa (Google & NIM), dan `0041` mengeraskan RLS/trigger/RPC atomik (`review_eligibility_verification`, `upsert_my_push_subscription`) serta batas ukuran bucket `guides`. Pemilik pengajuan dan staf membuka unggahan lama melalui tautan bertanda tangan yang berlaku 10 menit. Panduan penulisan disimpan di bucket `guides`.
 
 **Mengelola akun staf:** `bun run superadmin` — tambah/hapus Admin & Kaprodi, maintenance mode, `[8]` integritas akun (ghost/mismatch), `[9]` reset total dengan frasa konfirmasi.
 
@@ -320,9 +320,10 @@ Skema dan RLS tercatat di [migrasi Supabase](supabase/migrations/). Migrasi `003
 
 Setelah login, `/beranda` mengarahkan ke dashboard sesuai role.
 
-**Catatan alur Google (integritas 1 NIM ↔ 1 Gmail):**
-- Registrasi mahasiswa: **Google (utama)** atau **NIM + kata sandi (opsi)**. Login Google dengan gmail yang belum terdaftar → popup **"Akun belum terdaftar"**: pilih *Daftar dengan NIM* (lanjut mengisi NIM) atau *Batal* (akun sementara dihapus otomatis).
-- Saat mendaftar, jika NIM sudah terdaftar → muncul keterangan Gmail tersensor (mis. `jo***oe@gmail.com`) agar pemiliknya bisa mengenali, tanpa membocorkan alamat lengkap ke orang lain.
+**Catatan alur registrasi & integritas (1 NIM ↔ 1 Gmail):**
+- Registrasi mahasiswa: **Google (utama)** atau **NIM + kata sandi (opsi)**. Keduanya diarahkan ke `/lengkapi-profil` untuk melengkapi **Konsentrasi** dan **Angkatan** secara wajib satu kali agar langsung tampil di antrean Admin dan Kaprodi.
+- Login Google dengan Gmail yang belum terdaftar → popup **"Akun belum terdaftar"**: pilih *Daftar dengan NIM* (lanjut mengisi NIM, Konsentrasi, Angkatan) atau *Batal* (akun sementara dihapus otomatis).
+- Saat mendaftar, jika NIM sudah terdaftar → muncul keterangan email tersensor (mis. `jo***oe@gmail.com`) agar pemiliknya bisa mengenali, tanpa membocorkan alamat lengkap ke orang lain.
 
 ---
 
@@ -354,6 +355,7 @@ Setelah login, `/beranda` mengarahkan ke dashboard sesuai role.
 | `bun run build`      | Typecheck + build produksi                 |
 | `bun run preview`    | Preview build (uji PWA install)            |
 | `bun run test`       | Unit test Vitest                           |
+| `bun run test:e2e`   | E2E browser (`e2e-inc/e2e` + `@e2e-dev/web`) |
 | `bun run lint`       | ESLint                                     |
 | `bun run typecheck`  | `vue-tsc --noEmit`                       |
 | `bun run test:smoke` | Smoke test API dasar                       |
@@ -386,10 +388,12 @@ src/
 │   └── pwaInstall.ts   # logika snooze & deteksi platform install
 └── router/             # Vue Router + role guards
 supabase/
-├── migrations/         # skema + RLS + indeks/RPC (0001–0038)
-└── functions/          # Edge Functions (push-notify, notification-dispatch, push-diag, delete-ghost-user)
+├── migrations/         # skema + RLS + indeks/RPC (0001–0041)
+├── tests/              # pgTAP regression & security invariant SQL checks
+└── functions/          # Edge Functions (_shared/cors.ts, push-notify, notification-dispatch, push-diag, delete-ghost-user, verify-reference-pdf)
+e2e/                    # cross-role browser E2E tests (e2e-inc/e2e + @e2e-dev/web)
 docs/                   # dokumen pendukung (DEPLOY, REVIEW, diagrams/, prompts/, THESIS-CONTEXT)
-scripts/                # smoke test, e2e, provisioning agent
+scripts/                # smoke test, security verifier, push setup, superadmin CLI
 ```
 
 **Navigasi desktop:** sidebar sticky in-flow (rail ~76px → 240px saat hover, **mendorong** konten) untuk mahasiswa / Kaprodi / admin; Notifikasi · Profil · Keluar di footer (`SidebarAccountNav`). Header atas sticky — hanya judul.
@@ -434,20 +438,16 @@ Saat Service Worker mendeteksi build baru, banner **Versi baru tersedia** muncul
 
 ```bash
 bun run typecheck && bun run lint && bun run test
+bun run build && bun run test:e2e
 ```
 
-Unit test mencakup: kelayakan (`useEligibility`), validasi NIM, word count, logika PWA install (`pwaInstall.spec.ts`), import pembayaran (`payments.spec.ts`), panduan (`writingGuides.spec.ts`).
+Unit test (37 file / 182 tes) mencakup: kelayakan (`useEligibility`), validasi NIM, word count, validasi field opsional (`formValidation.spec.ts`), router guards, onboarding akademik, antrean Admin & Kaprodi, logika PWA install (`pwaInstall.spec.ts`), import pembayaran (`payments.spec.ts`), dan panduan (`writingGuides.spec.ts`).
 
-> **Windows:** Jika Vitest gagal membuat worker, jalankan `bunx vitest run --no-file-parallelism`. Jika Workbox gagal dengan `EPERM`, arahkan `TEMP` dan `TMP` ke folder yang dapat ditulis lalu ulangi build.
+Pengujian E2E browser (`e2e-inc/e2e` + `@e2e-dev/web`, 4 file / 16 skenario lintas peran) menguji login & onboarding terpadu (NIM + Google ghost), dashboard & panduan mahasiswa, validasi form & Lampiran 2, profil & ganti sandi akun NIM, antrean & keputusan Kaprodi, serta verifikasi, penugasan pembimbing, validasi aturan, dan import CSV pembayaran Admin.
 
-Audit 26 November 2026 mencatat 129 tes Vitest, 216 kombinasi Chromium dengan data uji lokal, dan Lighthouse mobile halaman login 99 untuk performa serta 100 untuk aksesibilitas. Uji Supabase staging dan perangkat fisik Android/iOS masih terbuka. [Hasil audit](docs/REVIEW.md#14-modernisasi-ui-dan-audit-frontend-2026-11-26)
+> **Windows:** Jika Vitest gagal membuat worker, jalankan `bunx vitest run --no-file-parallelism`. Jika Workbox (`bun run build`) atau Playwright (`bun run test:e2e`) gagal dengan `EPERM`, arahkan `TEMP` dan `TMP` ke folder yang dapat ditulis (mis. `node_modules\.cache\e2e-tmp`) lalu ulangi perintah.
 
-E2E manual (butuh `.env.local`):
-
-```bash
-bun run scripts/e2e-post-migration.ts
-bun run scripts/e2e-nim-verification-flow.ts
-```
+Audit menyeluruh full-stack 13 Desember 2026 mencatat 182 tes Vitest lulus, 16 tes E2E `e2e-inc/e2e` lulus, 0 galat ESLint/TypeScript, dan build PWA 73 entri precache. Uji perangkat fisik Android/iOS masih terbuka sebagai UAT akhir. [Hasil audit](docs/REVIEW.md#17-audit-menyeluruh-full-stack-dan-pengujian-e2e-2026-12-13)
 
 ---
 

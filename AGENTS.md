@@ -14,8 +14,6 @@
 | Deploying, Vercel/Supabase operations | [`docs/DEPLOY.md`](docs/DEPLOY.md) |
 | Audit evidence and remediation history | [`docs/REVIEW.md`](docs/REVIEW.md) |
 
-> `.agents/skills/` currently holds third-party Stitch/design playbooks, **not** project workflows. Do not treat them as project conventions; retirement is tracked in `TASKS.md` §5.
-
 ## ⚡ Setup & Verification Commands
 
 - **Package manager lock:** use **Bun only**. Never `npm`, `yarn`, or `pnpm` (lockfile/scripts assume Bun).
@@ -23,10 +21,10 @@
 - **Lint (Inner Loop):** `bun run lint` · single file: `bunx eslint <file>`
 - **Typecheck (Inner Loop):** `bun run typecheck` (`vue-tsc --noEmit`)
 - **Single-file test (preferred):** `bunx vitest run <path/to/file.spec.ts>`
-- **Full suite (Outer Loop):** `bun run test` · **Smoke (needs `.env.local`):** `bun run test:smoke`
+- **Full suite (Outer Loop):** `bun run test` · **E2E (`e2e-inc/e2e` + `@e2e-dev/web`):** `bun run test:e2e` (needs `dist/` from `bun run build`) · **Smoke (needs `.env.local`):** `bun run test:smoke`
 - **Design contract:** `bunx @google/design.md lint DESIGN.md` (optional, network-dependent)
 - **DB/CLI:** `bun run test:db` · `bun run db:clean` · `bun run superadmin` (Superadmin Control Center)
-- **Windows:** if `bun` is not recognized after install, restart the terminal/IDE. If `bun run test` fails with `EUNKNOWN, uv_spawn` or an `EPERM` temp-dir error (tinypool workers), run `bunx vitest run --no-file-parallelism` (verified: 28 files / 126 tests) or use `test:smoke`. If `bun run build` fails at the Workbox service-worker step with `EPERM`, point `TEMP`/`TMP` at a writable folder (the build then emits `dist/sw.js`, 68 precache entries).
+- **Windows:** if `bun` is not recognized after install, restart the terminal/IDE. If `bun run test` fails with `EUNKNOWN, uv_spawn` or an `EPERM` temp-dir error (tinypool workers), run `bunx vitest run --no-file-parallelism` (verified: 37 files / 182 tests). If `bun run build` (Workbox) or `bun run test:e2e` (Playwright) fails with `EPERM` on the system temp dir, point `TEMP`/`TMP` at a writable folder such as `node_modules\.cache\workbox-tmp` (build emits `dist/sw.js`, 73 precache entries; E2E suite passes 4 files / 16 tests).
 
 ## 🏆 Golden Files (mirror these patterns)
 
@@ -42,11 +40,11 @@
 
 - **Tailwind CSS v4 (CSS-first):** tokens live in `src/style.css` under `@theme`; dark theme overrides `--color-*` inside `html.dark`. There is **no** `tailwind.config.js` — never create one or use v3 directives/plugins config.
 - **Vue 3 + Composition API only:** `<script setup lang="ts">`; named exports except SFCs. No Options API.
-- **Supabase JS v2:** import only through `src/lib/supabase/*`. Never import `@supabase/supabase-js` or `client.ts` from a `.vue` file (known exception: `StaffLoginView.vue`, tracked in `TASKS.md` §5).
+- **Supabase JS v2:** import only through `src/lib/supabase/*`. Never import `@supabase/supabase-js` or `client.ts` from a `.vue` file.
 - **Vite 6 + `vite-plugin-pwa` (Workbox):** never hand-write the service worker; push handlers belong in `public/push-sw.js` (imported via `workbox.importScripts`).
 - **Dexie 4** for offline drafts; no raw IndexedDB, no localStorage drafts.
 - **Zod 3 + VeeValidate 4** for form validation; **Pinia 2** for state; **Vue Router 4**.
-- **Vitest 2 + `@vue/test-utils`**, specs named `*.spec.ts`.
+- **Vitest 2 + `@vue/test-utils`** (`*.spec.ts`) for unit/component tests; **`e2e` + `@e2e-dev/web`** (`e2e/**/*.e2e.ts`) for browser E2E tests.
 
 ### Non-Obvious Conventions
 
@@ -61,7 +59,7 @@
 
 ## 🧪 Testing & Mocking Mandate
 
-- Tests live in `src/**/__tests__/` (or colocated) and are named `*.spec.ts`; E2E/manual scripts live in `scripts/` and are not Vitest.
+- Unit/component tests live in `src/**/__tests__/` (or colocated) and are named `*.spec.ts`; browser E2E tests live in `e2e/*.e2e.ts` (`bun run test:e2e`); live-DB operational/smoke scripts live in `scripts/`.
 - **Do not mock Supabase** in integration-critical tests without a documented reason; test pure logic (word count, eligibility derivation, payment parsing, access checks) directly.
 - Mock only external boundaries (network, browser APIs such as Push/Notification/`beforeinstallprompt`) and keep the mock surface small.
 - Every bug fix or `REQ-*` behavior change needs a focused test verified with the single-file command before the task is marked complete.

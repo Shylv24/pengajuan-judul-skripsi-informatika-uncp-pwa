@@ -4,7 +4,7 @@ Vercel membangun frontend dari branch `main` dan menyajikan isi `dist/`. Databas
 
 ## 1. Import project di Vercel
 
-Impor `Shylv24/My-Web-Skripsi-PWA` dan pilih `main` sebagai Production Branch. `vercel.json` menetapkan Vite, `bun install`, `bun run build`, output `dist`, dan rewrite SPA ke `/index.html`.
+Impor `Shylv24/My-Web-Skripsi-PWA` dan pilih `main` sebagai Production Branch. `vercel.json` menetapkan Vite, `bun install`, `bun run build`, output `dist`, header keamanan OWASP (`Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`), `Cache-Control: no-cache` untuk `/push-sw.js`, dan rewrite SPA ke `/index.html`.
 
 ## 2. Environment variables
 
@@ -91,9 +91,12 @@ commit;
 
 </details>
 
-Riwayat remote untuk versi ini mencakup `0001`–`0038`. Pada proyek baru, verifikasi privilege Data API untuk tabel yang dipakai aplikasi. Akses tabel memerlukan grant eksplisit sesuai role, lalu RLS membatasi baris yang dapat dibaca atau diubah. Uji akses menggunakan akun untuk tiap peran di staging. [Akses Data API Supabase](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically)
+Riwayat migrasi terbaru di repositori mencakup `0001`–`0041`. Pada proyek baru, verifikasi privilege Data API untuk tabel yang dipakai aplikasi. Akses tabel memerlukan grant eksplisit sesuai role, lalu RLS membatasi baris yang dapat dibaca atau diubah. Uji akses menggunakan akun untuk tiap peran di staging. [Akses Data API Supabase](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically)
 
-Migrasi `0037` menambahkan pemeriksaan arsip judul. Migrasi `0038` menambahkan penyimpanan URL PDF yang terverifikasi dan menjadikan bucket privat `references` arsip baca. Pemilik pengajuan dan staf membuka PDF lama dengan tautan bertanda tangan yang berlaku 10 menit. Bucket `guides` menyajikan panduan penulisan publik.
+Ringkasan migrasi terbaru:
+- `0037`–`0038`: pemeriksaan arsip judul (`get_proposal_title_similarity`), penyimpanan URL PDF terverifikasi, dan bucket privat `references` (tautan bertanda tangan 10 menit).
+- `0039`–`0040`: pilihan angkatan berbasis kalender & `min_semester` tersimpan, serta onboarding akademik terpadu (`complete_student_academic_profile`) untuk pendaftaran NIM dan Google.
+- `0041`: pengerasan audit DB & RLS — guard kolom/status proposal, indeks unik non-rejected per periode, penguncian baris `FOR UPDATE` pada `decide_proposal` & `assign_proposal_supervisors`, RPC atomik `review_eligibility_verification` & `upsert_my_push_subscription`, pengaman `import_payments` & sinkronisasi rollover periode, pencabutan privilege `anon`/`PUBLIC`, batas 10 MB PDF pada bucket `guides`, dan pembersihan indeks.
 
 Buat akun Kaprodi dan Admin dengan `bun run superadmin`. Setelah masuk, Admin mengaktifkan periode akademik serta menetapkan jadwal pengajuan melalui tab **Jadwal**.
 
@@ -105,9 +108,11 @@ Untuk Google OAuth, daftarkan `https://PROJECT_REF.supabase.co/auth/v1/callback`
 
 ### Edge Functions
 
-Deploy fungsi berikut setelah migrasi. `delete-ghost-user` menangani pembatalan pendaftaran Google. `notification-dispatch` menangani pengumuman dan aturan terjadwal. `push-notify` mengirim Web Push dan `push-diag` menyediakan diagnostik yang dibatasi untuk Admin.
+Deploy fungsi berikut setelah migrasi (`_shared/cors.ts` dibagikan untuk CORS ketat, sanitasi error 500, dan perbandingan constant-time cron secret). `delete-ghost-user` menangani pembatalan pendaftaran Google (dan menolak akun dengan permintaan verifikasi aktif). `notification-dispatch` menangani pengumuman dan aturan terjadwal dengan klaim atomik. `push-notify` mengirim Web Push terpaginasi dan `push-diag` menyediakan diagnostik khusus Admin.
 
 ```bash
+bunx supabase@3.2.0 db push --remote=PROJECT_REF --dry-run
+bunx supabase@3.2.0 db push --remote=PROJECT_REF
 bunx supabase@3.2.0 functions deploy delete-ghost-user push-notify push-diag --remote=PROJECT_REF --use-api
 bunx supabase@3.2.0 functions deploy notification-dispatch --remote=PROJECT_REF --use-api --no-verify-jwt
 bunx supabase@3.2.0 functions deploy verify-reference-pdf --remote=PROJECT_REF --use-api
