@@ -26,3 +26,6 @@ supabase/.branches
 # E2E test outputs & local QA scratch
 .e2e/
 .frontend-qa.local/
+
+# Local thesis & private docs (keep on disk, never commit to repo)
+docs/
