@@ -385,9 +385,6 @@ bun run build && bun run test:e2e
 | 🎨 [`DESIGN.md`](DESIGN.md) | Kontrak desain visual, palet token, aksesibilitas, mode gelap, & cetak |
 | ✅ [`TASKS.md`](TASKS.md) | Status milestone, catatan handoff sesi, & log anti-regresi |
 
-> [!NOTE]
-> Folder `docs/` (naskah skripsi, diagram lokal, arsip tangkapan layar, dan catatan internal) diabaikan lewat [`.gitignore`](.gitignore) agar tetap tersimpan aman di perangkat lokal tanpa ikut ter-commit ke repositori.
-
 ---
 
 <div align="center">
